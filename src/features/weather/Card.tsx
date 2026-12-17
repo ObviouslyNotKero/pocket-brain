@@ -8,7 +8,7 @@ import { useNow } from '../../useNow';
 import { useWeather } from './data';
 import { SkyIcon } from './Icon';
 import { Forecast, degrees, differsFromDevice, localClock, rainWords, skyFor } from './logic';
-import { openSettings, useMyLocation } from './store';
+import { Access, locateMe, openSettings } from './store';
 
 export function WeatherCard() {
   const router = useRouter();
@@ -22,7 +22,7 @@ export function WeatherCard() {
     <Card title="Weather" icon={CloudSun} hue={hues.weather} onOpen={open}>
       {here && f ? <Now name={here.here.name} f={f} /> : null}
       {here && !f ? <Text style={type.dim}>{remote.loading ? `Loading ${here.here.name}` : `No forecast yet for ${here.here.name}`}</Text> : null}
-      {!here && state.loaded ? <Location access={state.access} locating={state.locating} failed={state.failed} /> : null}
+      {!here && state.loaded ? <Locate access={state.access} locating={state.locating} failed={state.failed} /> : null}
       {saved.length ? (
         <View style={{ marginTop: here || !state.loaded ? space.m : 0, gap: space.s }}>
           {saved.map(({ place, forecast }) => (
@@ -35,19 +35,19 @@ export function WeatherCard() {
   );
 }
 
-function Location({ access, locating, failed }: { access: string; locating: boolean; failed: boolean }) {
+export function Locate({ access, locating, failed }: { access: Access; locating: boolean; failed: boolean }) {
   if (access === 'blocked' || access === 'denied') {
     return (
       <View style={{ gap: space.m }}>
         <Text style={type.dim}>Location is off. Turn it on in your phone settings to see weather where you are. Saved places still work.</Text>
-        <Button title={access === 'blocked' ? 'Open settings' : 'Use my location'} kind="ghost" icon={MapPin} onPress={access === 'blocked' ? openSettings : useMyLocation} />
+        <Button title={access === 'blocked' ? 'Open settings' : 'Use my location'} kind="ghost" icon={MapPin} onPress={access === 'blocked' ? openSettings : locateMe} />
       </View>
     );
   }
   return (
     <View style={{ gap: space.m }}>
       <Text style={type.dim}>{failed ? "Couldn't find where you are. Try again." : 'See the weather where you are.'}</Text>
-      <Button title={locating ? 'Finding you' : 'Use my location'} kind="ghost" icon={MapPin} disabled={locating} onPress={useMyLocation} />
+      <Button title={locating ? 'Finding you' : 'Use my location'} kind="ghost" icon={MapPin} disabled={locating} onPress={locateMe} />
     </View>
   );
 }

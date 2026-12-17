@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
-import { Linking } from 'react-native';
 import { useEffect, useSyncExternalStore } from 'react';
-import { Place, addPlace, cleanPlaces, makePlace, removePlace, round2 } from './logic';
+import { AppState, Linking } from 'react-native';
+import { addPlace, cleanPlaces, makePlace, Place, removePlace, round2 } from './logic';
 
 const keys = { places: 'pb.weather.places', here: 'pb.weather.here' };
 
@@ -82,8 +82,12 @@ async function applyFix(latitude: number, longitude: number) {
   }
 }
 
+const stale = 10 * 60 * 1000;
+let locatedAt = 0;
+
 async function locate() {
   if (state.locating) return;
+  locatedAt = Date.now();
   change({ locating: true });
   try {
     const last = await Location.getLastKnownPositionAsync().catch(() => null);
@@ -96,6 +100,17 @@ async function locate() {
     }
   } finally {
     change({ locating: false });
+  }
+}
+
+export async function relocate(force = false) {
+  if (!state.loaded || (!force && Date.now() - locatedAt < stale)) return;
+  try {
+    const access = accessOf(await Location.getForegroundPermissionsAsync());
+    change({ access });
+    if (access === 'granted') await locate();
+  } catch {
+    change({ failed: !state.here });
   }
 }
 
@@ -116,7 +131,7 @@ export function start(): Promise<void> {
   return started;
 }
 
-export async function useMyLocation() {
+export async function locateMe() {
   if (state.access === 'blocked') {
     Linking.openSettings().catch(() => {});
     return;
@@ -151,6 +166,10 @@ export async function dropPlace(id: string) {
 export function useWeatherState(): WeatherState {
   useEffect(() => {
     start();
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') relocate();
+    });
+    return () => sub.remove();
   }, []);
   return useSyncExternalStore(subscribe, () => state, () => state);
 }
