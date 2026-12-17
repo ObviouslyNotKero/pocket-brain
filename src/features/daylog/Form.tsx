@@ -9,7 +9,7 @@ import { dayLabel, fromYmd, tz, ymd } from '../../dates';
 import { outbox } from '../../lib/queue';
 import { useApp } from '../../state';
 import { colors, space, type, ui } from '../../theme';
-import { build, categoriesOf, Draft, Entry, lastEnd, parseTime, preview, shift, Times, timesOf, twinsOf } from './logic';
+import { build, categoriesOf, Draft, Entry, lastEnd, parseTime, preview, shift, Times, timesOf } from './logic';
 
 const step = 5;
 
@@ -76,7 +76,7 @@ export function LogForm({ entries, now, onSaved }: { entries: Entry[]; now: Date
     busy.current = true;
     setSaving(true);
     try {
-      await outbox.add('dayLog', { ...built.entry, twins: twinsOf(entries, built.entry) });
+      await outbox.add('dayLog', built.entry);
       onSaved(at);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       Keyboard.dismiss();
