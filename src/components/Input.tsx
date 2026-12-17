@@ -12,7 +12,7 @@ export function Input({ label, style, multiline, ...rest }: Props) {
       selectionColor={colors.accent}
       multiline={multiline}
       style={[
-        { minHeight: multiline ? 76 : 48, backgroundColor: colors.raised, color: colors.text, borderRadius: radius.tile, paddingHorizontal: 14, paddingVertical: 12, fontFamily: fonts.medium, fontSize: 16 },
+        { minWidth: 0, minHeight: multiline ? 76 : 48, backgroundColor: colors.raised, color: colors.text, borderRadius: radius.tile, paddingHorizontal: 14, paddingVertical: 12, fontFamily: fonts.medium, fontSize: 16 },
         multiline ? { textAlignVertical: 'top' } : null,
         style,
       ]}

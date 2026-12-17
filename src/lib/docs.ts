@@ -21,20 +21,23 @@ const level = (style: string | undefined) => Number(style?.match(/^HEADING_(\d)$
 
 const flatTabs = (tabs: any[]): any[] => tabs.flatMap((t) => [t, ...flatTabs(t.childTabs ?? [])]);
 
+const words = (e: any): string =>
+  e.textRun?.content ?? e.richLink?.richLinkProperties?.title ?? e.person?.personProperties?.name ?? e.dateElement?.dateElementProperties?.displayText ?? '';
+
 export function parseDoc(json: any): DocModel {
   const paras: Para[] = [];
   for (const tab of flatTabs(json.tabs ?? [])) {
     for (const block of tab.documentTab?.body?.content ?? []) {
       if (!block.paragraph) continue;
-      const runs = (block.paragraph.elements ?? []).map((e: any) => e.textRun).filter(Boolean);
-      const words = runs.filter((r: any) => r.content.trim());
+      const elements: any[] = block.paragraph.elements ?? [];
+      const visible = elements.map((e) => e.textRun).filter((r) => r?.content.trim());
       paras.push({
         start: block.startIndex ?? 0,
         end: block.endIndex,
-        text: runs.map((r: any) => r.content).join('').replace(/\n$/, '').replace(/\u000b/g, ' '),
+        text: elements.map(words).join('').replace(/\n$/, '').replace(/\u000b/g, ' '),
         heading: level(block.paragraph.paragraphStyle?.namedStyleType),
         bullet: block.paragraph.bullet ? (block.paragraph.bullet.nestingLevel ?? 0) : null,
-        struck: words.length > 0 && words.every((r: any) => r.textStyle?.strikethrough === true),
+        struck: visible.length > 0 && visible.every((r) => r.textStyle?.strikethrough === true),
         tabId: tab.tabProperties?.tabId ?? '',
       });
     }
@@ -91,7 +94,7 @@ export function removePara(doc: DocModel, p: Para): DocRequest[] {
   return r.endIndex > r.startIndex ? [{ deleteContentRange: { range: r } }] : [];
 }
 
-export const removeText = (p: Para, from: number, to = p.text.length): DocRequest[] => [
+export const removeText = (p: Para, from: number, to = p.end - p.start - 1): DocRequest[] => [
   { deleteContentRange: { range: range(p, p.start + from, p.start + to) } },
 ];
 
