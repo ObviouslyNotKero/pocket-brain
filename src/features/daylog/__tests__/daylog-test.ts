@@ -2,7 +2,7 @@ import { DemoBackend } from '../../../demo/backend';
 import { demo, seed } from '../../../demo/data';
 import { createOutbox, OutboxItem } from '../../../lib/outbox';
 import { Settings } from '../../../types';
-import { build, categoriesOf, DayLogPayload, defaultCategories, Entry, fmtMins, Form, lastEnd, onDay, parseTable, preview, timeByCategory, timesOf, twinsOf, withPending } from '../logic';
+import { build, categoriesOf, DayLogPayload, defaultCategories, Entry, fmtMins, Form, lastEnd, onDay, parseTable, preview, timeByCategory, timesOf, withPending } from '../logic';
 import { sendDayLog } from '../send';
 import { loadDayLog } from '../sheet';
 
@@ -197,7 +197,7 @@ test('a waiting entry shows at once and a retry that already landed shows once',
 test('the second of two identical entries survives a failed first send', async () => {
   const first = payload();
   await sendDayLog(item(first), settings);
-  const second = { ...payload(), twins: twinsOf(await loadDayLog('book'), payload()) };
+  const second = payload();
   demo.offline = true;
   const again = (attempts: number) => ({ ...item(second, attempts), id: 'second' });
   await expect(sendDayLog(again(0), settings)).rejects.toThrow();
@@ -216,16 +216,11 @@ test('just after midnight a block that ended last night goes under yesterday', (
   expect(preview({ start: '22:00', end: '23:50' }, late)).toBe('1h 50m, from Sat 5 Dec');
 });
 
-const addLikeTheForm = async (box: ReturnType<typeof openBox>, p: DayLogPayload) => {
-  const shown = withPending(await loadDayLog('book'), box.items() as OutboxItem<DayLogPayload>[]);
-  return { ...p, twins: twinsOf(shown, p) };
-};
-
 test('undoing one of two identical entries does not make the other land twice', async () => {
   const box = openBox();
   box.start({ dayLog: sendDayLog }, () => null);
-  const first = await box.add('dayLog', await addLikeTheForm(box, payload()));
-  await box.add('dayLog', await addLikeTheForm(box, payload()));
+  const first = await box.add('dayLog', payload());
+  await box.add('dayLog', payload());
   await box.remove(first.id);
   box.start({ dayLog: sendDayLog }, () => settings);
   demo.loseNextReply = true;
@@ -243,7 +238,7 @@ test('an undone entry that had landed does not swallow the identical one after i
   const second = payload();
   demo.offline = true;
   await box.remove(first.id);
-  await box.add('dayLog', { ...second, twins: 0 });
+  await box.add('dayLog', second);
   await box.flush();
   demo.offline = false;
   await box.flush();
@@ -253,9 +248,9 @@ test('an undone entry that had landed does not swallow the identical one after i
 test('the second of two identical entries is kept in a sheet with only the needed columns', async () => {
   book(['activity', 'time', 'date']);
   const box = openBox();
-  await box.add('dayLog', await addLikeTheForm(box, payload()));
+  await box.add('dayLog', payload());
   await box.flush();
-  const second = await addLikeTheForm(box, payload());
+  const second = payload();
   demo.offline = true;
   await box.add('dayLog', second);
   await box.flush();
@@ -268,7 +263,7 @@ test('an entry waiting while the link changes lands once in the new sheet', asyn
   await sendDayLog(item(payload()), settings);
   demo.addBook('next', { log: [header] });
   const moved = { links: { dayLog: 'next' } } as Settings;
-  const second = { ...item({ ...payload(), twins: 1 }), id: 'second' };
+  const second = { ...item(payload()), id: 'second' };
   demo.beforeWrite = () => {
     demo.loseNextReply = true;
   };
@@ -296,4 +291,33 @@ test.each([
   [{ start: '23:00', end: '03:59' }],
 ])('just after midnight an end a little later than now is refused: %o', (times) => {
   expect(build(form(times), [], new Date(2026, 11, 6, 0, 10), 'UTC')).toEqual({ ok: false, problem: 'The end is later than now' });
+});
+
+test('a crash after the count is stored and before the row is sent still sends it once', async () => {
+  await sendDayLog({ ...item(payload()), id: 'first' }, settings);
+  const append = jest.spyOn(demo, 'handle').mockImplementation((url, init) => {
+    if (init?.method === 'POST') throw new Error('killed');
+    return DemoBackend.prototype.handle.call(demo, url, init);
+  });
+  await expect(sendDayLog(item(payload()), settings)).rejects.toThrow('killed');
+  append.mockRestore();
+  await sendDayLog(item(payload(), 1), settings);
+  expect(rows()).toHaveLength(3);
+  await sendDayLog(item(payload(), 2), settings);
+  expect(rows()).toHaveLength(3);
+});
+
+test.each([[false], [true]])('rows another tool adds between two tries change nothing, first try landed: %s', async (landed) => {
+  const other = (activity: string) => ['2026-12-06', '13:00', '13:30', 30, activity, '', '', '2026-12-06 13:30', 'voice', 'UTC'];
+  rows().push(other('Nap'));
+  demo.loseNextReply = landed;
+  const write = jest.spyOn(demo, 'handle').mockImplementation((url, init) => {
+    if (!landed && init?.method === 'POST') throw new TypeError('Network request failed');
+    return DemoBackend.prototype.handle.call(demo, url, init);
+  });
+  await expect(sendDayLog(item(payload()), settings)).rejects.toThrow();
+  write.mockRestore();
+  rows().push(other('Call'), other('Tea'));
+  await sendDayLog(item(payload(), 1), settings);
+  expect(rows().map((r) => r[4]).sort()).toEqual(['Call', 'Nap', 'Tea', 'Walk', 'activity']);
 });

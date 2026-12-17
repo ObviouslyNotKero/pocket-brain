@@ -14,7 +14,7 @@ export type Entry = {
   loggedAt: string;
 };
 
-export type DayLogPayload = Entry & { tz: string; twins?: number };
+export type DayLogPayload = Entry & { tz: string };
 export type Shown = Entry & { key: string; waiting: { id: string; error: string | null } | null };
 export type Times = { start: string; end: string };
 export type Draft = { mode: 'auto' | 'now' | 'since' } | ({ mode: 'custom' } & Times);
@@ -119,21 +119,13 @@ export function rowFor(header: string[], e: DayLogPayload): Cell[] {
 export const sameEntry = (a: Entry, b: Entry) =>
   a.date === b.date && a.start === b.start && a.end === b.end && a.activity === b.activity && a.loggedAt === b.loggedAt;
 
-export const hasLanded = (entries: Entry[], entry: Entry, twins = 0) => entries.filter((e) => sameEntry(e, entry)).length > twins;
-
-export const twinsOf = (entries: Entry[], entry: Entry) => entries.filter((e) => sameEntry({ ...e, loggedAt: e.loggedAt || entry.loggedAt }, entry)).length;
-
 export const latest = (entries: Entry[]): Entry[] => [...entries].sort((a, b) => a.date.localeCompare(b.date)).slice(-keptEntries);
 
 export function withPending(entries: Entry[], pending: OutboxItem<DayLogPayload>[]): Shown[] {
   const sent: Shown[] = entries.map((e, i) => ({ ...e, key: `row-${i}`, waiting: null }));
   for (const p of pending) {
-    if (p.attempts > 0 && hasLanded(sent, p.payload, p.payload.twins)) {
-      sent.splice(
-        sent.findIndex((e) => sameEntry(e, p.payload)),
-        1,
-      );
-    }
+    const landed = p.attempts > 0 ? sent.findIndex((e) => sameEntry(e, p.payload)) : -1;
+    if (landed >= 0) sent.splice(landed, 1);
   }
   return [...sent, ...pending.map((p) => ({ ...p.payload, key: p.id, waiting: { id: p.id, error: p.error } }))];
 }
