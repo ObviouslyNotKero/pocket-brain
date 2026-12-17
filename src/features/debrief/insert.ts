@@ -25,16 +25,27 @@ function lastFilled(doc: DocModel, first: number, last: number): Para {
   return doc.paras[at];
 }
 
+function behind(doc: DocModel, first: number, last: number, lines: Line[]): Insertion {
+  const next = doc.paras[last + 1];
+  const tableBetween = doc.paras[first].heading > 0 && next?.tabId === doc.paras[last].tabId && next.start - doc.paras[last].end > 1;
+  return tableBetween ? before(doc, last + 1, lines) : after(lastFilled(doc, first, last), lines);
+}
+
+const saidOrder = (paras: Para[]): number => {
+  const said = paras.map((p) => p.text.trim().match(/^(newest|oldest) first\b/i)?.[1].toLowerCase()).find(Boolean);
+  return said ? (said === 'oldest' ? 1 : -1) : 0;
+};
+
 function amongst(doc: DocModel, blocks: Block[], date: string, oldestFirst: boolean, lines: Line[]): Insertion {
   const spaced = blocks.slice(1).some((b) => blank(doc.paras[b.first - 1]));
   const ahead = (at: number) => before(doc, at, spaced ? [...lines, gap] : lines);
-  const behind = (b: Block) => after(lastFilled(doc, b.first, b.last), spaced ? [gap, ...lines] : lines);
+  const follow = (b: Block) => behind(doc, b.first, b.last, spaced ? [gap, ...lines] : lines);
   if (oldestFirst) {
     const i = blocks.findLastIndex((b) => b.date <= date);
-    return i < 0 ? ahead(blocks[0].first) : behind(blocks[i]);
+    return i < 0 ? ahead(blocks[0].first) : follow(blocks[i]);
   }
   const i = blocks.findIndex((b) => b.date <= date);
-  return i < 0 ? behind(blocks[blocks.length - 1]) : ahead(blocks[i].first);
+  return i < 0 ? follow(blocks[blocks.length - 1]) : ahead(blocks[i].first);
 }
 
 const inside = (node: Node, root: Node) => {
@@ -67,7 +78,7 @@ const moodBlocks = (doc: DocModel, log: Node, now: Date): Block[] =>
     return day?.leads ? [{ first: at, last: at, date: day.date }] : [];
   });
 
-const introEnd = (doc: DocModel, node: Node) => lastFilled(doc, node.at, node.at + directParas(doc, node.at).length);
+const underIntro = (doc: DocModel, node: Node, lines: Line[]) => behind(doc, node.at, node.at + directParas(doc, node.at).length, lines);
 
 export function debriefRequests(doc: DocModel, debrief: Debrief, now: Date, retry: boolean): DocRequest[] {
   if (retry && hasDebrief(parseJournal(doc, now).entries, debrief)) return [];
@@ -77,9 +88,10 @@ export function debriefRequests(doc: DocModel, debrief: Debrief, now: Date, retr
   const log = logs.find((n) => moodBlocks(doc, n, now).length > 0) ?? logs.find((n) => /\b(log|energy)\b|^\s*mood\s*$/i.test(n.para.text)) ?? null;
   const moods = log ? moodBlocks(doc, log, now) : [];
   const blocks = days.map((n) => blockOf(doc, n));
-  const hinted = doc.paras.some((p) => /^oldest first\b/i.test(p.text.trim())) ? 1 : -1;
-  const entryWay = direction(blocks.map((b) => b.date));
-  const moodWay = direction(moods.map((b) => b.date));
+  const saidIn = (node: Node | null) => (node ? saidOrder(directParas(doc, node.at)) : 0);
+  const hinted = saidOrder(doc.paras);
+  const entryWay = direction(blocks.map((b) => b.date)) || saidIn(home);
+  const moodWay = direction(moods.map((b) => b.date)) || saidIn(log);
 
   const body = entryFrom(debrief).lines;
   const entryAt = (heading: number, bullet: boolean): Line[] => [{ text: dayLabel(fromYmd(debrief.date)), heading }, ...body.map((text) => ({ text, bullet }))];
@@ -90,7 +102,7 @@ export function debriefRequests(doc: DocModel, debrief: Debrief, now: Date, retr
       const bullet = filled.filter((p) => p.bullet !== null).length * 2 > filled.length;
       return amongst(doc, blocks, debrief.date, (entryWay || moodWay || hinted) > 0, entryAt(days[0].para.heading, bullet));
     }
-    if (home) return after(introEnd(doc, home), entryAt(Math.min(home.para.heading + 1, 6), false));
+    if (home) return underIntro(doc, home, entryAt(Math.min(home.para.heading + 1, 6), false));
     const tabId = log?.para.tabId ?? doc.paras[0]?.tabId;
     const last = doc.paras.findLast((p) => p.tabId === tabId);
     if (!last) throw new Error('that doc has no text area to write in');
@@ -100,7 +112,7 @@ export function debriefRequests(doc: DocModel, debrief: Debrief, now: Date, retr
   const placeMood = (): Insertion | null => {
     const text = moodLine(debrief);
     if (!log || !text) return null;
-    if (moods.length === 0) return after(introEnd(doc, log), [{ text }]);
+    if (moods.length === 0) return underIntro(doc, log, [{ text }]);
     const bullet = doc.paras[moods[0].first].bullet !== null;
     return amongst(doc, moods, debrief.date, (moodWay || entryWay || hinted) > 0, [{ text, bullet }]);
   };
