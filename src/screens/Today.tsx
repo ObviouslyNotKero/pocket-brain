@@ -11,6 +11,7 @@ import { TasksCard } from '../features/tasks/Card';
 import { WeatherCard } from '../features/weather/Card';
 import { outbox } from '../lib/queue';
 import { refreshAll } from '../lib/remote';
+import { WeekHero } from './WeekHero';
 import { WorkoutCard } from './WorkoutCard';
 
 export function Today() {
@@ -26,12 +27,13 @@ export function Today() {
     <Screen
       tab
       title="Today"
-      subtitle={dayLabel(new Date())}
+      aside={dayLabel(new Date())}
       refreshing={refreshing}
       onRefresh={refresh}
       action={<IconButton icon={Settings} label="Settings" filled onPress={() => router.push('/settings')} />}
     >
       <CaptureCard />
+      <WeekHero />
       <WeatherCard />
       <CalendarCard />
       <TasksCard />
