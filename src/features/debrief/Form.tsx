@@ -20,34 +20,39 @@ const scales: { key: keyof Scores; label: string }[] = [
   { key: 'stress', label: 'Stress' },
 ];
 
-const numbers = Array.from({ length: 10 }, (_, i) => i + 1);
+const rows = [
+  [1, 2, 3, 4, 5],
+  [6, 7, 8, 9, 10],
+];
 
 function Scale({ label, value, disabled, onChange }: { label: string; value: number | null; disabled: boolean; onChange: (v: number | null) => void }) {
   return (
     <View style={{ marginBottom: space.m }}>
       <Text style={type.label}>{value === null ? label : `${label} ${value} out of 10`}</Text>
-      <View style={[ui.row, { marginHorizontal: -space.s }]}>
-        {numbers.map((n) => {
-          const selected = n === value;
-          return (
-            <Pressable
-              key={n}
-              accessibilityRole="button"
-              accessibilityLabel={`${label} ${n} out of 10`}
-              accessibilityState={{ selected, disabled }}
-              disabled={disabled}
-              onPress={() => onChange(selected ? null : n)}
-              style={({ pressed }) => ({ flex: 1, height: 48, paddingHorizontal: 2, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
-            >
-              <View style={{ height: 40, borderRadius: radius.cell, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? colors.white : colors.raised }}>
-                <Text maxFontSizeMultiplier={1.2} style={[type.strong, { fontVariant: ['tabular-nums'], color: selected ? colors.ink : colors.text }]}>
-                  {n}
-                </Text>
-              </View>
-            </Pressable>
-          );
-        })}
-      </View>
+      {rows.map((row) => (
+        <View key={row[0]} style={[ui.row, { marginHorizontal: -2 }]}>
+          {row.map((n) => {
+            const selected = n === value;
+            return (
+              <Pressable
+                key={n}
+                accessibilityRole="button"
+                accessibilityLabel={`${label} ${n} out of 10`}
+                accessibilityState={{ selected, disabled }}
+                disabled={disabled}
+                onPress={() => onChange(selected ? null : n)}
+                style={({ pressed }) => ({ flex: 1, height: 48, paddingHorizontal: 2, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
+              >
+                <View style={{ height: 44, borderRadius: radius.cell, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? colors.white : colors.raised }}>
+                  <Text maxFontSizeMultiplier={1.2} style={[type.strong, { fontVariant: ['tabular-nums'], color: selected ? colors.ink : colors.text }]}>
+                    {n}
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
     </View>
   );
 }

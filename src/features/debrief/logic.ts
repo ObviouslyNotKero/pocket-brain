@@ -96,8 +96,15 @@ export function directParas(doc: DocModel, at: number): Para[] {
   return stop < 0 ? rest : rest.slice(0, stop);
 }
 
+const halfYear = 183 * 24 * 60 * 60 * 1000;
+
 export const direction = (dates: string[]): number =>
-  Math.sign(dates.slice(1).reduce((sum, d, i) => sum + Math.sign(d.localeCompare(dates[i])), 0));
+  Math.sign(
+    dates.slice(1).reduce((sum, d, i) => {
+      const jump = fromYmd(d).getTime() - fromYmd(dates[i]).getTime();
+      return Math.abs(jump) <= halfYear ? sum + Math.sign(jump) : sum;
+    }, 0),
+  );
 
 const scoreIn = (text: string): number | null => {
   const n = Number(text.match(/\bmood\b[^\d,]{0,4}(\d+(?:\.\d+)?)/i)?.[1] ?? NaN);

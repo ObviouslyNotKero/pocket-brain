@@ -123,3 +123,23 @@ test('a held entry is on disk at once but waits before it sends', async () => {
   expect([sent, d.state.saved.length]).toEqual([[], 1]);
   expect(await box.remove(held.id)).toBe(true);
 });
+
+test('an entry that could not be saved is not sent behind the back of the error', async () => {
+  let full = true;
+  let n = 0;
+  const sent: unknown[] = [];
+  const box = createOutbox({
+    load: async () => [],
+    save: async () => {
+      if (full) throw new Error('disk full');
+    },
+    newId: () => `id-${(n += 1)}`,
+    now: () => 1,
+  });
+  box.start({ capture: async (x) => void sent.push(x.payload) }, () => settings);
+  await expect(box.add('capture', 1)).rejects.toThrow('disk full');
+  full = false;
+  await box.add('capture', 1);
+  await box.flush();
+  expect(sent).toEqual([1]);
+});

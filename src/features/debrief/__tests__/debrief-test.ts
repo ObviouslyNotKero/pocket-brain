@@ -3,7 +3,7 @@ import { DemoPara } from '../../../demo/backend';
 import { demo, seed } from '../../../demo/data';
 import { demoIds } from '../../../demo/ids';
 import { getDoc, parseDoc } from '../../../lib/docs';
-import { createOutbox, OutboxItem } from '../../../lib/outbox';
+import { OutboxItem } from '../../../lib/outbox';
 import { Settings } from '../../../types';
 import { debriefRequests } from '../insert';
 import { absorb, canSave, cardState, dayIn, debriefDay, Debrief, emptyDraft, emptyJournal, moodStrip, parseJournal, toDebrief, withPending } from '../logic';
@@ -302,7 +302,7 @@ function landed(blocks: Block[], payload: Debrief) {
     return { startIndex, endIndex: at, paragraph: { elements: [{ textRun: { content: raw } }], paragraphStyle: { namedStyleType: b.heading ? `HEADING_${b.heading}` : 'NORMAL_TEXT' } } };
   });
   const doc = parseDoc({ documentId: 'x', tabs: [{ tabProperties: { tabId: 't.0' }, documentTab: { body: { content } } }] });
-  for (const r of debriefRequests(doc, payload, today) as any[]) {
+  for (const r of debriefRequests(doc, payload, today, false) as any[]) {
     if (r.insertText) text = text.slice(0, r.insertText.location.index) + r.insertText.text + text.slice(r.insertText.location.index);
   }
   return text.slice(1).replace('<table>', '<table>\n').split('\n').slice(0, -1);
@@ -324,26 +324,6 @@ test('a table in an empty entries section stays above the first entry', () => {
 test('a table that ends the doc, and one before the first day, keep their place', () => {
   expect(landed([{ text: 'Entries', heading: 2 }, 'table', { text: '' }], plain())).toEqual(['Entries', '<table>', '', label(0), ...plainLines]);
   expect(landed([{ text: 'Entries', heading: 2 }, 'table', { text: label(-1), heading: 3 }, { text: 'Done: a' }], plain())).toEqual(['Entries', '<table>', label(0), ...plainLines, label(-1), 'Done: a']);
-});
-
-test('saving again after the phone failed to store the entry writes it once', async () => {
-  let full = true;
-  const box = createOutbox({
-    load: async () => [],
-    save: async () => {
-      if (full) throw new Error('disk full');
-    },
-    newId: () => String(Math.random()),
-    now: Date.now,
-  });
-  box.start({ debrief: sendDebrief }, () => settings);
-  await expect(box.add('debrief', debrief())).rejects.toThrow('disk full');
-  full = false;
-  await box.add('debrief', debrief());
-  await box.flush();
-  expect(box.items()).toEqual([]);
-  expect(lines().filter((l) => l === label(0))).toHaveLength(1);
-  expect(lines().filter((l) => l === moodText)).toHaveLength(1);
 });
 
 test('emoji, pasted line breaks and text that looks like a heading or a date stay inside the entry', async () => {
@@ -380,4 +360,18 @@ test('random docs keep every paragraph, read the entry back and skip it on a ret
     const found = (await journal()).entries.some((e) => e.kind === 'evening' && e.date === payload.date && e.lines.includes(entryLines[0]));
     expect({ doc, left, found, again: demo.docs.get(id)!.revision - revision }).toEqual({ doc, left: [], found: true, again: 0 });
   }
+});
+
+test('an undated brief does not hide that the doc runs oldest first', async () => {
+  put([
+    { text: 'Morning brief', heading: 2 },
+    { text: 'Undated' },
+    { text: label(-2), heading: 2 },
+    { text: 'Done: a' },
+    { text: label(-1), heading: 2 },
+    { text: 'Done: b' },
+    { text: label(-1), heading: 2 },
+    { text: 'Done: later' },
+  ]);
+  expect((await journal()).entries.map((e) => e.lines[0])).toEqual(['Done: later', 'Done: b', 'Done: a', 'Undated']);
 });
