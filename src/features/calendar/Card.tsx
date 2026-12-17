@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { AppState, Pressable, Text, View } from 'react-native';
 import { Button } from '../../components/Button';
 import { Card, Problem } from '../../components/Card';
+import { Tag } from '../../components/Tiles';
 import { useRemote } from '../../lib/remote';
 import { useApp } from '../../state';
 import { colors, hues, radius, space, type, ui } from '../../theme';
@@ -32,11 +33,11 @@ function Row({ e, now, soon }: { e: CalEvent; now: number; soon: string | null }
   const p = phase(e, now);
   const live = p === 'now';
   return (
-    <View style={[ui.row, { gap: space.m, minHeight: 44, opacity: p === 'done' ? 0.5 : 1 }]}>
+    <View style={[ui.row, { gap: space.m, minHeight: 48, opacity: p === 'done' ? 0.5 : 1 }]}>
       <Text style={[type.dim, { width: 72, fontVariant: ['tabular-nums'] }, live ? { color: colors.accent } : null]}>{clock(e.start)}</Text>
       <Dot color={e.color} />
       <View style={{ flex: 1 }}>
-        <Text style={[type.strong, live ? { color: colors.accent } : null]} numberOfLines={1}>
+        <Text style={type.strong} numberOfLines={1}>
           {e.title}
         </Text>
         {e.location ? (
@@ -45,7 +46,7 @@ function Row({ e, now, soon }: { e: CalEvent; now: number; soon: string | null }
           </Text>
         ) : null}
       </View>
-      {live ? <Text style={[type.label, { color: colors.accent }]}>now</Text> : soon ? <Text style={type.label}>{soon}</Text> : null}
+      {live ? <Tag text="Now" /> : soon ? <Text style={type.label}>{soon}</Text> : null}
     </View>
   );
 }
