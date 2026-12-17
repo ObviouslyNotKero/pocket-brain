@@ -1,5 +1,5 @@
 import { hm, pad, stamp, ymd } from '../../dates';
-import { cellOf, Table, toRow } from '../../lib/table';
+import { cellOf, normal, Table, toRow } from '../../lib/table';
 import { asDate, asNum, asTime, Cell } from '../../lib/values';
 
 export const macros = ['kcal', 'protein_g', 'carbs_g', 'fat_g'] as const;
@@ -10,9 +10,9 @@ export const meals = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
 export type Meal = (typeof meals)[number];
 
 export type LogEntry = Amounts & { date: string; time: string; meal: string; food: string; amount: string; logged_at: string };
-export type MealPayload = LogEntry & { kcal: number; tz: string };
+export type MealPayload = LogEntry & { kcal: number; tz: string; twins?: number };
 export type Food = Amounts & { name: string; aliases: string[]; serving: string };
-export type FoodLog = { targets: Amounts; foods: Food[]; log: LogEntry[] };
+export type FoodLog = { targets: Amounts; foods: Food[]; log: LogEntry[]; header: string[] };
 
 export const noAmounts: Amounts = { kcal: null, protein_g: null, carbs_g: null, fat_g: null };
 
@@ -24,9 +24,11 @@ export const macroInfo: Record<Macro, { label: string; unit: string; max: number
 };
 
 export const logHeader = ['date', 'time', 'meal', 'food', 'amount', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'source', 'confidence', 'notes', 'logged_at', 'tz'];
+export const logColumns = [['date'], ['kcal'], ['food']];
 
 const keepRows = 1000;
-const thousands = /^\d{1,3}(,\d{3})+(\.\d+)?$/;
+const thousands = /^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/;
+const spacedThousands = /(\d)\s(?=\d{3}(?!\d))/g;
 const commaDecimal = /^\d*,\d+$/;
 
 const decimalPoint = (s: string) => (!thousands.test(s) && commaDecimal.test(s) ? s.replace(',', '.') : s);
@@ -34,7 +36,18 @@ const text = (v: unknown) => String(v ?? '').trim();
 const plain = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 const byMacro = <T>(fn: (m: Macro) => T): Record<Macro, T> => ({ kcal: fn('kcal'), protein_g: fn('protein_g'), carbs_g: fn('carbs_g'), fat_g: fn('fat_g') });
 
-const numberIn = (v: unknown): number | null => asNum(typeof v === 'string' ? decimalPoint(v.trim()) : v);
+function numberIn(v: unknown): number | null {
+  if (typeof v !== 'string') return asNum(v);
+  const s = v.trim().replace(spacedThousands, '$1');
+  const digits = s.match(/^[~≈]?\s*(-?[\d.,]*\d)/)?.[1] ?? s;
+  return asNum(decimalPoint(digits));
+}
+
+function loggedAt(v: unknown): string {
+  if (typeof v !== 'number') return text(v);
+  const secs = Math.round(v * 86400);
+  return [asDate(secs / 86400), [secs / 3600, secs / 60, secs].map((n, i) => pad(Math.floor(n) % (i === 0 ? 24 : 60))).join(':')].join(' ');
+}
 
 export const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -72,6 +85,10 @@ export const parseFoods = (t: Table): Food[] =>
     }))
     .filter((f) => f.name);
 
+export const brokenLog = (titles: string[], tab?: string) => titles.some((t) => normal(t) === 'log') && normal(tab) !== 'log';
+
+export const noLogTab = () => new Error('the log tab needs the columns date, kcal, food');
+
 const parseEntries = (t: Table): LogEntry[] =>
   t.rows
     .map((row) => ({
@@ -80,7 +97,7 @@ const parseEntries = (t: Table): LogEntry[] =>
       meal: text(cellOf(t, row, 'meal')).toLowerCase(),
       food: text(cellOf(t, row, 'food')),
       amount: text(cellOf(t, row, 'amount')),
-      logged_at: text(cellOf(t, row, 'logged_at')),
+      logged_at: loggedAt(cellOf(t, row, 'logged_at')),
       ...amountsIn(t, row),
     }))
     .filter((e) => /^\d{4}-\d{2}-\d{2}$/.test(e.date) && (e.food || macros.some((m) => e[m] != null)));
@@ -92,24 +109,45 @@ export const recentEntries = (t: Table) => inOrder(parseEntries(t)).slice(-keepR
 
 const same = (a: LogEntry, b: LogEntry) => a.date === b.date && a.time === b.time && a.food === b.food && a.kcal === b.kcal && a.logged_at === b.logged_at;
 
-export const addOnce = (log: LogEntry[], entry: LogEntry) => (log.some((e) => same(e, entry)) ? log : [...log, entry]);
-
-export function alreadyIn(t: Table, meal: MealPayload): boolean {
-  const kept = (column: 'time' | 'logged_at') => (t.header.includes(column) ? meal[column] : '');
-  const expected = { ...meal, time: kept('time'), logged_at: kept('logged_at') };
-  return parseEntries(t).some((e) => same(e, expected));
-}
-
 export const rowFor = (header: string[], meal: MealPayload): Cell[] =>
   toRow(header, { ...meal, source: 'app', confidence: '', notes: '' }, { protein: 'protein_g', carbs: 'carbs_g', fat: 'fat_g' });
 
+const readBack = (header: string[], meal: MealPayload): LogEntry => parseEntries({ tab: '', header, rows: [rowFor(header, meal)] })[0] ?? meal;
+
+const copiesOf = (log: LogEntry[], meal: MealPayload, header: string[]): number => {
+  const expected = readBack(header, meal);
+  return log.filter((e) => same(e, expected)).length;
+};
+
+const landedIn = (log: LogEntry[], meal: MealPayload, header: string[]) => copiesOf(log, meal, header) > (meal.twins ?? 0);
+
+export const addOnce = (log: LogEntry[], meal: MealPayload, header: string[]) => (landedIn(log, meal, header) ? log : [...log, readBack(header, meal)]);
+
+export const alreadyIn = (t: Table, meal: MealPayload) => landedIn(parseEntries(t), meal, t.header);
+
 export type DayEntry<P> = { entry: LogEntry; waiting: P | null };
 
-export function dayEntries<P extends { payload: LogEntry }>(log: LogEntry[], pending: P[], date: string): DayEntry<P>[] {
+export function dayEntries<P extends { payload: MealPayload }>(log: LogEntry[], pending: P[], date: string, header: string[] = logHeader): DayEntry<P>[] {
   const sent = log.filter((e) => e.date === date);
-  const unsent = pending.filter((p) => p.payload.date === date && !sent.some((e) => same(e, p.payload)));
+  const unsent = pending.filter((p) => p.payload.date === date && !landedIn(sent, p.payload, header));
   const all: DayEntry<P>[] = [...sent.map((entry) => ({ entry, waiting: null })), ...unsent.map((p) => ({ entry: p.payload, waiting: p }))];
   return all.reverse().sort((a, b) => b.entry.time.localeCompare(a.entry.time));
+}
+
+export function withTwins(meal: MealPayload, log: LogEntry[], pending: { payload: MealPayload }[], header: string[] = logHeader): MealPayload {
+  const shown = dayEntries(log, pending, meal.date, header).map((x) => (x.waiting ? readBack(header, x.waiting.payload) : x.entry));
+  const twins = copiesOf(shown, meal, header);
+  return twins > 0 ? { ...meal, twins } : meal;
+}
+
+export function undoTarget<P extends { payload: MealPayload }>(item: P, pending: P[], header: string[] = logHeader): P {
+  const row = (p: P) => JSON.stringify(rowFor(header, p.payload));
+  return pending.filter((p) => row(p) === row(item)).pop() ?? item;
+}
+
+export function undoMessage(food: string, removed: boolean, attempts: number): string {
+  if (!removed) return 'Too late to undo. That meal is already being sent.';
+  return attempts > 0 ? `Removed ${food} from this phone. If it shows up again, delete its row in your sheet.` : `Removed ${food}`;
 }
 
 export const totalOf = (entries: LogEntry[]): Record<Macro, number> =>
@@ -212,7 +250,7 @@ export const setField = (d: Draft, m: Macro, input: string): Draft => {
 
 export function amountText(serving: string, qty: number): string {
   const counted = serving.match(/^(\d+(?:\.\d+)?) x (.+)$/);
-  if (counted) return `${Number(counted[1]) * qty} x ${counted[2]}`;
+  if (counted) return `${Math.round(Number(counted[1]) * qty * 100) / 100} x ${counted[2]}`;
   if (serving) return `${qty} x ${serving}`;
   return qty === 1 ? '' : `${qty} x 1 serving`;
 }

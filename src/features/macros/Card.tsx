@@ -15,7 +15,7 @@ export function MacrosCard() {
   const now = useNow();
   const { source, remote, pending } = useMacros();
   const { data } = remote;
-  const eaten = totalOf(dayEntries(data?.log ?? [], pending, ymd(new Date(now))).map((x) => x.entry));
+  const eaten = totalOf(dayEntries(data?.log ?? [], pending, ymd(new Date(now)), data?.header).map((x) => x.entry));
   const kcal = standing('kcal', eaten.kcal, data?.targets.kcal ?? null);
   const protein = standing('protein_g', eaten.protein_g, data?.targets.protein_g ?? null);
 

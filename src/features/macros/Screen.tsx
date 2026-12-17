@@ -13,7 +13,7 @@ import { colors, space, type, ui } from '../../theme';
 import { useNow } from '../../useNow';
 import { Bar } from './Bar';
 import { useMacros } from './data';
-import { DayEntry, dayEntries, fmt, macroInfo, MealPayload, noAmounts, sentence, Standing, standing, tidy, totalOf } from './logic';
+import { DayEntry, dayEntries, fmt, macroInfo, MealPayload, noAmounts, sentence, Standing, standing, tidy, totalOf, undoMessage, undoTarget } from './logic';
 import { MealForm } from './MealForm';
 
 type WaitingMeal = OutboxItem<MealPayload>;
@@ -28,7 +28,7 @@ function Headline({ value }: { value: Standing }) {
   );
 }
 
-function MealRow({ item: { entry, waiting }, onUndo }: { item: DayEntry<WaitingMeal>; onUndo?: (item: WaitingMeal) => void }) {
+function MealRow({ item: { entry, waiting }, onUndo }: { item: DayEntry<WaitingMeal>; onUndo: (item: WaitingMeal) => void }) {
   return (
     <View style={{ paddingVertical: space.s, borderTopWidth: 1, borderColor: colors.line }}>
       <View style={[ui.row, { gap: space.m, minHeight: 44 }]}>
@@ -37,7 +37,7 @@ function MealRow({ item: { entry, waiting }, onUndo }: { item: DayEntry<WaitingM
           <Text style={type.dim}>{[sentence(entry.meal), entry.time, entry.amount].filter(Boolean).join(', ')}</Text>
         </View>
         <Text style={[type.strong, { fontVariant: ['tabular-nums'] }]}>{entry.kcal == null ? 'No calories' : `${fmt(tidy('kcal', entry.kcal))} kcal`}</Text>
-        {waiting && onUndo ? <IconButton icon={Undo2} label={`Undo ${entry.food}`} onPress={() => onUndo(waiting)} /> : null}
+        {waiting ? <IconButton icon={Undo2} label={`Undo ${entry.food}`} onPress={() => onUndo(waiting)} /> : null}
       </View>
       {waiting ? <Waiting count={1} error={waiting.error} /> : null}
     </View>
@@ -68,7 +68,7 @@ export function MacrosScreen() {
   const today = ymd(now);
   const day = past && past < today ? past : today;
   const isToday = day === today;
-  const items = dayEntries(log, pending, day);
+  const items = dayEntries(log, pending, day, data?.header);
   const eaten = totalOf(items.map((x) => x.entry));
   const kcal = standing('kcal', eaten.kcal, targets.kcal);
   const oldest = [...log, ...pending.map((p) => p.payload)].reduce((first, e) => (e.date < first ? e.date : first), today);
@@ -85,10 +85,11 @@ export function MacrosScreen() {
     setRefreshing(false);
   };
 
-  const undo = async (item: WaitingMeal) => {
+  const undo = async (picked: WaitingMeal) => {
+    const item = undoTarget(picked, pending, data?.header);
     try {
       const removed = await outbox.remove(item.id);
-      setMessage(removed ? `Removed ${item.payload.food}` : 'Too late to undo. That meal is already being sent.');
+      setMessage(undoMessage(item.payload.food, removed, item.attempts));
       if (removed && item.attempts > 0) await remote.refresh();
     } catch {
       setMessage("Couldn't undo that on your phone. Try again.");
@@ -126,12 +127,12 @@ export function MacrosScreen() {
         <Problem text={remote.error} />
       </Card>
 
-      {isToday ? <MealForm now={now} foods={data?.foods ?? []} log={log} eaten={eaten} targets={targets} /> : null}
+      {isToday ? <MealForm now={now} foods={data?.foods ?? []} log={log} pending={pending} header={data?.header} eaten={data ? eaten : null} targets={targets} /> : null}
 
       <Card title={isToday ? "Today's meals" : 'Meals'}>
         {items.length === 0 ? <Text style={type.dim}>{isToday ? 'Meals you log today show up here.' : 'Nothing logged this day.'}</Text> : null}
         {items.map((item, i) => (
-          <MealRow key={item.waiting?.id ?? `row-${items.length - i}`} item={item} onUndo={isToday ? undo : undefined} />
+          <MealRow key={item.waiting?.id ?? `row-${items.length - i}`} item={item} onUndo={undo} />
         ))}
       </Card>
     </Screen>
