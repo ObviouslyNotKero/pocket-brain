@@ -8,6 +8,7 @@ export type OutboxItem<T = unknown> = {
   createdAt: number;
   attempts: number;
   error: string | null;
+  holdUntil?: number;
 };
 
 export type Send = (item: OutboxItem<any>, settings: Settings) => Promise<void>;
@@ -50,7 +51,7 @@ export function createOutbox({ load, save, newId, now }: Deps) {
     for (const { id } of items) {
       const settings = gate();
       const item = items.find((x) => x.id === id);
-      if (!settings || !item || blocked.has(item.kind) || !handlers[item.kind]) continue;
+      if (!settings || !item || (item.holdUntil ?? 0) > now() || blocked.has(item.kind) || !handlers[item.kind]) continue;
       sending = id;
       try {
         await patch(id, { attempts: item.attempts + 1 });
@@ -87,11 +88,12 @@ export function createOutbox({ load, save, newId, now }: Deps) {
       handlers = h;
       gate = settings;
     },
-    async add<T>(kind: string, payload: T): Promise<OutboxItem<T>> {
+    async add<T>(kind: string, payload: T, holdMs = 0): Promise<OutboxItem<T>> {
       await loaded;
-      const item: OutboxItem<T> = { id: newId(), kind, payload, createdAt: now(), attempts: 0, error: null };
+      const item: OutboxItem<T> = { id: newId(), kind, payload, createdAt: now(), attempts: 0, error: null, ...(holdMs ? { holdUntil: now() + holdMs } : {}) };
       await commit([...items, item]);
-      flush();
+      if (holdMs) setTimeout(flush, holdMs + 50);
+      else flush();
       return item;
     },
     async remove(id: string): Promise<boolean> {
