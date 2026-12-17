@@ -73,14 +73,7 @@ npx eas-cli@latest env:set --name EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID --value YOUR_
 
 ## Google setup
 
-1. Make a Google Cloud project and turn on the Google Sheets API, Google Docs API and Google Calendar API.
-2. On the Data Access page add these scopes: `spreadsheets`, `documents`, `calendar.events.readonly` and `calendar.calendarlist.readonly`. The app asks for Docs and Calendar only when you turn on something that needs them.
-3. Set up the OAuth consent screen (Google Auth Platform) as External and add yourself as a test user.
-4. Make an OAuth client of type Web application and put its client ID in `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`.
-5. Build once (below), then make an OAuth client of type Android with your package name and the SHA-1 of the signing key.
-6. While the consent screen is in Testing, Google signs you out every 7 days. To stop that, add a public home page and privacy policy on the Branding page and publish the app on the Audience page.
-
-If you change signing keys, add the new SHA-1 as another Android client or sign-in fails with DEVELOPER_ERROR.
+Follow the checklist in [docs/google-setup.md](docs/google-setup.md). It covers the project, the permissions, the two OAuth clients, how to stay signed in and what to do when sign-in fails.
 
 ## Build the APK with EAS (no Android SDK needed)
 
