@@ -47,7 +47,7 @@ export async function signIn(): Promise<Account> {
   try {
     const r = await GoogleSignin.signIn();
     if (r.type !== 'success') return null;
-    if (!scopes.sheets.every((s) => r.data.scopes.includes(s))) await GoogleSignin.addScopes({ scopes: scopes.sheets });
+    await askFor('sheets');
     return { email: r.data.user.email, name: r.data.user.name };
   } catch (e) {
     if (isErrorWithCode(e) && e.code === statusCodes.IN_PROGRESS) return null;
@@ -60,12 +60,21 @@ export async function signOut() {
   await GoogleSignin.signOut();
 }
 
-export async function token(): Promise<string> {
+let asking: Promise<string> | null = null;
+let drops: Promise<unknown> = Promise.resolve();
+
+export function token(): Promise<string> {
   ensure();
-  const t = await GoogleSignin.getTokens();
-  return t.accessToken;
+  asking ??= GoogleSignin.getTokens()
+    .then((t) => t.accessToken)
+    .finally(() => {
+      asking = null;
+    });
+  return asking;
 }
 
 export async function dropToken(t: string) {
-  await GoogleSignin.clearCachedAccessToken(t);
+  const drop = drops.catch(() => {}).then(() => GoogleSignin.clearCachedAccessToken(t));
+  drops = drop;
+  await drop;
 }
