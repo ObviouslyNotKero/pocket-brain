@@ -79,7 +79,7 @@ export function seed(demo: DemoBackend): DemoBackend {
     ],
     targets: [
       ['key', 'value', 'human', 'written_by'],
-      ['kcal', 2700, 'daily calories', 'demo'],
+      ['kcal', 2000, 'daily calories', 'demo'],
       ['protein_g', 160, 'daily protein, grams', 'demo'],
       ['carbs_g', 345, 'daily carbs, grams', 'demo'],
       ['fat_g', 75, 'daily fat, grams', 'demo'],
