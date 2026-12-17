@@ -1,0 +1,190 @@
+import { demo, seed } from '../../../demo/data';
+import { createOutbox, OutboxItem } from '../../../lib/outbox';
+import { Settings } from '../../../types';
+import { build, categoriesOf, DayLogPayload, defaultCategories, Entry, fmtMins, Form, lastEnd, onDay, parseTable, preview, timeByCategory, timesOf, withPending } from '../logic';
+import { sendDayLog } from '../send';
+import { loadDayLog } from '../sheet';
+
+const header = ['date', 'start', 'end', 'mins', 'activity', 'category', 'notes', 'logged_at', 'source', 'tz'];
+const settings = { links: { dayLog: 'book' } } as Settings;
+const now = new Date(2026, 11, 6, 13, 30, 40);
+
+const form = (change: Partial<Form> = {}): Form => ({ activity: 'Walk', category: '', notes: '', start: '13:00', end: '13:30', ...change });
+
+const payload = (change: Partial<Form> = {}, at = now): DayLogPayload => {
+  const built = build(form(change), [], at, 'UTC');
+  if (!built.ok) throw new Error(built.problem);
+  return built.entry;
+};
+
+const entry = (change: Partial<Entry> = {}): Entry => ({ date: '2026-12-06', start: '09:00', end: '10:00', mins: 60, activity: 'Read', category: '', notes: '', loggedAt: '', ...change });
+
+const item = (p: DayLogPayload, attempts = 0): OutboxItem<DayLogPayload> => ({ id: `id-${p.activity}`, kind: 'dayLog', payload: p, createdAt: 0, attempts, error: null });
+
+const openBox = () => {
+  let n = 0;
+  const box = createOutbox({ load: async () => [], save: async () => {}, newId: () => `id-${(n += 1)}`, now: () => 0 });
+  box.start({ dayLog: sendDayLog }, () => settings);
+  return box;
+};
+
+const book = (...rows: unknown[][]) => demo.addBook('book', { log: rows });
+const rows = () => demo.rows('book', 'log');
+
+beforeEach(() => {
+  seed(demo);
+  demo.offline = false;
+  demo.loseNextReply = false;
+  book(header);
+});
+
+test('an entry lands as text dates and times with numeric minutes', async () => {
+  await sendDayLog(item(payload({ category: 'Exercise', notes: 'park' })), settings);
+  expect(rows()[1]).toEqual(['2026-12-06', '13:00', '13:30', 30, 'Walk', 'Exercise', 'park', '2026-12-06 13:30', 'app', 'UTC']);
+});
+
+test('reordered headers, aliases and extra columns are matched and old rows stay as they were', async () => {
+  const head = ['Mood', 'What', 'Date', 'Start Time', 'Duration', 'Start', 'Time'];
+  book([...head], ['good', 'Tea', 46362, 0.5, 10]);
+  await sendDayLog(item(payload()), settings);
+  expect(rows()).toEqual([head, ['good', 'Tea', 46362, 0.5, 10], ['', 'Walk', '2026-12-06', '', 30, '13:00', '']]);
+});
+
+test('an empty sheet reads as no entries and gets the default header on the first entry', async () => {
+  book();
+  expect(await loadDayLog('book')).toEqual([]);
+  expect(rows()).toEqual([]);
+  await sendDayLog(item(payload()), settings);
+  expect(rows()[0]).toEqual(header);
+  expect(await loadDayLog('book')).toMatchObject([{ activity: 'Walk', mins: 30 }]);
+});
+
+test('a sheet used for something else is refused and left alone', async () => {
+  book(['name', 'price']);
+  await expect(loadDayLog('book')).rejects.toThrow('date, start, activity');
+  await expect(sendDayLog(item(payload()), settings)).rejects.toThrow('date, start, activity');
+  expect(rows()).toEqual([['name', 'price']]);
+});
+
+test('serial dates and times read the same as text', async () => {
+  book(header, [46362, 0.5625, 0.625, 90, 'Lunch', 'Meals', '', 46362.625, 'voice', 'UTC']);
+  expect(await loadDayLog('book')).toEqual([entry({ start: '13:30', end: '15:00', mins: 90, activity: 'Lunch', category: 'Meals', loggedAt: '2026-12-06 15:00' })]);
+});
+
+test('malformed rows are skipped and gaps are worked out', () => {
+  const parsed = parseTable({
+    tab: 'log',
+    header,
+    rows: [
+      [],
+      ['someday', '09:00', '10:00', 60, 'Bad date'],
+      ['2026-02-31', '09:00', '10:00', 60, 'No such day'],
+      ['2026-12-06', '25:99', '10:00', 60, 'Bad start'],
+      [1e300, -0.5, true, {}, null],
+      ['2026-12-06', '09:00', '10:00', 60, ''],
+      ['2026-12-06', '9:00', 'late', 'lots', 'Bad end'],
+      ['2026-12-06', '09:00', '', 20, 'No end'],
+      ['2026-12-06', '23:30', '00:15', '', 'No mins'],
+      ['2026-12-06', '1:30 PM', '2:00 pm', '', 'Afternoon'],
+    ],
+  });
+  expect(parsed.map((e) => [e.activity, e.start, e.end, e.mins])).toEqual([
+    ['Bad end', '09:00', '09:00', 0],
+    ['No end', '09:00', '09:20', 20],
+    ['No mins', '23:30', '00:15', 45],
+    ['Afternoon', '13:30', '14:00', 30],
+  ]);
+});
+
+test('an end before the start crosses midnight and keeps the start date', () => {
+  expect(payload({ start: '23:00', end: '07:15' })).toMatchObject({ date: '2026-12-05', start: '23:00', end: '07:15', mins: 495 });
+  expect(preview({ start: '23:00', end: '07:15' }, now)).toBe('8h 15m, from Sat 5 Dec');
+});
+
+test('a moment has no minutes and typed digits become a time', () => {
+  expect(payload({ start: '930', end: '0930' })).toMatchObject({ start: '09:30', end: '09:30', mins: 0 });
+});
+
+test.each([
+  ['no activity', { activity: '  ' }],
+  ['an hour that does not exist', { start: '24:00' }],
+  ['a minute that does not exist', { end: '12:60' }],
+  ['a half typed time', { end: '12:' }],
+  ['an end in the future', { end: '13:31' }],
+])('%s is refused', (_, change) => {
+  expect(build(form(change), [], now, 'UTC').ok).toBe(false);
+});
+
+test('a lost reply then a retry writes one row', async () => {
+  const box = openBox();
+  demo.loseNextReply = true;
+  await box.add('dayLog', payload());
+  await box.flush();
+  await box.flush();
+  expect(box.items()).toEqual([]);
+  expect(rows()).toHaveLength(2);
+});
+
+test('a retry knows its row after the sheet turned it into numbers', async () => {
+  book(header, [46362, 13 / 24, 13.5 / 24, 30, 'Walk', '', '', 46362 + 13.5 / 24, 'app', 'UTC']);
+  await sendDayLog(item(payload(), 1), settings);
+  expect(rows()).toHaveLength(2);
+});
+
+test('a retry is recognised in a sheet with only the needed columns', async () => {
+  book(['activity', 'time', 'date'], ['Walk', '13:00', '2026-12-06']);
+  await sendDayLog(item(payload(), 1), settings);
+  expect(rows()).toHaveLength(2);
+});
+
+test('a late retry keeps the original time', async () => {
+  const box = openBox();
+  demo.offline = true;
+  await box.add('dayLog', payload());
+  await box.flush();
+  expect(rows()).toHaveLength(1);
+  expect(box.items()[0].error).toBe('no connection');
+  demo.offline = false;
+  await box.flush();
+  expect(rows()[1]).toEqual(['2026-12-06', '13:00', '13:30', 30, 'Walk', '', '', '2026-12-06 13:30', 'app', 'UTC']);
+});
+
+test('two identical entries on purpose both land', async () => {
+  const box = openBox();
+  await box.add('dayLog', payload());
+  await box.add('dayLog', payload());
+  await box.flush();
+  expect(rows()).toHaveLength(3);
+});
+
+test('categories are ranked by use, merged across case and capped at eight', () => {
+  const used = ['Work', 'meals', 'Meals', 'meals', 'work', '', 'a', 'b', 'c', 'd', 'e', 'f', 'g'].map((category) => entry({ category }));
+  expect(categoriesOf(used)).toEqual(['meals', 'Work', 'a', 'b', 'c', 'd', 'e', 'f']);
+  expect(categoriesOf([])).toEqual(defaultCategories);
+  expect(build(form({ category: ' WORK ' }), ['meals', 'Work'], now, 'UTC')).toMatchObject({ entry: { category: 'Work' } });
+});
+
+test('the default block runs from the last end today until now', () => {
+  const list = [entry(), entry({ start: '08:00', end: '08:30' }), entry({ start: '14:00', end: '15:00' })];
+  expect(timesOf({ mode: 'auto' }, lastEnd(list, now), now)).toEqual({ start: '10:00', end: '13:30' });
+  expect(timesOf({ mode: 'now' }, lastEnd(list, now), now)).toEqual({ start: '13:30', end: '13:30' });
+  expect(lastEnd([entry({ date: '2026-12-05', start: '23:00', end: '07:00' })], now)).toBe('07:00');
+  expect(timesOf({ mode: 'auto' }, lastEnd([entry({ date: '2026-12-05' })], now), now)).toEqual({ start: '13:30', end: '13:30' });
+});
+
+test('a day lists newest first with time per category', () => {
+  const list = [entry({ category: 'Work' }), entry({ start: '11:00', mins: 80, activity: 'Call', category: 'work' }), entry({ start: '12:00', mins: 15, activity: 'Nap' }), entry({ date: '2026-12-05' })];
+  const day = onDay(list, '2026-12-06');
+  expect(day.map((e) => e.activity)).toEqual(['Nap', 'Call', 'Read']);
+  expect(timeByCategory(day).map((c) => [c.label.toLowerCase(), c.mins])).toEqual([
+    ['work', 140],
+    ['no category', 15],
+  ]);
+  expect([fmtMins(80), fmtMins(120), fmtMins(5)]).toEqual(['1h 20m', '2h', '5m']);
+});
+
+test('a waiting entry shows at once and a retry that already landed shows once', () => {
+  const p = payload();
+  expect(withPending([p], [item(p)]).map((e) => !!e.waiting)).toEqual([false, true]);
+  expect(withPending([p], [item(p, 1)]).map((e) => !!e.waiting)).toEqual([true]);
+});
