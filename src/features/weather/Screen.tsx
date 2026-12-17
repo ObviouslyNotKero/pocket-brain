@@ -1,17 +1,17 @@
 import { MapPin, Plus, Search, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { Button, IconButton } from '../../components/Button';
+import { IconButton } from '../../components/Button';
 import { Card, Problem } from '../../components/Card';
 import { Input } from '../../components/Input';
 import { Screen } from '../../components/Screen';
 import { colors, hues, radius, space, type, ui } from '../../theme';
 import { useNow } from '../../useNow';
-import { PlaceRow } from './Card';
+import { Locate, PlaceRow } from './Card';
 import { useWeather } from './data';
 import { SkyIcon } from './Icon';
 import { Forecast, Place, degrees, differsFromDevice, hourLabel, localClock, maxPlaces, nextHours, parseSearchDetails, rainWords, searchUrl, skyFor } from './logic';
-import { dropPlace, openSettings, savePlace, useMyLocation } from './store';
+import { dropPlace, relocate, savePlace } from './store';
 
 type Hit = { place: Place; where: string };
 
@@ -33,10 +33,13 @@ export function WeatherScreen() {
   const f = here?.forecast ?? null;
 
   return (
-    <Screen title="Weather" refreshing={remote.loading} onRefresh={remote.refresh}>
+    <Screen title="Weather" refreshing={remote.loading} onRefresh={() => {
+        relocate(true);
+        remote.refresh();
+      }}>
       <Card title={here ? here.here.name : 'Here'} icon={MapPin} hue={hues.weather}>
         {f ? <Detail f={f} now={now} /> : null}
-        {!here && state.loaded ? <Access access={state.access} locating={state.locating} failed={state.failed} /> : null}
+        {!here && state.loaded ? <Locate access={state.access} locating={state.locating} failed={state.failed} /> : null}
         {here && !f ? <Text style={type.dim}>{remote.loading ? 'Loading' : 'No forecast yet.'}</Text> : null}
         <Problem text={here || saved.length ? remote.error : null} />
       </Card>
@@ -55,18 +58,6 @@ export function WeatherScreen() {
         <AddPlace count={saved.length} />
       </Card>
     </Screen>
-  );
-}
-
-function Access({ access, locating, failed }: { access: string; locating: boolean; failed: boolean }) {
-  const off = access === 'blocked' || access === 'denied';
-  return (
-    <View style={{ gap: space.m }}>
-      <Text style={type.dim}>
-        {off ? 'Location is off. Turn it on in your phone settings to see weather where you are. Saved places still work.' : failed ? "Couldn't find where you are. Try again." : 'See the weather where you are.'}
-      </Text>
-      <Button title={access === 'blocked' ? 'Open settings' : locating ? 'Finding you' : 'Use my location'} kind="ghost" icon={MapPin} disabled={locating} onPress={access === 'blocked' ? openSettings : useMyLocation} />
-    </View>
   );
 }
 
