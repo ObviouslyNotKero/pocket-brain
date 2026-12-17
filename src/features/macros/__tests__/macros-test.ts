@@ -2,9 +2,10 @@ import { ymd } from '../../../dates';
 import { demo, seed } from '../../../demo/data';
 import { demoIds } from '../../../demo/ids';
 import { createOutbox } from '../../../lib/outbox';
+import { mutateRemote, refreshRemote } from '../../../lib/remote';
 import { Settings } from '../../../types';
-import { loadMacros } from '../data';
-import { afterMeal, amountText, blankDraft, dayEntries, Draft, Food, LogEntry, mealAt, MealPayload, noAmounts, pickFood, readDraft, recentFoods, searchFoods, setField, setName, standing, stepQty, totalOf } from '../logic';
+import { loadMacros, macrosKey } from '../data';
+import { afterMeal, amountText, blankDraft, dayEntries, Draft, Food, FoodLog, LogEntry, mealAt, MealPayload, noAmounts, pickFood, readDraft, recentFoods, searchFoods, setField, setName, standing, stepQty, totalOf, undoMessage } from '../logic';
 import { sendMeal } from '../send';
 
 const sheet = demoIds.macros;
@@ -36,13 +37,13 @@ beforeEach(() => {
   seed(demo);
 });
 
-test('the demo day reads as 915 left of 2,700 kcal and takes three requests', async () => {
+test('the demo day reads as 215 left of 2,000 kcal and takes three requests', async () => {
   const calls = jest.spyOn(demo, 'handle');
   const { log, targets } = await loadMacros(sheet);
   expect(calls).toHaveBeenCalledTimes(3);
   calls.mockRestore();
   const eaten = totalOf(dayEntries(log, [], ymd(new Date())).map((x) => x.entry));
-  expect(standing('kcal', eaten.kcal, targets.kcal).text).toBe('915 left of 2,700 kcal');
+  expect(standing('kcal', eaten.kcal, targets.kcal).text).toBe('215 left of 2,000 kcal');
   expect(standing('protein_g', eaten.protein_g, targets.protein_g).text).toBe('74 left of 160 g');
 });
 
@@ -50,7 +51,7 @@ test('messy numbers, sheet dates, blank rows and other tabs do not upset the tot
   demo.addBook('messy', {
     days: [['date', 'kcal', 'status'], ['2026-01-02', 9999, 'ok']],
     daystatus: [['key', 'value'], ['kcal', 1]],
-    Targets: [['Key', 'Value', 'Human'], ['status', 'set'], ['basis', 12], ['KCAL', '2,700'], ['protein_g', ''], ['goal', 80], [], ['fat_g', 'lots'], ['carbs_g', '300,5']],
+    Targets: [['Key', 'Value', 'Human'], ['status', 'set'], ['basis', 12], ['KCAL', '2,000'], ['protein_g', ''], ['goal', 80], [], ['fat_g', 'lots'], ['carbs_g', '300,5']],
     Log: [
       ['Date', 'Time', 'Meal', 'Food', 'Kcal', 'Protein_g', 'Carbs_g'],
       ['2026-01-02', '08:00', 'Breakfast', 'porridge', '1,365', '', '10,5'],
@@ -69,7 +70,7 @@ test('messy numbers, sheet dates, blank rows and other tabs do not upset the tot
     ['', 'water', null],
   ]);
   expect(totalOf(day)).toEqual({ kcal: 1785, protein_g: 0, carbs_g: 30.5, fat_g: 0 });
-  expect(targets).toEqual({ kcal: 2700, protein_g: null, carbs_g: 300.5, fat_g: null });
+  expect(targets).toEqual({ kcal: 2000, protein_g: null, carbs_g: 300.5, fat_g: null });
   expect(foods).toEqual([]);
 });
 
@@ -81,9 +82,9 @@ test('with no targets or foods tab the totals still show, without left', async (
 });
 
 test.each([
-  ['kcal', 1785, 2700, '915 left of 2,700 kcal', 'left'],
-  ['kcal', 3136, 2700, '436 over 2,700 kcal', 'over'],
-  ['kcal', 2700, 2700, 'Target reached', 'reached'],
+  ['kcal', 1085, 2000, '915 left of 2,000 kcal', 'left'],
+  ['kcal', 2436, 2000, '436 over 2,000 kcal', 'over'],
+  ['kcal', 2000, 2000, 'Target reached', 'reached'],
   ['kcal', 0, 1234567, '1,234,567 left of 1,234,567 kcal', 'left'],
   ['carbs_g', 345.6, 345, '0.6 over 345 g', 'over'],
   ['fat_g', 0.1 + 0.2, 0.3, 'Target reached', 'reached'],
@@ -152,8 +153,8 @@ test('the meal defaults to the time of day', () => {
 });
 
 test('the form shows what would be left after the meal', () => {
-  const eaten = { kcal: 1785, protein_g: 0, carbs_g: 0, fat_g: 0 };
-  expect(afterMeal(typed('', '1000'), eaten, { ...noAmounts, kcal: 2700 })?.text).toBe('85 over 2,700 kcal');
+  const eaten = { kcal: 1085, protein_g: 0, carbs_g: 0, fat_g: 0 };
+  expect(afterMeal(typed('', '1000'), eaten, { ...noAmounts, kcal: 2000 })?.text).toBe('85 over 2,000 kcal');
   expect(afterMeal(blankDraft, eaten, noAmounts)).toBeNull();
 });
 
@@ -221,4 +222,148 @@ test('a waiting meal counts at once and is not counted twice when it lands', () 
   expect(dayEntries([], [waiting], '2026-01-02')).toEqual([{ entry: payload, waiting }]);
   expect(dayEntries([{ ...payload }], [waiting], '2026-01-02')).toEqual([{ entry: payload, waiting: null }]);
   expect(dayEntries([], [waiting], '2026-01-03')).toEqual([]);
+});
+
+const short = ['date', 'time', 'food', 'kcal'];
+const soupAt = (second: number, name = 'soup') => meal(typed(name, '300'), new Date(2026, 0, 2, 12, 30, second));
+const cachedLog = async (id: string) => {
+  let log: LogEntry[] | null = null;
+  await mutateRemote<FoodLog>(macrosKey(id), (d) => {
+    log = d.log;
+    return d;
+  });
+  return log;
+};
+
+test('identical meals both land when the log has no logged_at column and a send fails', async () => {
+  demo.addBook('twins', { log: [short] });
+  const box = openBox('twins');
+  await box.add('meal', soupAt(1));
+  await box.flush();
+  demo.offline = true;
+  await box.add('meal', soupAt(9));
+  await box.flush();
+  demo.offline = false;
+  await box.flush();
+  expect(demo.rows('twins', 'log')).toHaveLength(3);
+});
+
+test.each([[short], [logColumns]])('undoing one of two identical waiting meals leaves one row, even after a lost reply, under %j', async (columns) => {
+  demo.addBook('undone', { log: [columns] });
+  const box = openBox('undone');
+  demo.offline = true;
+  const first = await box.add('meal', soupAt(1));
+  await box.add('meal', soupAt(1));
+  await box.flush();
+  expect(await box.remove(first.id)).toBe(true);
+  demo.offline = false;
+  demo.loseNextReply = true;
+  await box.flush();
+  await box.flush();
+  expect(box.items()).toEqual([]);
+  expect(demo.rows('undone', 'log')).toHaveLength(2);
+});
+
+test('a retry knows its row after the sheet turns the date, time and logged_at into numbers', async () => {
+  demo.addBook('serial', { log: [[...short, 'logged_at']] });
+  const box = openBox('serial');
+  demo.loseNextReply = true;
+  await box.add('meal', soupAt(5));
+  await box.flush();
+  const row = demo.rows('serial', 'log')[1];
+  row[0] = 46024;
+  row[1] = 45000 / 86400;
+  row[4] = 46024 + 45005 / 86400;
+  await box.flush();
+  expect(demo.rows('serial', 'log')).toHaveLength(2);
+});
+
+test('the shown log has a retried meal once, and loads itself when it was never loaded', async () => {
+  demo.addBook('seen', { log: [short] });
+  const box = openBox('seen');
+  demo.loseNextReply = true;
+  await box.add('meal', soupAt(5));
+  await box.flush();
+  await refreshRemote(macrosKey('seen'), () => loadMacros('seen'));
+  await box.flush();
+  expect(await cachedLog('seen')).toHaveLength(1);
+
+  demo.addBook('unseen', { log: [logColumns] });
+  const other = openBox('unseen');
+  await other.add('meal', soupAt(5));
+  await other.flush();
+  expect(await cachedLog('unseen')).toHaveLength(1);
+});
+
+test.each([
+  ['a similar tab', { log: [['date', 'food', 'calories']], quality: [['date', 'food', 'kcal', 'issue']] }],
+  ['a blank first tab', { Sheet1: [], log: [['date', 'food', 'calories'], ['2026-01-02', 'x', 1]] }],
+  ['a blank first tab and no log', { Sheet1: [], weights: [['date', 'kg']] }],
+])('with no usable log tab, %s is left alone and the meal keeps waiting', async (_, tabs) => {
+  demo.addBook('broken', tabs);
+  const before = snapshot('broken');
+  const box = openBox('broken');
+  await box.add('meal', soupAt(5));
+  await box.flush();
+  expect(snapshot('broken')).toEqual(before);
+  expect(box.items()[0].error).toContain('date, kcal, food');
+});
+
+test('a log tab without its columns is reported, not shown as an empty day', async () => {
+  demo.addBook('renamed', { log: [['date', 'food', 'calories'], ['2026-01-02', 'x', 1]] });
+  await expect(loadMacros('renamed')).rejects.toThrow('date, kcal, food');
+});
+
+test.each([
+  ['1,365 kcal', 1365],
+  ['300,5 g', 300.5],
+  ['1 365', 1365],
+  ['1\u00a0365 kcal', 1365],
+  ['~420', 420],
+  ['420kcal', 420],
+  ['0,125', 0.125],
+  ['1,365.5', 1365.5],
+  ['#N/A', null],
+])('a number cell holding "%s" is read as %p', async (cell, kcal) => {
+  demo.addBook('cells', { log: [short, ['2026-01-02', '12:30', 'soup', cell]] });
+  expect((await loadMacros('cells')).log[0].kcal).toBe(kcal);
+});
+
+test('names that look like formulas are sent as plain text', async () => {
+  demo.addBook('formula', { log: [short] });
+  const calls = jest.spyOn(demo, 'handle');
+  const box = openBox('formula');
+  await box.add('meal', soupAt(5, '=SUM(A1)'));
+  await box.add('meal', soupAt(6, '+1 cookie'));
+  await box.flush();
+  const appends = calls.mock.calls.map(([url]) => url).filter((url) => url.includes(':append'));
+  calls.mockRestore();
+  expect(appends.map((url) => new URL(url).searchParams.get('valueInputOption'))).toEqual(['RAW', 'RAW']);
+  expect(demo.rows('formula', 'log').slice(1).map((r) => r[2])).toEqual(['=SUM(A1)', '+1 cookie']);
+});
+
+test('a waiting meal goes to the sheet linked when it is sent, with its original time', async () => {
+  demo.addBook('old', { log: [logColumns] });
+  demo.addBook('new', { log: [logColumns] });
+  let id = 'old';
+  const box = createOutbox({ load: async () => [], save: async () => {}, newId: () => 'moved', now: () => 0 });
+  box.start({ meal: sendMeal }, () => ({ links: { macros: id } }) as Settings);
+  demo.offline = true;
+  await box.add('meal', soupAt(5));
+  await box.flush();
+  demo.offline = false;
+  id = 'new';
+  await box.flush();
+  expect(demo.rows('old', 'log')).toHaveLength(1);
+  expect(demo.rows('new', 'log')[1].slice(0, 2)).toEqual(['2026-01-02', '12:30']);
+});
+
+test('amounts stay tidy when the serving count has decimals', () => {
+  expect([amountText('0.3 x bowl', 1.5), amountText('1.1 x bowl', 3)]).toEqual(['0.45 x bowl', '3.3 x bowl']);
+});
+
+test('undo only promises what it knows', () => {
+  expect(undoMessage('soup', true, 0)).toBe('Removed soup');
+  expect(undoMessage('soup', true, 1)).toContain('delete its row');
+  expect(undoMessage('soup', false, 1)).toContain('Too late');
 });

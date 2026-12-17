@@ -3,7 +3,7 @@ import { useRemote } from '../../lib/remote';
 import { normal, quote } from '../../lib/table';
 import { batchGet, tabTitles } from '../../lib/values';
 import { readyId, useSource } from '../../source';
-import { brokenLog, FoodLog, logHeader, MealPayload, noAmounts, noLogTab, parseFoods, parseTargets, recentEntries } from './logic';
+import { brokenLog, FoodLog, MealPayload, noAmounts, noLogTab, newest, parseEntries, parseFoods, parseTargets } from './logic';
 
 export const macrosKey = (sheetId: string) => `macros:${sheetId}`;
 
@@ -29,8 +29,7 @@ export async function loadMacros(sheetId: string): Promise<FoodLog> {
   const rows = ranges.length > 0 ? await batchGet(sheetId, ranges) : [];
   const table = (t: (typeof tabs)[number]) => ({ ...t, rows: rows[found.indexOf(t)] ?? [] });
   return {
-    header: log?.header ?? logHeader,
-    log: log ? recentEntries(table(log)) : [],
+    log: log ? newest(parseEntries(table(log))) : [],
     targets: targets ? parseTargets(table(targets)) : noAmounts,
     foods: foods ? parseFoods(table(foods)) : [],
   };
