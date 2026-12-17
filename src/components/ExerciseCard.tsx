@@ -30,7 +30,7 @@ function Field({ label, value, hint, onChange, done }: { label: string; value: s
       placeholderTextColor={colors.faint}
       keyboardType="decimal-pad"
       selectTextOnFocus
-      style={[cell, { flex: 1, marginHorizontal: 4, backgroundColor: done ? 'transparent' : colors.raised }]}
+      style={[cell, { flex: 1, minWidth: 0, marginHorizontal: 4, backgroundColor: done ? 'transparent' : colors.raised }]}
     />
   );
 }
