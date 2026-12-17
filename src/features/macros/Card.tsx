@@ -1,3 +1,39 @@
+import { useRouter } from 'expo-router';
+import { Apple } from 'lucide-react-native';
+import { Text, View } from 'react-native';
+import { Card, Problem, Waiting } from '../../components/Card';
+import { ymd } from '../../dates';
+import { ConnectPrompt } from '../../source';
+import { colors, hues, space, type } from '../../theme';
+import { useNow } from '../../useNow';
+import { Bar } from './Bar';
+import { useMacros } from './data';
+import { dayEntries, standing, totalOf } from './logic';
+
 export function MacrosCard() {
-  return null;
+  const router = useRouter();
+  const now = useNow();
+  const { source, remote, pending } = useMacros();
+  const { data } = remote;
+  const eaten = totalOf(dayEntries(data?.log ?? [], pending, ymd(new Date(now))).map((x) => x.entry));
+  const kcal = standing('kcal', eaten.kcal, data?.targets.kcal ?? null);
+  const protein = standing('protein_g', eaten.protein_g, data?.targets.protein_g ?? null);
+
+  return (
+    <Card title="Food" icon={Apple} hue={hues.food} onOpen={() => router.push('/food')}>
+      {source.status !== 'ready' ? (
+        <ConnectPrompt source={source} link="macros" what="see what is left today" />
+      ) : data ? (
+        <View style={{ gap: space.s }}>
+          <Text style={[type.strong, kcal.state === 'over' ? { color: colors.danger } : null]}>{kcal.text}</Text>
+          <Bar label="Calories" value={kcal} height={6} />
+          <Text style={type.dim}>Protein: {protein.text}</Text>
+        </View>
+      ) : remote.error ? null : (
+        <Text style={type.dim}>Loading your food log</Text>
+      )}
+      <Problem text={remote.error} />
+      <Waiting count={pending.length} error={pending.find((p) => p.error)?.error} />
+    </Card>
+  );
 }
