@@ -1,5 +1,5 @@
 import { randomUUID } from 'expo-crypto';
-import { hm, pad, tz, ymd } from './dates';
+import { addDays, hm, pad, tz, ymd } from './dates';
 import {
   Brain,
   DoneSet,
@@ -283,7 +283,27 @@ export const weekDays = (dates: string[], now = new Date()) => {
   return Array.from(new Set(dates.filter((x) => x >= monday && x <= today))).sort();
 };
 
-export const emptyBrain = (): Brain => ({ last: {}, series: {}, prs: {}, sessionDates: [], pulledAt: null });
+export const weekGoal = 3;
+
+export const compact = (n: number) => (n >= 9950 ? `${round1(n / 1000)}k` : String(Math.round(n)));
+
+export const recentDays = (dates: string[], count: number, now = new Date()) => {
+  const hit = new Set(dates);
+  return Array.from({ length: count }, (_, i) => {
+    const date = ymd(addDays(now, i - count + 1));
+    return { date, hit: hit.has(date) };
+  });
+};
+
+export const weekSets = (finished: FinishedWorkout[], now = new Date()) => {
+  const monday = addDays(now, -((now.getDay() + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = ymd(addDays(monday, i));
+    return { date, sets: finished.filter((f) => f.date === date).reduce((a, f) => a + f.workSets, 0) };
+  });
+};
+
+export const emptyBrain =(): Brain => ({ last: {}, series: {}, prs: {}, sessionDates: [], pulledAt: null });
 
 export const trainedDates = (brain: Brain, finished: FinishedWorkout[]): string[] => [...brain.sessionDates, ...finished.map((f) => f.date)];
 
