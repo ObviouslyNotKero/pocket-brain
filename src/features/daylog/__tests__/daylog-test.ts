@@ -1,7 +1,7 @@
 import { demo, seed } from '../../../demo/data';
 import { createOutbox, OutboxItem } from '../../../lib/outbox';
 import { Settings } from '../../../types';
-import { build, categoriesOf, DayLogPayload, defaultCategories, Entry, fmtMins, Form, lastEnd, onDay, parseTable, preview, timeByCategory, timesOf, withPending } from '../logic';
+import { build, categoriesOf, DayLogPayload, defaultCategories, Entry, fmtMins, Form, lastEnd, onDay, parseTable, preview, timeByCategory, timesOf, twinsOf, withPending } from '../logic';
 import { sendDayLog } from '../send';
 import { loadDayLog } from '../sheet';
 
@@ -187,4 +187,25 @@ test('a waiting entry shows at once and a retry that already landed shows once',
   const p = payload();
   expect(withPending([p], [item(p)]).map((e) => !!e.waiting)).toEqual([false, true]);
   expect(withPending([p], [item(p, 1)]).map((e) => !!e.waiting)).toEqual([true]);
+});
+
+test('the second of two identical entries survives a failed first send', async () => {
+  const first = payload();
+  await sendDayLog(item(first), settings);
+  const second = { ...payload(), twins: twinsOf(await loadDayLog('book'), payload()) };
+  demo.offline = true;
+  await expect(sendDayLog(item(second), settings)).rejects.toThrow();
+  demo.offline = false;
+  await sendDayLog(item(second, 1), settings);
+  expect(rows()).toHaveLength(3);
+  await sendDayLog(item(second, 2), settings);
+  expect(rows()).toHaveLength(3);
+});
+
+test('just after midnight a block that ended last night goes under yesterday', () => {
+  const late = new Date(2026, 11, 6, 0, 10);
+  expect(payload({ start: '22:00', end: '23:50' }, late)).toMatchObject({ date: '2026-12-05', mins: 110 });
+  expect(payload({ start: '23:50', end: '00:10' }, late)).toMatchObject({ date: '2026-12-05', mins: 20 });
+  expect(payload({ start: '00:00', end: '00:10' }, late)).toMatchObject({ date: '2026-12-06', mins: 10 });
+  expect(preview({ start: '22:00', end: '23:50' }, late)).toBe('1h 50m, from Sat 5 Dec');
 });

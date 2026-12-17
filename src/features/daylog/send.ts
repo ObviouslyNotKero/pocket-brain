@@ -1,7 +1,7 @@
 import { OutboxItem, Send } from '../../lib/outbox';
 import { mutateRemote, refreshRemote } from '../../lib/remote';
 import { appendRecord, ensureTab, readRows } from '../../lib/table';
-import { DayLogPayload, defaultHeader, Entry, parseTable, preferred, required, rowFor, sameEntry } from './logic';
+import { DayLogPayload, defaultHeader, Entry, hasLanded, parseTable, preferred, required, rowFor } from './logic';
 import { dayLogKey, loadDayLog } from './sheet';
 
 export const sendDayLog: Send = async (item: OutboxItem<DayLogPayload>, settings) => {
@@ -10,14 +10,13 @@ export const sendDayLog: Send = async (item: OutboxItem<DayLogPayload>, settings
   const at = await ensureTab(sheetId, required, preferred, defaultHeader);
   const row = rowFor(at.header, item.payload);
   const [entry] = parseTable({ ...at, rows: [row] });
-  const holds = (entries: Entry[]) => entries.some((e) => sameEntry(e, entry));
-  const landed = item.attempts > 0 && holds(parseTable(await readRows(sheetId, at)));
+  const landed = item.attempts > 0 && hasLanded(parseTable(await readRows(sheetId, at)), entry, item.payload.twins);
   if (!landed) await appendRecord(sheetId, at, row);
 
   let cached = false;
   await mutateRemote<Entry[]>(dayLogKey(sheetId), (entries) => {
     cached = true;
-    return landed && holds(entries) ? entries : [...entries, entry];
+    return landed && hasLanded(entries, entry, item.payload.twins) ? entries : [...entries, entry];
   });
   if (!cached) await refreshRemote(dayLogKey(sheetId), () => loadDayLog(sheetId));
 };
