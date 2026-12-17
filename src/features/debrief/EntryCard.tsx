@@ -1,0 +1,62 @@
+import { ChevronDown, ChevronUp, Moon, Sunrise } from 'lucide-react-native';
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { Card, Waiting } from '../../components/Card';
+import { colors, hues, space, type, ui } from '../../theme';
+import { dayName, Entry } from './logic';
+
+const kinds = {
+  morning: { name: 'Morning brief', icon: Sunrise },
+  evening: { name: 'Evening debrief', icon: Moon },
+};
+
+export function EntryBody({ entry }: { entry: Entry }) {
+  return (
+    <View style={{ gap: space.m }}>
+      {entry.fields.map((f, i) => (
+        <View key={i}>
+          {f.label ? <Text style={type.label}>{f.label}</Text> : null}
+          {f.text ? (
+            <Text selectable style={type.body}>
+              {f.text}
+            </Text>
+          ) : null}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export function EntryCard({ entry, now, newest, error }: { entry: Entry; now: Date; newest: boolean; error?: string | null }) {
+  const [picked, setPicked] = useState<boolean | null>(null);
+  const open = picked ?? newest;
+  const { name, icon: Icon } = kinds[entry.kind];
+  const Chevron = open ? ChevronUp : ChevronDown;
+  const title = entry.date ? dayName(entry.date, now) : entry.title;
+  return (
+    <Card>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${title}, ${name}`}
+        accessibilityState={{ expanded: open }}
+        onPress={() => setPicked(!open)}
+        style={({ pressed }) => [ui.row, { gap: space.m, minHeight: 44, opacity: pressed ? 0.7 : 1 }]}
+      >
+        <Icon size={20} color={hues.journal} />
+        <View style={{ flex: 1 }}>
+          <Text style={type.strong}>{title}</Text>
+          <Text style={type.dim} numberOfLines={1}>
+            {open ? name : `${name}. ${entry.lines[0]}`}
+          </Text>
+        </View>
+        <Chevron size={20} color={colors.dim} />
+      </Pressable>
+      {open ? (
+        <View style={{ marginTop: space.m }}>
+          <EntryBody entry={entry} />
+        </View>
+      ) : null}
+      <Waiting count={entry.waiting ? 1 : 0} error={error} />
+    </Card>
+  );
+}
