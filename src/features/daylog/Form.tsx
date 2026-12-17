@@ -1,15 +1,16 @@
 import * as Haptics from 'expo-haptics';
-import { Minus, Plus } from 'lucide-react-native';
+import { Check, Minus, Pencil, Plus } from 'lucide-react-native';
 import { useRef, useState } from 'react';
-import { Keyboard, Text, View } from 'react-native';
+import { Keyboard, Pressable, Text, View } from 'react-native';
 import { Button, Chip, IconButton } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { Input } from '../../components/Input';
+import { Segmented } from '../../components/Segmented';
 import { dayLabel, fromYmd, tz, ymd } from '../../dates';
 import { outbox } from '../../lib/queue';
 import { useApp } from '../../state';
-import { colors, space, type, ui } from '../../theme';
-import { build, categoriesOf, Draft, Entry, lastEnd, parseTime, preview, shift, Times, timesOf } from './logic';
+import { colors, radius, space, type, ui } from '../../theme';
+import { build, categoriesOf, Draft, Entry, fmtRange, lastEnd, parseTime, preview, shift, Times, timesOf } from './logic';
 
 const step = 5;
 
@@ -32,7 +33,8 @@ function TimeField({ label, value, onChange }: { label: string; value: string; o
         keyboardType="number-pad"
         maxLength={5}
         selectTextOnFocus
-        style={{ width: 84, textAlign: 'center' }}
+        maxFontSizeMultiplier={1.3}
+        style={{ width: 88, textAlign: 'center', fontVariant: ['tabular-nums'] }}
       />
       <IconButton icon={Plus} label={`${label} ${step} minutes later`} filled disabled={!time} onPress={() => move(step)} />
     </View>
@@ -54,10 +56,11 @@ export function LogForm({ entries, now, onSaved }: { entries: Entry[]; now: Date
   const times = timesOf(draft, last, now);
   const categories = categoriesOf(entries);
   const mode = draft.mode === 'auto' ? (last ? 'since' : 'now') : draft.mode;
+  const summary = times.start === times.end ? times.start : `${fmtRange(times)}, ${preview(times, now)}`;
 
-  const pickMode = (next: 'now' | 'since') => {
+  const pickMode = (next: Draft['mode']) => {
     setProblem(null);
-    setDraft({ mode: next });
+    setDraft(next === 'custom' ? { mode: next, ...times } : { mode: next });
   };
 
   const setTimes = (change: Partial<Times>) => {
@@ -109,15 +112,16 @@ export function LogForm({ entries, now, onSaved }: { entries: Entry[]; now: Date
       />
       <View style={[ui.wrap, { marginBottom: space.m }]}>
         {categories.map((c) => (
-          <Chip
-            key={c}
-            label={c}
-            selected={!naming && category === c}
-            onPress={() => {
-              setCategory(!naming && category === c ? '' : c);
-              setNaming(false);
-            }}
-          />
+          <View key={c} style={{ maxWidth: '100%' }}>
+            <Chip
+              label={c}
+              selected={!naming && category === c}
+              onPress={() => {
+                setCategory(!naming && category === c ? '' : c);
+                setNaming(false);
+              }}
+            />
+          </View>
         ))}
         <Chip
           label="New category"
@@ -130,15 +134,36 @@ export function LogForm({ entries, now, onSaved }: { entries: Entry[]; now: Date
       </View>
       {naming ? <Input label="Category name" value={category} onChangeText={setCategory} placeholder="Reading" maxLength={60} autoFocus /> : null}
 
-      <View style={[ui.wrap, { marginBottom: space.m }]}>
-        <Chip label="Just now" selected={mode === 'now'} onPress={() => pickMode('now')} />
-        {last ? <Chip label={`Since ${last}`} selected={mode === 'since'} onPress={() => pickMode('since')} /> : null}
-      </View>
-      <View style={{ gap: space.s }}>
-        <TimeField label="Start" value={times.start} onChange={(start) => setTimes({ start })} />
-        <TimeField label="End" value={times.end} onChange={(end) => setTimes({ end })} />
-      </View>
-      <Text style={[type.dim, { marginVertical: space.s }]}>{preview(times, now)}</Text>
+      {last || mode === 'custom' ? (
+        <View style={{ marginBottom: space.m }}>
+          <Segmented<Draft['mode']>
+            label="When"
+            options={[{ value: 'now', label: 'Just now' }, ...(last ? [{ value: 'since' as const, label: `Since ${last}` }] : [])]}
+            value={mode}
+            onChange={pickMode}
+          />
+        </View>
+      ) : null}
+      {mode === 'custom' ? (
+        <View style={{ gap: space.s, marginBottom: space.m }}>
+          <TimeField label="Start" value={times.start} onChange={(start) => setTimes({ start })} />
+          <TimeField label="End" value={times.end} onChange={(end) => setTimes({ end })} />
+          <Text style={[type.dim, { textAlign: 'center' }]}>{preview(times, now)}</Text>
+        </View>
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Change times, ${summary}`}
+          onPress={() => pickMode('custom')}
+          style={({ pressed }) => [
+            ui.row,
+            { minHeight: 48, gap: space.s, paddingHorizontal: 14, paddingVertical: space.s, marginBottom: space.m, borderRadius: radius.tile, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.faint, opacity: pressed ? 0.7 : 1 },
+          ]}
+        >
+          <Text style={[type.strong, { flex: 1, fontVariant: ['tabular-nums'] }]}>{summary}</Text>
+          <Pencil size={16} color={colors.dim} />
+        </Pressable>
+      )}
 
       <Input label="Notes" value={notes} onChangeText={setNotes} placeholder="Optional" maxLength={2000} />
       {problem ? (
@@ -146,7 +171,7 @@ export function LogForm({ entries, now, onSaved }: { entries: Entry[]; now: Date
           {problem}
         </Text>
       ) : null}
-      <Button title="Log it" onPress={save} disabled={saving} />
+      <Button title="Log it" icon={Check} onPress={save} disabled={saving} />
     </Card>
   );
 }
