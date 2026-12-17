@@ -1,3 +1,4 @@
+import { DemoBackend } from '../../../demo/backend';
 import { demo, seed } from '../../../demo/data';
 import { createOutbox, OutboxItem } from '../../../lib/outbox';
 import { Settings } from '../../../types';
@@ -126,13 +127,17 @@ test('a lost reply then a retry writes one row', async () => {
 });
 
 test('a retry knows its row after the sheet turned it into numbers', async () => {
-  book(header, [46362, 13 / 24, 13.5 / 24, 30, 'Walk', '', '', 46362 + 13.5 / 24, 'app', 'UTC']);
+  demo.loseNextReply = true;
+  await expect(sendDayLog(item(payload()), settings)).rejects.toThrow();
+  rows()[1] = [46362, 13 / 24, 13.5 / 24, 30, 'Walk', '', '', 46362 + 13.5 / 24, 'app', 'UTC'];
   await sendDayLog(item(payload(), 1), settings);
   expect(rows()).toHaveLength(2);
 });
 
 test('a retry is recognised in a sheet with only the needed columns', async () => {
-  book(['activity', 'time', 'date'], ['Walk', '13:00', '2026-12-06']);
+  book(['activity', 'time', 'date']);
+  demo.loseNextReply = true;
+  await expect(sendDayLog(item(payload()), settings)).rejects.toThrow();
   await sendDayLog(item(payload(), 1), settings);
   expect(rows()).toHaveLength(2);
 });
@@ -194,11 +199,12 @@ test('the second of two identical entries survives a failed first send', async (
   await sendDayLog(item(first), settings);
   const second = { ...payload(), twins: twinsOf(await loadDayLog('book'), payload()) };
   demo.offline = true;
-  await expect(sendDayLog(item(second), settings)).rejects.toThrow();
+  const again = (attempts: number) => ({ ...item(second, attempts), id: 'second' });
+  await expect(sendDayLog(again(0), settings)).rejects.toThrow();
   demo.offline = false;
-  await sendDayLog(item(second, 1), settings);
+  await sendDayLog(again(1), settings);
   expect(rows()).toHaveLength(3);
-  await sendDayLog(item(second, 2), settings);
+  await sendDayLog(again(2), settings);
   expect(rows()).toHaveLength(3);
 });
 
@@ -208,4 +214,86 @@ test('just after midnight a block that ended last night goes under yesterday', (
   expect(payload({ start: '23:50', end: '00:10' }, late)).toMatchObject({ date: '2026-12-05', mins: 20 });
   expect(payload({ start: '00:00', end: '00:10' }, late)).toMatchObject({ date: '2026-12-06', mins: 10 });
   expect(preview({ start: '22:00', end: '23:50' }, late)).toBe('1h 50m, from Sat 5 Dec');
+});
+
+const addLikeTheForm = async (box: ReturnType<typeof openBox>, p: DayLogPayload) => {
+  const shown = withPending(await loadDayLog('book'), box.items() as OutboxItem<DayLogPayload>[]);
+  return { ...p, twins: twinsOf(shown, p) };
+};
+
+test('undoing one of two identical entries does not make the other land twice', async () => {
+  const box = openBox();
+  box.start({ dayLog: sendDayLog }, () => null);
+  const first = await box.add('dayLog', await addLikeTheForm(box, payload()));
+  await box.add('dayLog', await addLikeTheForm(box, payload()));
+  await box.remove(first.id);
+  box.start({ dayLog: sendDayLog }, () => settings);
+  demo.loseNextReply = true;
+  await box.flush();
+  await box.flush();
+  expect(box.items()).toEqual([]);
+  expect(rows()).toHaveLength(2);
+});
+
+test('an undone entry that had landed does not swallow the identical one after it', async () => {
+  const box = openBox();
+  demo.loseNextReply = true;
+  const first = await box.add('dayLog', payload());
+  await box.flush();
+  const second = payload();
+  demo.offline = true;
+  await box.remove(first.id);
+  await box.add('dayLog', { ...second, twins: 0 });
+  await box.flush();
+  demo.offline = false;
+  await box.flush();
+  expect(rows()).toHaveLength(3);
+});
+
+test('the second of two identical entries is kept in a sheet with only the needed columns', async () => {
+  book(['activity', 'time', 'date']);
+  const box = openBox();
+  await box.add('dayLog', await addLikeTheForm(box, payload()));
+  await box.flush();
+  const second = await addLikeTheForm(box, payload());
+  demo.offline = true;
+  await box.add('dayLog', second);
+  await box.flush();
+  demo.offline = false;
+  await box.flush();
+  expect(rows()).toHaveLength(3);
+});
+
+test('an entry waiting while the link changes lands once in the new sheet', async () => {
+  await sendDayLog(item(payload()), settings);
+  demo.addBook('next', { log: [header] });
+  const moved = { links: { dayLog: 'next' } } as Settings;
+  const second = { ...item({ ...payload(), twins: 1 }), id: 'second' };
+  demo.beforeWrite = () => {
+    demo.loseNextReply = true;
+  };
+  await expect(sendDayLog(second, moved)).rejects.toThrow();
+  await sendDayLog({ ...second, attempts: 1 }, moved);
+  expect(demo.rows('next', 'log')).toHaveLength(2);
+  expect(rows()).toHaveLength(2);
+});
+
+test('text that looks like a formula goes to Google as raw text', async () => {
+  const sent: string[] = [];
+  const spy = jest.spyOn(demo, 'handle').mockImplementation(async (url, init) => {
+    if (init?.method === 'POST') sent.push(url);
+    return DemoBackend.prototype.handle.call(demo, url, init);
+  });
+  await sendDayLog(item(payload({ activity: '=1+1', notes: '+44 called' })), settings);
+  spy.mockRestore();
+  expect(sent).toEqual([expect.stringContaining('valueInputOption=RAW')]);
+  expect(rows()[1]).toEqual(expect.arrayContaining(['=1+1', '+44 called']));
+});
+
+test.each([
+  [{ start: '23:50', end: '00:20' }],
+  [{ start: '00:00', end: '00:15' }],
+  [{ start: '23:00', end: '03:59' }],
+])('just after midnight an end a little later than now is refused: %o', (times) => {
+  expect(build(form(times), [], new Date(2026, 11, 6, 0, 10), 'UTC')).toEqual({ ok: false, problem: 'The end is later than now' });
 });

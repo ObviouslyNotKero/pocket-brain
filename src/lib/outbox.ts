@@ -91,7 +91,12 @@ export function createOutbox({ load, save, newId, now }: Deps) {
     async add<T>(kind: string, payload: T, holdMs = 0): Promise<OutboxItem<T>> {
       await loaded;
       const item: OutboxItem<T> = { id: newId(), kind, payload, createdAt: now(), attempts: 0, error: null, ...(holdMs ? { holdUntil: now() + holdMs } : {}) };
-      await commit([...items, item]);
+      try {
+        await commit([...items, item]);
+      } catch (e) {
+        await commit(items.filter((x) => x.id !== item.id)).catch(() => {});
+        throw e;
+      }
       if (holdMs) setTimeout(flush, holdMs + 50);
       else flush();
       return item;
