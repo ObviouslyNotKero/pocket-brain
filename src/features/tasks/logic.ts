@@ -1,4 +1,4 @@
-import { addDays, dayLabel, fromYmd, months, pad, ymd } from '../../dates';
+import { addDays, dayLabel, fromYmd, months, pad, weekdays, ymd } from '../../dates';
 import { DocModel, DocRequest, Para, removePara, removeText, sections, strike } from '../../lib/docs';
 
 export type Due = { date: string; time: string | null; by: boolean };
@@ -12,7 +12,7 @@ const headings: [RegExp, Task['kind']][] = [
 ];
 
 const datePart =
-  /^(?:(by|due|before)\s+)?(?:(?:sun|mon|tue|wed|thu|fri|sat)[a-z]*\.?,?\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:,?\s+(\d{4}))?(?!\w)/i;
+  /^(?:(by|due|before)\s+)?(?:(sun|mon|tue|wed|thu|fri|sat)[a-z]*\.?,?\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?(?:,?\s+(\d{4}))?(?!\w)/i;
 
 function timeIn(text: string): string | null {
   const twelve = text.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i);
@@ -21,10 +21,12 @@ function timeIn(text: string): string | null {
   return full ? `${pad(Number(full[1]))}:${full[2]}` : null;
 }
 
-function nearestYear(month: number, day: number, now: Date): number {
+function nearestYear(month: number, day: number, weekday: string | undefined, now: Date): number {
   const gap = (y: number) => Math.abs(new Date(y, month, day).getTime() - now.getTime());
   const y = now.getFullYear();
-  return [y - 1, y + 1].reduce((best, x) => (gap(x) < gap(best) ? x : best), y);
+  const years = [y, y - 1, y + 1];
+  const fits = years.filter((x) => weekdays[new Date(x, month, day).getDay()].toLowerCase() === weekday?.toLowerCase());
+  return (fits.length > 0 ? fits : years).reduce((best, x) => (gap(x) < gap(best) ? x : best));
 }
 
 export function parseLine(text: string, kind: Task['kind'], done: boolean, now: Date): Task {
@@ -35,9 +37,9 @@ export function parseLine(text: string, kind: Task['kind'], done: boolean, now: 
   const title = text.slice(cut + 1).trim();
   const m = head.match(datePart);
   if (m) {
-    const month = months.findIndex((x) => x.toLowerCase() === m[3].toLowerCase());
-    const day = Number(m[2]);
-    const date = new Date(m[4] ? Number(m[4]) : nearestYear(month, day, now), month, day);
+    const month = months.findIndex((x) => x.toLowerCase() === m[4].slice(0, 3).toLowerCase());
+    const day = Number(m[3]);
+    const date = new Date(m[5] ? Number(m[5]) : nearestYear(month, day, m[2], now), month, day);
     if (date.getMonth() !== month) return plain;
     return { ...plain, title, label: head, due: { date: ymd(date), time: timeIn(head.slice(m[0].length)), by: !!m[1] } };
   }
@@ -73,13 +75,21 @@ export const toggle = (tasks: Task[], t: Task, mode: Tick['mode']): Tick => ({
   copies: tasks.filter((x) => same(x, t) && x.done === t.done).length,
 });
 
-export function planTick(doc: DocModel, tick: Tick): DocRequest[] {
-  const left = taskLines(doc).filter((l) => same({ text: l.para.text, kind: l.kind }, tick) && l.para.struck !== tick.done);
-  if (left.length === 0 || left.length < tick.copies) return [];
+export const openCopies = (doc: DocModel, tick: Tick) =>
+  taskLines(doc).filter((l) => same({ text: l.para.text, kind: l.kind }, tick) && l.para.struck !== tick.done);
+
+const hasChildren = (doc: DocModel, p: Para) => {
+  const next = doc.paras[doc.paras.indexOf(p) + 1];
+  return p.bullet != null && next?.tabId === p.tabId && (next.bullet ?? 0) > p.bullet;
+};
+
+export function planTick(doc: DocModel, tick: Tick, before = 0): DocRequest[] {
+  const left = openCopies(doc, tick);
+  if (left.length === 0 || left.length < Math.max(tick.copies, before)) return [];
   const { para, kind } = left[0];
-  if (!tick.done || tick.mode === 'strike') return strike(para, tick.done);
-  const { label } = parseLine(para.text, kind, false, new Date());
-  return kind === 'goal' && label ? removeText(para, para.text.indexOf(':') + 1) : removePara(doc, para);
+  if (!tick.done || tick.mode === 'strike' || hasChildren(doc, para)) return strike(para, tick.done);
+  const { label, due } = parseLine(para.text, kind, false, new Date());
+  return kind === 'goal' && label && !due ? removeText(para, para.text.indexOf(':') + 1) : removePara(para);
 }
 
 export function applyTick(tasks: Task[], tick: Tick): Task[] {

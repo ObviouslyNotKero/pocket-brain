@@ -1,3 +1,4 @@
+import { DemoBackend } from '../../demo/backend';
 import { demo, seed } from '../../demo/data';
 import { demoIds } from '../../demo/ids';
 import { appendRecord, ensureTab, findTab, readRows, toRow } from '../table';
@@ -32,4 +33,17 @@ test('an empty sheet gets headers and a sheet in use is left alone', async () =>
 test('dates and times read the same as text or as sheet numbers', () => {
   expect([asDate('2026-12-06'), asDate(46362), asDate(46362.99)]).toEqual(['2026-12-06', '2026-12-06', '2026-12-06']);
   expect([asTime('9:05'), asTime(0.5625), asTime('')]).toEqual(['09:05', '13:30', '']);
+});
+
+test('a chart tab, which has no cells, is not searched for columns', async () => {
+  demo.addBook('book', { Days: [['date']] });
+  const spy = jest.spyOn(demo, 'handle').mockImplementation(async (url, init) => {
+    if (url.includes('fields=')) {
+      const sheets = [{ properties: { title: 'Chart1', sheetType: 'OBJECT' } }, { properties: { title: 'Days', sheetType: 'GRID' } }];
+      return { ok: true, status: 200, json: async () => ({ sheets }) } as Response;
+    }
+    return DemoBackend.prototype.handle.call(demo, url, init);
+  });
+  const found = await findTab('book', [['date']]).finally(() => spy.mockRestore());
+  expect(found).toEqual({ tab: 'Days', header: ['date'] });
 });

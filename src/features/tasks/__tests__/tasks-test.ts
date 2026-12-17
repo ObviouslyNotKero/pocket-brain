@@ -116,3 +116,54 @@ test('a task that was edited or removed elsewhere changes nothing', async () => 
   await sendTask(item({ text: 'Gone', kind: 'todo', done: true, mode: 'delete', copies: 1 }), settings);
   expect(demo.lines(hub)).toEqual(before);
 });
+
+test('a weekday picks the year when the date is about half a year away', () => {
+  const december = new Date(2026, 11, 1);
+  expect(parseLine('Sat 5 Jun: Fly', 'todo', false, december).due?.date).toBe('2027-06-05');
+  expect(parseLine('Fri 5 Jun: Pay', 'todo', false, december).due?.date).toBe('2026-06-05');
+  expect(parseLine('Thu 31 Dec: Old', 'todo', false, new Date(2027, 0, 2)).due?.date).toBe('2026-12-31');
+});
+
+test('a word that only starts like a month is not a date', () => {
+  expect(['3 marbles: the big ones', '2 decks: sand them'].map((t) => line(t).due)).toEqual([null, null]);
+  expect(['3 March: a', '4 Sept: a', '5 December 2026: a'].map((t) => line(t).due?.date)).toEqual(['2027-03-03', '2026-09-04', '2026-12-05']);
+});
+
+test('delete mode strikes a task that has tasks nested under it, so they keep their parent', async () => {
+  demo.addDoc(hub, 'Hub', [
+    { text: 'Tasks', heading: 2 },
+    { text: 'Cook', bullet: true },
+    { text: 'Pack', bullet: true },
+    { text: 'Passport', bullet: true, level: 1 },
+  ]);
+  const tasks = await load();
+  await sendTask(item(toggle(tasks, pick(tasks, 'Pack'), 'delete')), settings);
+  expect((await load()).map((t) => [t.title, t.done])).toEqual([
+    ['Cook', false],
+    ['Pack', true],
+    ['Passport', false],
+  ]);
+});
+
+test('delete mode removes a goal with a due date whole', async () => {
+  demo.addDoc(hub, 'Hub', [{ text: 'Goals', heading: 2 }, ...bullets('By Fri 8 Jan: Apply', 'This week: Run')]);
+  const tasks = await load();
+  await sendTask(item(toggle(tasks, pick(tasks, 'Apply'), 'delete')), settings);
+  expect(demo.lines(hub)).toEqual(['Goals', 'This week: Run']);
+});
+
+test('a copy of the line added elsewhere is not removed by a retry', async () => {
+  demo.addDoc(hub, 'Hub', [{ text: 'Tasks', heading: 2 }, ...bullets('Water plants', 'Water plants', 'Cook')]);
+  const tick: Tick = { text: 'Water plants', kind: 'todo', done: true, mode: 'delete', copies: 1 };
+  demo.loseNextReply = true;
+  await expect(sendTask(item(tick), settings)).rejects.toThrow();
+  await sendTask(item(tick, 1), settings);
+  expect(demo.lines(hub)).toEqual(['Tasks', 'Water plants', 'Cook']);
+});
+
+test('a tick the phone delivers twice takes one line', async () => {
+  demo.addDoc(hub, 'Hub', [{ text: 'Tasks', heading: 2 }, ...bullets('Water plants', 'Water plants')]);
+  demo.deliverTwice = true;
+  await sendTask(item({ text: 'Water plants', kind: 'todo', done: true, mode: 'delete', copies: 1 }), settings);
+  expect(demo.lines(hub)).toEqual(['Tasks', 'Water plants']);
+});

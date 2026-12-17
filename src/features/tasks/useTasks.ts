@@ -10,7 +10,7 @@ import { fetchTasks, tasksKey } from './remote';
 const undoMs = 6000;
 
 export function useTasks() {
-  const { settings } = useApp();
+  const { settings, setMessage } = useApp();
   const source = useSource('hub');
   const id = readyId(source);
   const remote = useRemote<Task[]>(id ? tasksKey(id) : null, () => fetchTasks(id!));
@@ -19,7 +19,7 @@ export function useTasks() {
 
   const tick = (t: Task) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    outbox.add('task', toggle(tasks, t, settings.taskDone), undoMs);
+    outbox.add('task', toggle(tasks, t, settings.taskDone), undoMs).catch(() => setMessage('Could not save that on your phone. Try again.'));
   };
   const last = pending[pending.length - 1];
   const undo = last && last.attempts === 0 ? { title: last.payload.text, run: () => outbox.remove(last.id) } : null;

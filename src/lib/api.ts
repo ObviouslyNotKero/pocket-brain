@@ -19,22 +19,37 @@ function explain(status: number, detail: string): string {
   return `Google said ${status}: ${detail.slice(0, 160)}`;
 }
 
+export const isStale = (e: unknown) => e instanceof ApiError && e.status === 400 && /revision/i.test(e.detail);
+
+export const isRefused = (e: unknown) => e instanceof ApiError && e.status === 400 && !isStale(e);
+
 export const describe = (e: unknown): string => {
   if (e instanceof ApiError) return e.message;
   const text = e instanceof Error ? e.message : String(e);
   return /network|failed to fetch|timeout|abort/i.test(text) ? 'no connection' : text;
 };
 
+const patience = 60000;
+
 export async function googleApi(url: string, init: RequestInit = {}): Promise<any> {
-  const go = (t: string) => request(url, { ...init, headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' } });
+  const go = async (t: string) => {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), patience);
+    try {
+      const res = await request(url, { ...init, signal: ctl.signal, headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' } });
+      return res.ok ? { status: res.status, data: await res.json() } : { status: res.status, problem: await res.text() };
+    } finally {
+      clearTimeout(timer);
+    }
+  };
   const first = await token();
   let res = await go(first);
   if (res.status === 401) {
     await dropToken(first);
     res = await go(await token());
   }
-  if (!res.ok) throw new ApiError(res.status, await res.text());
-  return res.json();
+  if (res.problem !== undefined) throw new ApiError(res.status, res.problem);
+  return res.data;
 }
 
 export const post = (url: string, body: unknown) => googleApi(url, { method: 'POST', body: JSON.stringify(body) });

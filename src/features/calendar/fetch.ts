@@ -1,4 +1,4 @@
-import { googleApi } from '../../lib/api';
+import { ApiError, googleApi } from '../../lib/api';
 import { CalEvent, CalendarMeta, RawEvent, collect, dayBounds } from './logic';
 
 const root = 'https://www.googleapis.com/calendar/v3';
@@ -27,7 +27,9 @@ export async function fetchToday(now: Date): Promise<CalEvent[]> {
     calendars.map(async (c) => ({ color: c.color, items: (await pages(`${root}/calendars/${encodeURIComponent(c.id)}/events?${query}`)) as RawEvent[] })),
   );
   const ok = settled.flatMap((s) => (s.status === 'fulfilled' ? [s.value] : []));
-  const failed = settled.find((s): s is PromiseRejectedResult => s.status === 'rejected');
-  if (failed && ok.length === 0) throw failed.reason;
+  const failures = settled.flatMap((s) => (s.status === 'rejected' ? [s.reason] : []));
+  const dropped = failures.find((e) => !(e instanceof ApiError));
+  if (dropped) throw dropped;
+  if (failures.length > 0 && ok.length === 0) throw failures[0];
   return collect(ok, now);
 }
