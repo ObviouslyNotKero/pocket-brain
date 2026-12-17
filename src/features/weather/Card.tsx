@@ -1,8 +1,9 @@
 import { useRouter } from 'expo-router';
-import { CloudSun, MapPin } from 'lucide-react-native';
+import { ArrowDown, ArrowUp, CloudSun, Droplet, MapPin } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 import { Button } from '../../components/Button';
 import { Card, Problem } from '../../components/Card';
+import { Fact } from '../../components/Tiles';
 import { hues, space, type, ui } from '../../theme';
 import { useNow } from '../../useNow';
 import { useWeather } from './data';
@@ -20,7 +21,7 @@ export function WeatherCard() {
 
   return (
     <Card title="Weather" icon={CloudSun} hue={hues.weather} onOpen={open}>
-      {here && f ? <Now name={here.here.name} f={f} /> : null}
+      {here && f ? <Now caption={`${here.here.name}, ${skyFor(f.code, f.isDay).label}`} f={f} /> : null}
       {here && !f ? <Text style={type.dim}>{remote.loading ? `Loading ${here.here.name}` : `No forecast yet for ${here.here.name}`}</Text> : null}
       {!here && state.loaded ? <Locate access={state.access} locating={state.locating} failed={state.failed} /> : null}
       {saved.length ? (
@@ -52,19 +53,22 @@ export function Locate({ access, locating, failed }: { access: Access; locating:
   );
 }
 
-function Now({ name, f }: { name: string; f: Forecast }) {
-  const sky = skyFor(f.code, f.isDay);
+export function Now({ caption, f }: { caption: string; f: Forecast }) {
   const rain = rainWords(f.rain);
   return (
-    <View style={[ui.row, { gap: space.l }]}>
-      <View style={{ flex: 1 }}>
-        <Text style={type.display}>{degrees(f.temp)}</Text>
-        <Text style={type.dim}>
-          {name}, {sky.label}
-        </Text>
-        <Text style={type.dim}>{[`High ${degrees(f.high)}`, `Low ${degrees(f.low)}`, rain].filter(Boolean).join('  ')}</Text>
+    <View>
+      <View style={[ui.row, { gap: space.l }]}>
+        <View style={{ flex: 1 }}>
+          <Text style={type.display}>{degrees(f.temp)}</Text>
+          <Text style={type.dim}>{caption}</Text>
+        </View>
+        <SkyIcon code={f.code} isDay={f.isDay} size={56} color={hues.weather} />
       </View>
-      <SkyIcon code={f.code} isDay={f.isDay} size={48} color={hues.weather} />
+      <View style={[ui.wrap, { marginTop: space.m }]}>
+        <Fact icon={ArrowUp} text={`High ${degrees(f.high)}`} />
+        <Fact icon={ArrowDown} text={`Low ${degrees(f.low)}`} />
+        {rain ? <Fact icon={Droplet} text={rain} /> : null}
+      </View>
     </View>
   );
 }
@@ -73,7 +77,7 @@ export function PlaceRow({ name, f, now }: { name: string; f: Forecast | null; n
   const away = f && differsFromDevice(f, now) ? localClock(f, now) : null;
   return (
     <View style={[ui.tile, ui.row, { gap: space.m }]}>
-      {f ? <SkyIcon code={f.code} isDay={f.isDay} color={hues.weather} /> : null}
+      {f ? <SkyIcon code={f.code} isDay={f.isDay} size={24} color={hues.weather} /> : null}
       <View style={{ flex: 1 }}>
         <Text style={type.strong} numberOfLines={1}>
           {name}
@@ -82,7 +86,7 @@ export function PlaceRow({ name, f, now }: { name: string; f: Forecast | null; n
       </View>
       {f ? (
         <View style={{ alignItems: 'flex-end' }}>
-          <Text style={type.strong}>{degrees(f.temp)}</Text>
+          <Text style={type.num}>{degrees(f.temp)}</Text>
           {rainWords(f.rain) ? <Text style={type.dim}>{rainWords(f.rain)}</Text> : null}
         </View>
       ) : (

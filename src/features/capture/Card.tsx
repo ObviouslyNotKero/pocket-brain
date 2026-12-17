@@ -3,11 +3,11 @@ import { ArrowUp, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { IconButton } from '../../components/Button';
-import { Card, Waiting } from '../../components/Card';
+import { Waiting } from '../../components/Card';
 import { Input } from '../../components/Input';
 import { outbox, usePending } from '../../lib/queue';
 import { useApp } from '../../state';
-import { colors, space, type, ui } from '../../theme';
+import { colors, radius, space, type, ui } from '../../theme';
 import { Capture, captureOf } from './logic';
 
 export function CaptureCard() {
@@ -33,7 +33,7 @@ export function CaptureCard() {
   };
 
   return (
-    <Card>
+    <View style={{ marginBottom: space.m }}>
       <View style={[ui.row, { gap: space.s }]}>
         <Input
           value={text}
@@ -42,7 +42,7 @@ export function CaptureCard() {
           placeholder="Capture a thought"
           returnKeyType="send"
           submitBehavior="submit"
-          style={{ flex: 1 }}
+          style={{ flex: 1, minHeight: 52, borderRadius: radius.pill, paddingHorizontal: space.xl }}
         />
         <IconButton
           icon={ArrowUp}
@@ -50,11 +50,11 @@ export function CaptureCard() {
           onPress={save}
           disabled={!text.trim() || saving}
           color={colors.accentInk}
-          style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.accent }}
+          style={{ width: 52, height: 52, borderRadius: radius.pill, backgroundColor: colors.accent }}
         />
       </View>
       {pending.map((p) => (
-        <View key={p.id} style={[ui.row, { marginTop: space.s }]}>
+        <View key={p.id} style={[ui.row, { marginTop: space.s, paddingLeft: space.xl }]}>
           <Text style={[type.dim, { flex: 1 }]} numberOfLines={2}>
             {p.payload.line}
           </Text>
@@ -62,6 +62,6 @@ export function CaptureCard() {
         </View>
       ))}
       <Waiting count={pending.length} error={pending.find((p) => p.error)?.error} />
-    </Card>
+    </View>
   );
 }

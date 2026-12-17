@@ -16,9 +16,9 @@ type Props = {
   onMenu: () => void;
 };
 
-const cell = { color: colors.text, fontFamily: fonts.semibold, fontSize: 16, textAlign: 'center' as const, paddingVertical: 8, minHeight: 40, borderRadius: 10 };
+const cell = { color: colors.text, fontFamily: fonts.semibold, fontSize: 17, textAlign: 'center' as const, paddingVertical: 8, minHeight: 44, borderRadius: radius.icon };
 
-const typeColor: Record<SetType, string> = { normal: colors.text, warmup: colors.warn, failure: colors.danger, dropset: hues.gym };
+const typeColor: Record<SetType, string> = { normal: colors.text, warmup: colors.warn, failure: colors.danger, dropset: hues.calendar };
 
 function Field({ label, value, hint, onChange, done }: { label: string; value: string; hint?: number; onChange: (v: string) => void; done: boolean }) {
   return (
@@ -62,13 +62,13 @@ export function ExerciseCard({ ex, onSet, onTick, onCycle, onRemoveSet, onAddSet
             {h}
           </Text>
         ))}
-        <View style={{ width: 44 }} />
+        <View style={{ width: 48 }} />
       </View>
       {ex.sets.map((s, i) => {
         const prev = previousFor(brain, ex.name, ex.sets, i);
         const label = setLabel(ex.sets, i);
         return (
-          <View key={s.id} style={[ui.row, { paddingVertical: 4, borderRadius: radius.tile, backgroundColor: s.done ? colors.goodDim : 'transparent' }]}>
+          <View key={s.id} style={[ui.row, { paddingVertical: 4, borderRadius: radius.tile, backgroundColor: s.done ? colors.accentDim : 'transparent' }]}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Set ${label}`}
@@ -100,9 +100,9 @@ export function ExerciseCard({ ex, onSet, onTick, onCycle, onRemoveSet, onAddSet
               accessibilityState={{ checked: s.done }}
               onPress={() => onTick(i)}
               hitSlop={6}
-              style={{ width: 40, height: 40, marginLeft: 4, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: s.done ? colors.good : colors.raised }}
+              style={{ width: 40, height: 40, marginHorizontal: 4, borderRadius: radius.icon, alignItems: 'center', justifyContent: 'center', backgroundColor: s.done ? colors.accent : colors.raised }}
             >
-              <Check size={18} color={s.done ? colors.ink : colors.dim} strokeWidth={3} />
+              <Check size={18} color={s.done ? colors.accentInk : colors.dim} strokeWidth={3} />
             </Pressable>
           </View>
         );

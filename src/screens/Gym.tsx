@@ -1,40 +1,75 @@
 import { useRouter } from 'expo-router';
-import { ChevronRight, Dumbbell, Play, Plus, TrendingUp } from 'lucide-react-native';
-import { Alert, Text, View } from 'react-native';
+import { CalendarCheck, ChevronRight, Dumbbell, Play, Plus, Target, TrendingUp, Trophy } from 'lucide-react-native';
+import { Text, View } from 'react-native';
 import { Button, IconButton } from '../components/Button';
 import { Card } from '../components/Card';
+import { Area, Bars, HeatGrid } from '../components/Charts';
 import { Screen } from '../components/Screen';
-import { WeekDots } from '../components/WeekDots';
-import { fmtClock, trainedDates, weekDays } from '../logic';
+import { Delta, IconTile, Section, StatTile } from '../components/Tiles';
+import { DayDisc } from '../components/WeekDots';
+import { dayLabel, fromYmd, weekdays, ymd } from '../dates';
+import { compact, recentDays, trainedDates, weekDays, weekGoal, weekSets } from '../logic';
 import { useApp } from '../state';
-import { useNow } from '../useNow';
 import { colors, hues, space, type, ui } from '../theme';
-import { FinishedWorkout, Routine } from '../types';
+import { FinishedWorkout } from '../types';
+import { exerciseNames, useBegin, WorkoutCard } from './WorkoutCard';
 
 export const sendState = (f: FinishedWorkout) => (f.trial ? 'trial, kept on phone' : f.synced ? 'in your sheet' : 'waiting to send');
 
-export function useBegin() {
-  const app = useApp();
-  const router = useRouter();
-  return (r: Routine | null) => {
-    if (app.active) {
-      Alert.alert('Workout in progress', 'Finish or discard the current workout first.', [
-        { text: 'Resume', onPress: () => router.push('/workout') },
-        { text: 'Cancel', style: 'cancel' },
-      ]);
-      return;
-    }
-    app.start(r);
-    router.push('/workout');
-  };
+function Trends({ finished }: { finished: FinishedWorkout[] }) {
+  const volumes = finished.slice(-8).map((f) => f.volume);
+  const week = weekSets(finished);
+  const sets = week.reduce((a, d) => a + d.sets, 0);
+  const today = ymd(new Date());
+  if (volumes.length === 0) return null;
+  const last = volumes[volumes.length - 1];
+  return (
+    <View style={[ui.row, { gap: space.m, alignItems: 'stretch' }]}>
+      <Card style={{ flex: 1, overflow: 'hidden', justifyContent: 'space-between' }}>
+        <View>
+          <Text style={type.strong}>Volume</Text>
+          <Text style={type.label}>Last workout</Text>
+          <View style={[ui.between, { marginTop: space.s }]}>
+            <Text style={[type.num, { flexShrink: 1 }]} numberOfLines={1}>
+              {compact(last)}
+              <Text style={type.dim}> kg</Text>
+            </Text>
+            {volumes.length > 1 ? <Delta from={volumes[volumes.length - 2]} to={last} /> : null}
+          </View>
+        </View>
+        {volumes.length > 1 ? (
+          <View style={{ marginHorizontal: -space.l, marginBottom: -space.l, marginTop: space.m }}>
+            <Area values={volumes} label={`Volume over the last ${volumes.length} workouts, now ${last} kg`} height={72} />
+          </View>
+        ) : null}
+      </Card>
+      <Card style={{ flex: 1, justifyContent: 'space-between' }}>
+        <View style={{ marginBottom: space.m }}>
+          <Text style={type.strong}>This week</Text>
+          <Text style={type.label}>Sets per day</Text>
+          <Text style={[type.num, { marginTop: space.s }]}>
+            {sets}
+            <Text style={type.dim}> sets</Text>
+          </Text>
+        </View>
+        <Bars
+          label={`${sets} sets this week`}
+          height={40}
+          highlight={week.findIndex((d) => d.date === today)}
+          data={week.map((d) => ({ key: d.date, value: d.sets, label: weekdays[fromYmd(d.date).getDay()][0], text: d.sets ? String(d.sets) : undefined }))}
+        />
+      </Card>
+    </View>
+  );
 }
 
 export function Gym() {
   const app = useApp();
   const router = useRouter();
   const begin = useBegin();
-  const now = useNow();
-  const week = weekDays(trainedDates(app.brain, app.finished));
+  const dates = trainedDates(app.brain, app.finished);
+  const month = recentDays(dates, 30);
+  const trained = month.filter((d) => d.hit).length;
   const waiting = app.finished.filter((f) => !f.synced && !f.trial).length;
   const recent = [...app.finished].reverse().slice(0, 5);
 
@@ -46,40 +81,53 @@ export function Gym() {
       onRefresh={app.refresh}
       action={<IconButton icon={TrendingUp} label="Progress and records" filled onPress={() => router.push('/progress')} />}
     >
-      {app.active ? (
-        <Card title={app.active.title} icon={Dumbbell} hue={hues.gym} onPress={() => router.push('/workout')} action={<ChevronRight size={20} color={colors.dim} />}>
-          <Text style={type.dim}>In progress, {fmtClock((now - app.active.startedAt) / 1000)}. Tap to resume.</Text>
-        </Card>
-      ) : null}
+      <WorkoutCard pick />
 
-      <Card title={`${week.length} of 3 this week`}>
-        <WeekDots hit={week} />
+      <View style={[ui.row, { gap: space.m, alignItems: 'stretch' }]}>
+        <StatTile icon={Target} value={`${weekDays(dates).length}/${weekGoal}`} caption="this week" />
+        <StatTile icon={CalendarCheck} value={String(trained)} caption="in 30 days" />
+        <StatTile icon={Trophy} value={String(Object.keys(app.brain.prs).length)} caption="records" />
+      </View>
+
+      <Card>
+        <View style={[ui.between, { marginBottom: space.m }]}>
+          <Text style={type.strong}>Last 30 days</Text>
+          <Text style={type.dim}>goal {weekGoal} a week</Text>
+        </View>
+        <HeatGrid label={`Trained on ${trained} of the last 30 days`} cells={month.map((d, i) => ({ key: d.date, level: d.hit ? 1 : 0, today: i === month.length - 1 }))} />
       </Card>
 
-      <Text style={[type.h2, { marginVertical: space.s }]}>Routines</Text>
-      {app.routines.map((r) => (
-        <Card key={r.id} title={r.title}>
-          <Text style={[type.dim, { marginBottom: space.m }]} numberOfLines={2}>
-            {r.exercises
-              .filter((e) => e.sets.some((s) => s.type !== 'warmup'))
-              .map((e) => e.name)
-              .join(', ')}
-          </Text>
-          <Button title="Start" icon={Play} onPress={() => begin(r)} />
-        </Card>
-      ))}
-      <Button title="Empty workout" icon={Plus} kind="ghost" onPress={() => begin(null)} style={{ marginBottom: space.xxl }} />
+      <Trends finished={app.finished} />
 
-      <Text style={[type.h2, { marginBottom: space.s }]}>Recent</Text>
+      <Section title={`Routines (${app.routines.length})`} />
+      <Card style={{ paddingVertical: space.s }}>
+        {app.routines.map((r, i) => (
+          <View key={r.id} style={[ui.row, { gap: space.m, paddingVertical: space.m, borderTopWidth: i ? 1 : 0, borderColor: colors.line }]}>
+            <IconTile icon={Dumbbell} hue={hues.gym} />
+            <View style={{ flex: 1 }}>
+              <Text style={type.strong}>{r.title}</Text>
+              <Text style={type.dim} numberOfLines={1}>
+                {exerciseNames(r)}
+              </Text>
+            </View>
+            <IconButton icon={Play} label={`Start ${r.title}`} filled onPress={() => begin(r)} />
+          </View>
+        ))}
+      </Card>
+      <Button title="Empty workout" icon={Plus} kind="ghost" onPress={() => begin(null)} style={{ marginBottom: space.m }} />
+
+      <Section title="Recent" />
       {recent.length === 0 ? <Text style={type.dim}>Workouts you log here show up here.</Text> : null}
       {recent.map((f) => (
         <Card key={f.id} onPress={() => router.push({ pathname: '/summary/[id]', params: { id: f.id } })}>
-          <View style={ui.between}>
+          <View style={[ui.row, { gap: space.m }]}>
+            <DayDisc day={fromYmd(f.date).getDate()} done={f.synced} />
             <View style={{ flex: 1 }}>
               <Text style={type.strong}>{f.title}</Text>
               <Text style={type.dim}>
-                {f.date}, {f.mins} min, {f.volume} kg, {sendState(f)}
+                {dayLabel(fromYmd(f.date))}, {f.mins} min, {compact(f.volume)} kg
               </Text>
+              <Text style={[type.dim, !f.synced && !f.trial ? { color: colors.warn } : null]}>{sendState(f)[0].toUpperCase() + sendState(f).slice(1)}</Text>
             </View>
             <ChevronRight size={20} color={colors.dim} />
           </View>

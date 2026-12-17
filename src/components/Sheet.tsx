@@ -11,7 +11,7 @@ export function Sheet({ title, items, visible, onClose }: Props) {
   return (
     <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <Pressable accessibilityLabel="Close menu" style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' }} onPress={onClose}>
-        <View style={{ backgroundColor: colors.card, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card, padding: space.m, paddingBottom: insets.bottom + space.l }}>
+        <View style={{ backgroundColor: colors.card, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card, borderWidth: 1, borderBottomWidth: 0, borderColor: colors.edge, padding: space.m, paddingBottom: insets.bottom + space.l }}>
           {title ? <Text style={[type.dim, { textAlign: 'center', marginVertical: space.s }]}>{title}</Text> : null}
           {items.map((it) => (
             <Pressable

@@ -1,9 +1,9 @@
 import { Tabs } from 'expo-router';
 import { Apple, BookOpen, Clock3, Dumbbell, LucideIcon, Sun } from 'lucide-react-native';
 import { ComponentProps } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, fonts, radius, space } from '../theme';
+import { colors, radius, space } from '../theme';
 
 type Props = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
@@ -35,10 +35,9 @@ export function TabBar({ state, emitter, navigateToTab }: Props) {
               accessibilityLabel={tab.label}
               accessibilityState={{ selected: focused }}
               onPress={press}
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.s, height: 48, minWidth: 52, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: focused ? colors.raised : 'transparent', opacity: pressed ? 0.7 : 1 })}
+              style={({ pressed }) => ({ width: 58, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: focused ? colors.capsule : 'transparent', opacity: pressed ? 0.7 : 1 })}
             >
-              <tab.icon size={22} color={focused ? colors.accent : colors.dim} />
-              {focused ? <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.text }}>{tab.label}</Text> : null}
+              <tab.icon size={23} color={focused ? colors.white : colors.dim} strokeWidth={focused ? 2.5 : 2} />
             </Pressable>
           );
         })}
