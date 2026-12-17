@@ -309,7 +309,7 @@ export const dayWords = (date: string) => {
   return d && ymd(d) === date ? dayLabel(d) : date;
 };
 
-export const compact = (n: number) => (n >= 9950 ? `${round1(n / 1000)}k` : String(Math.round(n)));
+export const compact = (n: number) => (n >= 9950 ? `${Math.round((n / 1000) * 10) / 10}k` : String(Math.round(n)));
 
 export const recentDays = (dates: string[], count: number, now = new Date()) => {
   const hit = new Set(dates);
