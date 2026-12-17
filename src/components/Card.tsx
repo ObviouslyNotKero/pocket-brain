@@ -2,6 +2,7 @@ import { ChevronRight, Clock, LucideIcon, TriangleAlert } from 'lucide-react-nat
 import { ReactNode } from 'react';
 import { Pressable, StyleProp, Text, View, ViewStyle } from 'react-native';
 import { colors, space, type, ui } from '../theme';
+import { IconTile } from './Tiles';
 
 type Props = {
   title?: string;
@@ -14,10 +15,10 @@ type Props = {
   children?: ReactNode;
 };
 
-export function Card({ title, icon: Icon, hue = colors.dim, action, onPress, onOpen, style, children }: Props) {
+export function Card({ title, icon, hue = colors.dim, action, onPress, onOpen, style, children }: Props) {
   const row = title ? (
-    <View style={[ui.row, { gap: space.s, marginBottom: children ? space.m : 0, minHeight: 24 }]}>
-      {Icon ? <Icon size={20} color={hue} /> : null}
+    <View style={[ui.row, { gap: space.m, marginBottom: children ? space.m : 0, minHeight: 32 }]}>
+      {icon ? <IconTile icon={icon} hue={hue} /> : null}
       <Text style={[type.h2, { flex: 1 }]}>{title}</Text>
       {action}
       {onOpen ? <ChevronRight size={20} color={colors.dim} /> : null}
@@ -49,7 +50,7 @@ export function Card({ title, icon: Icon, hue = colors.dim, action, onPress, onO
 export function Stat({ value, unit, caption, color }: { value: string; unit?: string; caption?: string; color?: string }) {
   return (
     <View>
-      <Text style={[type.h1, { fontVariant: ['tabular-nums'] }, color ? { color } : null]}>
+      <Text style={[type.num, color ? { color } : null]}>
         {value}
         {unit ? <Text style={type.dim}> {unit}</Text> : null}
       </Text>

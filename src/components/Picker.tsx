@@ -80,7 +80,7 @@ export function Picker({ visible, title, onClose, onPick }: Props) {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
           renderItem={({ item }) => (
-            <Pressable accessibilityRole="button" onPress={() => pick(item)} style={({ pressed }) => ({ paddingVertical: 14, borderBottomWidth: 1, borderColor: colors.line, opacity: pressed ? 0.6 : 1 })}>
+            <Pressable accessibilityRole="button" onPress={() => pick(item)} style={({ pressed }) => ({ minHeight: 56, justifyContent: 'center', paddingVertical: space.s, borderBottomWidth: 1, borderColor: colors.line, opacity: pressed ? 0.7 : 1 })}>
               <Text style={type.body}>{item}</Text>
               {brain.last[item] ? <Text style={type.dim}>Last done {brain.last[item].date}</Text> : null}
             </Pressable>
