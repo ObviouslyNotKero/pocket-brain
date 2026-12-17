@@ -1,11 +1,12 @@
 import { useRouter } from 'expo-router';
-import { BookOpen, Check, ChevronRight, CloudSun, Dumbbell, LucideIcon, UserRound } from 'lucide-react-native';
+import { Apple, BookOpen, CalendarDays, Check, ChevronRight, Clock3, CloudSun, Dumbbell, ListTodo, LucideIcon, UserRound } from 'lucide-react-native';
 import { ReactNode, useState } from 'react';
 import { Alert, Switch, Text, View } from 'react-native';
-import { Button, Chip } from '../components/Button';
+import { Button } from '../components/Button';
 import { Card, Waiting } from '../components/Card';
 import { Input } from '../components/Input';
 import { Screen } from '../components/Screen';
+import { Segmented } from '../components/Segmented';
 import { docIdFrom, sheetIdFrom } from '../links';
 import { linkInfo } from '../source';
 import { useApp } from '../state';
@@ -13,6 +14,7 @@ import { colors, hues, space, type, ui } from '../theme';
 import { LinkKey } from '../types';
 
 const hueOf: Record<LinkKey, string> = { hub: hues.tasks, dayLog: hues.dayLog, macros: hues.food, journal: hues.journal };
+const iconOf: Record<LinkKey, LucideIcon> = { hub: ListTodo, dayLog: Clock3, macros: Apple, journal: BookOpen };
 
 function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -90,7 +92,7 @@ export function SettingsScreen() {
         {app.account ? <Button title="Sign out" kind="ghost" onPress={app.signOut} /> : <Button title="Sign in with Google" onPress={app.signIn} />}
       </Card>
 
-      <Card>
+      <Card title="Calendar" icon={CalendarDays} hue={hues.calendar}>
         <Toggle label="Show my calendar on Today" value={s.calendar} onChange={toggleCalendar} />
         <Text style={type.dim}>Read only. The app never changes your calendar.</Text>
       </Card>
@@ -102,7 +104,7 @@ export function SettingsScreen() {
           <LinkCard
             key={key}
             title={info.title}
-            icon={BookOpen}
+            icon={iconOf[key]}
             hue={hueOf[key]}
             about={info.about}
             file={info.file}
@@ -114,10 +116,15 @@ export function SettingsScreen() {
             {key === 'hub' ? (
               <View style={{ marginTop: space.l, gap: space.s }}>
                 <Text style={type.label}>When I tick a task</Text>
-                <View style={ui.wrap}>
-                  <Chip label="Strike it through" selected={s.taskDone === 'strike'} onPress={() => setSettings({ ...s, taskDone: 'strike' })} />
-                  <Chip label="Delete the line" selected={s.taskDone === 'delete'} onPress={() => setSettings({ ...s, taskDone: 'delete' })} />
-                </View>
+                <Segmented
+                  label="When I tick a task"
+                  value={s.taskDone}
+                  options={[
+                    { value: 'strike', label: 'Strike through' },
+                    { value: 'delete', label: 'Delete the line' },
+                  ]}
+                  onChange={(taskDone) => setSettings({ ...s, taskDone })}
+                />
               </View>
             ) : null}
           </LinkCard>
@@ -134,6 +141,7 @@ export function SettingsScreen() {
         parse={sheetIdFrom}
         onSave={(id) => setSettings({ ...s, sheetId: id })}
       >
+        {app.account && s.sheetId && !app.access.sheets ? <Button title="Allow access" kind="ghost" onPress={() => app.allow('sheets')} style={{ marginTop: space.m }} /> : null}
         <View style={{ marginTop: space.m }}>
           <Toggle label="Send workouts to this sheet" value={s.writeToSheet} onChange={(v) => setSettings({ ...s, writeToSheet: v })} />
           <Text style={type.dim}>Leave this off while you still log workouts in another app, or the same workout lands in the sheet twice. Until then they stay on your phone as trials.</Text>

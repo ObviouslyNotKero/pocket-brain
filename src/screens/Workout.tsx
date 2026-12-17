@@ -6,13 +6,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, ScrollView, Text, TextInput, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, IconButton } from '../components/Button';
+import { ProgressBar } from '../components/Charts';
 import { ExerciseCard } from '../components/ExerciseCard';
 import { Input } from '../components/Input';
 import { Picker } from '../components/Picker';
 import { Sheet, SheetItem } from '../components/Sheet';
 import { addSet, cycleType, fillFromHints, fmtClock, newExercise, restAfter } from '../logic';
 import { useApp } from '../state';
-import { colors, hues, space, type, ui } from '../theme';
+import { colors, radius, space, type, ui } from '../theme';
 import { useNow } from '../useNow';
 import { Kind, LiveExercise, LiveSet, PlanExercise, Workout as W } from '../types';
 
@@ -122,6 +123,8 @@ export function Workout() {
 
   const doneCount = w.exercises.reduce((a, e) => a + e.sets.filter((s) => s.done).length, 0);
 
+  const setCount = w.exercises.reduce((a, e) => a + e.sets.length, 0);
+
   const finish = () => {
     if (doneCount === 0) {
       Alert.alert('Nothing ticked yet', 'Tick at least one set, or discard the workout.');
@@ -169,10 +172,10 @@ export function Workout() {
 
   return (
     <KeyboardAvoidingView style={ui.screen} behavior="padding">
-      <View style={[ui.row, { paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 10, borderBottomWidth: 1, borderColor: colors.line }]}>
-        <IconButton icon={ChevronDown} label="Minimise workout" onPress={back} />
-        <Text style={[type.body, { flex: 1, textAlign: 'center', fontVariant: ['tabular-nums'] }]}>{fmtClock((now - w.startedAt) / 1000)}</Text>
-        <IconButton icon={Ellipsis} label="Workout options" color={colors.dim} onPress={topMenu} style={{ marginRight: space.s }} />
+      <View style={[ui.row, { gap: space.s, paddingTop: insets.top + space.s, paddingHorizontal: space.l, paddingBottom: space.s }]}>
+        <IconButton icon={ChevronDown} label="Minimise workout" filled onPress={back} />
+        <Text style={[type.num, { flex: 1, textAlign: 'center' }]}>{fmtClock((now - w.startedAt) / 1000)}</Text>
+        <IconButton icon={Ellipsis} label="Workout options" filled onPress={topMenu} />
         <Button title="Finish" onPress={finish} style={{ minHeight: 44 }} />
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 140 }}>
@@ -180,10 +183,11 @@ export function Workout() {
           accessibilityLabel="Workout name"
           value={w.title}
           onChangeText={(t) => app.edit((x) => ({ ...x, title: t }))}
-          style={[type.h1, { marginBottom: 4 }]}
+          style={[type.h1, { minWidth: 0, marginBottom: space.s }]}
         />
-        <Text style={[type.dim, { marginBottom: 14 }]}>
-          {doneCount} sets done. Tap a set number to mark it as a warm-up, failure or drop set. Hold it to delete.
+        <ProgressBar value={setCount ? doneCount / setCount : 0} label="Sets done" />
+        <Text style={[type.dim, { marginTop: space.m, marginBottom: space.l }]}>
+          {doneCount} of {setCount} sets done. Tap a set number to mark it as a warm-up, failure or drop set. Hold it to delete.
         </Text>
         {w.exercises.map((ex, ei) => (
           <ExerciseCard
@@ -201,11 +205,9 @@ export function Workout() {
         <Input value={w.notes} onChangeText={(t) => app.edit((x) => ({ ...x, notes: t }))} placeholder="Workout notes" multiline style={{ backgroundColor: colors.card }} />
       </ScrollView>
       {rest ? (
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: insets.bottom + 12, paddingTop: 12, paddingHorizontal: 16, backgroundColor: colors.card, borderTopWidth: 1, borderColor: colors.line }}>
-          <View style={{ height: 4, backgroundColor: colors.raised, borderRadius: 2, marginBottom: 10 }}>
-            <View style={{ height: 4, width: `${(left / rest.total) * 100}%`, backgroundColor: hues.gym, borderRadius: 2 }} />
-          </View>
-          <View style={[ui.row, { justifyContent: 'space-between' }]}>
+        <View style={{ position: 'absolute', left: space.m, right: space.m, bottom: insets.bottom + space.m, padding: space.m, gap: space.m, backgroundColor: colors.card, borderRadius: radius.card, borderWidth: 1, borderColor: colors.line }}>
+          <ProgressBar value={left / rest.total} label="Rest left" />
+          <View style={ui.between}>
             <Button title="-15 s" kind="ghost" onPress={() => setRest({ ...rest, endAt: rest.endAt - 15000 })} />
             <Text style={[type.h1, { fontVariant: ['tabular-nums'] }]}>{fmtClock(left)}</Text>
             <Button title="+15 s" kind="ghost" onPress={() => setRest({ endAt: rest.endAt + 15000, total: rest.total + 15 })} />
