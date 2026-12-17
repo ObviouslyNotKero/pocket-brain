@@ -4,7 +4,7 @@ The single source of truth for who is doing what. Update it after every feature.
 
 ## Unfinished
 
-Features 5 to 7 are in progress on their own branches. Feature 8 (ring) is on hold until the others are done.
+Features 5 to 7 are built and in review, not merged yet. The design pass from the references is in progress. Feature 8 (ring) is being researched; its build waits until the others are merged.
 
 ## Status
 
@@ -15,10 +15,13 @@ Features 5 to 7 are in progress on their own branches. Feature 8 (ring) is on ho
 | 2 | Weather | `feat/weather` | done |
 | 3 | Tasks | `feat/tasks` | done |
 | 4 | Quick capture | `feat/tasks` | done |
-| 5 | Day log | `feat/daylog` | in progress |
-| 6 | Food | `feat/macros` | in progress |
-| 7 | Debriefs | `feat/debrief` | in progress |
-| 8 | Ring | none | on hold |
+| 5 | Day log | `feat/daylog` | in review |
+| 6 | Food | `feat/macros` | in review |
+| 7 | Debriefs | `feat/debrief` | in review |
+| 8 | Ring | `docs/ring-research` | research in progress |
+| 9 | Design system from the references | `feat/design` | in progress |
+| 10 | Independent review of features 1 to 4 | `fix/qa-merged` | in progress |
+| 11 | Google scopes and setup checklist | `docs/google-access` | in progress |
 
 "Done" means built, reviewed, tested against the fake Google and merged. Nothing here has run on a phone or against a real Google account yet.
 
