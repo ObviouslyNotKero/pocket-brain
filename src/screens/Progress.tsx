@@ -5,8 +5,7 @@ import { Card } from '../components/Card';
 import { Bars } from '../components/Charts';
 import { Screen } from '../components/Screen';
 import { Delta, Fact, MetricTile } from '../components/Tiles';
-import { dayLabel, fromYmd } from '../dates';
-import { fmtKg } from '../logic';
+import { dayWords, fmtKg } from '../logic';
 import { useApp } from '../state';
 import { hues, space, type, ui } from '../theme';
 import { Point, Pr } from '../types';
@@ -23,7 +22,7 @@ function Detail({ name, points, pr }: { name: string; points: Point[]; pr?: Pr }
       <View style={[ui.row, { alignItems: 'flex-end', gap: space.m, marginBottom: space.l }]}>
         <Text style={type.display}>
           {fmtKg(last.value)}
-          <Text style={[type.dim, { letterSpacing: 0 }]}> kg</Text>
+          <Text style={type.dim}> kg</Text>
         </Text>
         {points.length > 1 ? (
           <View style={{ paddingBottom: space.m }}>
@@ -39,8 +38,8 @@ function Detail({ name, points, pr }: { name: string; points: Point[]; pr?: Pr }
         height={104}
       />
       <View style={[ui.between, { marginTop: space.s }]}>
-        <Text style={type.label}>{dayLabel(fromYmd(first.date))}</Text>
-        {points.length > 1 ? <Text style={type.label}>{dayLabel(fromYmd(last.date))}</Text> : null}
+        <Text style={type.label}>{dayWords(first.date)}</Text>
+        {points.length > 1 ? <Text style={type.label}>{dayWords(last.date)}</Text> : null}
       </View>
       {pr ? (
         <>
@@ -49,7 +48,7 @@ function Detail({ name, points, pr }: { name: string; points: Point[]; pr?: Pr }
             <Fact text={`Best estimate ${fmtKg(pr.e1rm)} kg`} />
           </View>
           <Text style={[type.dim, { marginTop: space.s }]}>
-            From {pr.e1rmSet} on {pr.date}.
+            From {pr.e1rmSet} on {dayWords(pr.date)}.
           </Text>
         </>
       ) : null}

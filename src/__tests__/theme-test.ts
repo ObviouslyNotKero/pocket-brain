@@ -1,5 +1,5 @@
 import { arcPath, curve, gaugeArcs, plot } from '../components/shapes';
-import { compact, recentDays } from '../logic';
+import { compact, dayWords, recentDays } from '../logic';
 import { colors, hues, tint } from '../theme';
 
 const light = (hex: string) => {
@@ -39,6 +39,10 @@ test('charts survive one point and flat values', () => {
   expect(plot([5], 100, 40)).toEqual([{ x: 50, y: 20 }]);
   expect(plot([5, 5], 100, 40)).toEqual([{ x: 0, y: 20 }, { x: 100, y: 20 }]);
   expect(curve(plot([1, 2], 100, 40))).toBe('M 0 40 C 50 40 50 0 100 0');
+});
+
+test('a date typed badly in the sheet is shown as it is', () => {
+  expect([dayWords('2026-03-01'), dayWords('1/3/2026'), dayWords('2026-19-45'), dayWords('')]).toEqual(['Sun 1 Mar', '1/3/2026', '2026-19-45', '']);
 });
 
 test('recent days end today and large numbers shorten', () => {

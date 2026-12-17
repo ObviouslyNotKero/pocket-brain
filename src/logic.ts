@@ -1,5 +1,5 @@
 import { randomUUID } from 'expo-crypto';
-import { addDays, hm, pad, tz, ymd } from './dates';
+import { addDays, dayLabel, fromYmd, hm, pad, tz, ymd } from './dates';
 import {
   Brain,
   DoneSet,
@@ -284,6 +284,11 @@ export const weekDays = (dates: string[], now = new Date()) => {
 };
 
 export const weekGoal = 3;
+
+export const dayWords = (date: string) => {
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(date) ? fromYmd(date) : null;
+  return d && ymd(d) === date ? dayLabel(d) : date;
+};
 
 export const compact = (n: number) => (n >= 9950 ? `${round1(n / 1000)}k` : String(Math.round(n)));
 

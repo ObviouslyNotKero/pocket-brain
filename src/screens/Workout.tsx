@@ -208,10 +208,10 @@ export function Workout() {
         <View style={{ position: 'absolute', left: space.m, right: space.m, bottom: insets.bottom + space.m, padding: space.m, gap: space.m, backgroundColor: colors.card, borderRadius: radius.card, borderWidth: 1, borderColor: colors.line }}>
           <ProgressBar value={left / rest.total} label="Rest left" />
           <View style={ui.between}>
-            <Button title="-15 s" kind="ghost" onPress={() => setRest({ ...rest, endAt: rest.endAt - 15000 })} />
+            <Button title="-15 s" kind="ghost" style={{ paddingHorizontal: space.l }} onPress={() => setRest({ ...rest, endAt: rest.endAt - 15000 })} />
             <Text style={[type.h1, { fontVariant: ['tabular-nums'] }]}>{fmtClock(left)}</Text>
-            <Button title="+15 s" kind="ghost" onPress={() => setRest({ endAt: rest.endAt + 15000, total: rest.total + 15 })} />
-            <Button title="Skip" onPress={() => setRest(null)} style={{ minHeight: 44 }} />
+            <Button title="+15 s" kind="ghost" style={{ paddingHorizontal: space.l }} onPress={() => setRest({ endAt: rest.endAt + 15000, total: rest.total + 15 })} />
+            <Button title="Skip" onPress={() => setRest(null)} style={{ minHeight: 44, paddingHorizontal: space.l }} />
           </View>
         </View>
       ) : null}
