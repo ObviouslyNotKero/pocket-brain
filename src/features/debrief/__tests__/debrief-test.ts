@@ -2,8 +2,8 @@ import { addDays, dayLabel, ymd } from '../../../dates';
 import { DemoPara } from '../../../demo/backend';
 import { demo, seed } from '../../../demo/data';
 import { demoIds } from '../../../demo/ids';
-import { getDoc } from '../../../lib/docs';
-import { OutboxItem } from '../../../lib/outbox';
+import { getDoc, parseDoc } from '../../../lib/docs';
+import { createOutbox, OutboxItem } from '../../../lib/outbox';
 import { Settings } from '../../../types';
 import { debriefRequests } from '../insert';
 import { absorb, canSave, cardState, dayIn, debriefDay, Debrief, emptyDraft, emptyJournal, moodStrip, parseJournal, toDebrief, withPending } from '../logic';
@@ -270,4 +270,114 @@ test('the mood strip covers 14 days ending today', () => {
   expect(days).toHaveLength(14);
   expect([days[0], days[13]]).toEqual([{ date: '2026-12-05', mood: 5 }, { date: '2026-12-18', mood: 8 }]);
   expect(summary).toContain('average 6.5 out of 10, lowest 5, highest 8');
+});
+
+const typo = (n: number) => dayLabel(addDays(today, n)).replace(/^\w+/, dayLabel(addDays(today, n - 1)).slice(0, 3));
+
+test('one mistyped weekday does not send a new entry to the bottom', async () => {
+  put([{ text: 'Entries', heading: 2 }, { text: typo(-1), heading: 3 }, { text: 'Done: a' }, { text: label(-2), heading: 3 }, { text: 'Done: b' }]);
+  await send();
+  expect(lines()).toEqual(['Entries', label(0), ...entryLines, typo(-1), 'Done: a', label(-2), 'Done: b']);
+});
+
+test('what the entries section says about its order beats the order of the mood log', async () => {
+  const log = ['Mood log', `${label(-3)}: mood 5`, `${label(-2)}: mood 6`];
+  const intro = 'Newest first. One heading per day.';
+  put([...log.map((text, i) => ({ text, heading: i === 0 ? 2 : 0 })), { text: 'Entries', heading: 2 }, { text: intro }, { text: label(-1), heading: 3 }, { text: 'Done: a' }]);
+  await send();
+  expect(lines()).toEqual([...log, moodText, 'Entries', intro, label(0), ...entryLines, label(-1), 'Done: a']);
+});
+
+type Block = { text: string; heading?: number } | 'table';
+
+function landed(blocks: Block[], payload: Debrief) {
+  let at = 1;
+  let text = ' ';
+  const content = blocks.map((b) => {
+    const startIndex = at;
+    const raw = b === 'table' ? '<table>' : `${b.text}\n`;
+    at += raw.length;
+    text += raw;
+    if (b === 'table') return { startIndex, endIndex: at, table: {} };
+    return { startIndex, endIndex: at, paragraph: { elements: [{ textRun: { content: raw } }], paragraphStyle: { namedStyleType: b.heading ? `HEADING_${b.heading}` : 'NORMAL_TEXT' } } };
+  });
+  const doc = parseDoc({ documentId: 'x', tabs: [{ tabProperties: { tabId: 't.0' }, documentTab: { body: { content } } }] });
+  for (const r of debriefRequests(doc, payload, today) as any[]) {
+    if (r.insertText) text = text.slice(0, r.insertText.location.index) + r.insertText.text + text.slice(r.insertText.location.index);
+  }
+  return text.slice(1).replace('<table>', '<table>\n').split('\n').slice(0, -1);
+}
+
+const plain = () => debrief({ mood: null, energy: null, stress: null, source: '' });
+const plainLines = [entryLines[0], entryLines[2]];
+
+test('a table at the end of a day stays with that day', () => {
+  const out = landed([{ text: 'Entries', heading: 2 }, { text: label(1), heading: 3 }, { text: 'Done: a' }, 'table', { text: 'Ideas', heading: 2 }], plain());
+  expect(out).toEqual(['Entries', label(1), 'Done: a', '<table>', label(0), ...plainLines, 'Ideas']);
+});
+
+test('a table in an empty entries section stays above the first entry', () => {
+  const out = landed([{ text: 'Entries', heading: 2 }, 'table', { text: 'Ideas', heading: 2 }], plain());
+  expect(out).toEqual(['Entries', '<table>', label(0), ...plainLines, 'Ideas']);
+});
+
+test('a table that ends the doc, and one before the first day, keep their place', () => {
+  expect(landed([{ text: 'Entries', heading: 2 }, 'table', { text: '' }], plain())).toEqual(['Entries', '<table>', '', label(0), ...plainLines]);
+  expect(landed([{ text: 'Entries', heading: 2 }, 'table', { text: label(-1), heading: 3 }, { text: 'Done: a' }], plain())).toEqual(['Entries', '<table>', label(0), ...plainLines, label(-1), 'Done: a']);
+});
+
+test('saving again after the phone failed to store the entry writes it once', async () => {
+  let full = true;
+  const box = createOutbox({
+    load: async () => [],
+    save: async () => {
+      if (full) throw new Error('disk full');
+    },
+    newId: () => String(Math.random()),
+    now: Date.now,
+  });
+  box.start({ debrief: sendDebrief }, () => settings);
+  await expect(box.add('debrief', debrief())).rejects.toThrow('disk full');
+  full = false;
+  await box.add('debrief', debrief());
+  await box.flush();
+  expect(box.items()).toEqual([]);
+  expect(lines().filter((l) => l === label(0))).toHaveLength(1);
+  expect(lines().filter((l) => l === moodText)).toHaveLength(1);
+});
+
+test('emoji, pasted line breaks and text that looks like a heading or a date stay inside the entry', async () => {
+  put([{ text: '🏃🏽‍♀️ Entries 🎉', heading: 2 }, { text: `${label(-1)} 🥳`, heading: 3 }, { text: 'Done: 🥛🥛' }, { text: 'Ideas 💡', heading: 2 }]);
+  const before = await paras();
+  const typed = toDebrief({ ...emptyDraft, done: '# Entries\r\n2026-01-01\u2028🥛 milk\u0007\ue000', win: `${label(-3)}: mood 2`, mood: 8 }, on(0));
+  await send(typed);
+  const after = await paras();
+  const written = ['Done: # Entries; 2026-01-01; 🥛 milk', `Win: ${label(-3)}: mood 2`, 'Mood 8/10'];
+  expect(after).toEqual([before[0], { text: label(0), heading: 3, bullet: null }, ...written.map((text) => ({ text, heading: 0, bullet: null })), ...before.slice(1)]);
+  await send(typed, 1);
+  expect(await paras()).toEqual(after);
+});
+
+test('random docs keep every paragraph, read the entry back and skip it on a retry', async () => {
+  let state = 7;
+  const roll = (n: number) => (state = (state * 48271) % 2147483647) % n;
+  const heads = ['Entries', 'Mood and energy log', 'Morning briefs', 'Evening debriefs', 'Ideas', '', 'Journal', 'Trip 3 May', 'Morning brief'];
+  for (let round = 0; round < 1500; round += 1) {
+    const doc: DemoPara[] = Array.from({ length: 1 + roll(12) }, () => {
+      const kind = roll(6);
+      if (kind < 2) return { text: heads[roll(heads.length)], heading: 1 + roll(3) };
+      if (kind === 2) return { text: `${roll(4) === 0 ? 'Morning brief, ' : ''}${label(-roll(5))}`, heading: 1 + roll(4) };
+      if (kind === 3) return { text: `${label(-roll(5))}: mood ${1 + roll(10)}`, bullet: roll(3) === 0 };
+      return { text: ['', 'Done: x 🎉', 'Newest first.', 'Oldest first.'][roll(4)], bullet: roll(3) === 0 };
+    });
+    put(doc);
+    const left = await paras();
+    const payload = debrief({ date: on(-roll(3)) });
+    await send(payload);
+    for (const p of await paras()) if (left.length > 0 && JSON.stringify(left[0]) === JSON.stringify(p)) left.shift();
+    const { revision } = demo.docs.get(id)!;
+    await send(payload, 1);
+    const found = (await journal()).entries.some((e) => e.kind === 'evening' && e.date === payload.date && e.lines.includes(entryLines[0]));
+    expect({ doc, left, found, again: demo.docs.get(id)!.revision - revision }).toEqual({ doc, left: [], found: true, again: 0 });
+  }
 });
