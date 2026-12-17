@@ -1,5 +1,5 @@
 import { LucideIcon } from 'lucide-react-native';
-import { Pressable, StyleProp, StyleSheet, Text, ViewStyle } from 'react-native';
+import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { colors, fonts, radius, space } from '../theme';
 
 type Kind = 'primary' | 'ghost' | 'danger';
@@ -20,7 +20,8 @@ const styles = StyleSheet.create({
   primary: { backgroundColor: colors.white, minHeight: 52 },
   ghost: { backgroundColor: colors.raised },
   danger: { backgroundColor: colors.dangerDim },
-  text: { fontFamily: fonts.bold, fontSize: 15 },
+  text: { fontFamily: fonts.semibold, fontSize: 16 },
+  badge: { width: 24, height: 24, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
 });
 
 export function Button({ title, onPress, kind = 'primary', icon: Icon, style, disabled }: Props) {
@@ -32,7 +33,13 @@ export function Button({ title, onPress, kind = 'primary', icon: Icon, style, di
       disabled={disabled}
       style={({ pressed }) => [styles.box, styles[kind], { opacity: disabled ? 0.4 : pressed ? 0.7 : 1 }, style]}
     >
-      {Icon ? <Icon size={18} color={ink[kind]} /> : null}
+      {Icon && kind === 'primary' ? (
+        <View style={styles.badge}>
+          <Icon size={14} color={colors.white} strokeWidth={3} />
+        </View>
+      ) : Icon ? (
+        <Icon size={18} color={ink[kind]} />
+      ) : null}
       <Text style={[styles.text, { color: ink[kind] }]}>{title}</Text>
     </Pressable>
   );

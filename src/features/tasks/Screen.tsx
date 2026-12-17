@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 import { Button } from '../../components/Button';
 import { Card, Problem, Waiting } from '../../components/Card';
 import { Screen } from '../../components/Screen';
 import { ConnectPrompt } from '../../source';
-import { colors, space, type } from '../../theme';
+import { colors, space, type, ui } from '../../theme';
 import { useNow } from '../../useNow';
 import { groupTasks } from './logic';
 import { TaskRow, UndoBar } from './TaskRow';
@@ -33,7 +33,10 @@ export function TasksScreen() {
       <Problem text={remote.error} />
       {groups.map((g) => (
         <Card key={g.title}>
-          <Text style={[type.h2, { marginBottom: space.xs }, g.late ? { color: colors.danger } : null]}>{g.title}</Text>
+          <View style={[ui.between, { marginBottom: space.s }]}>
+            <Text style={[type.h2, g.late ? { color: colors.danger } : null]}>{g.title}</Text>
+            <Text style={type.dim}>{g.tasks.length}</Text>
+          </View>
           {g.tasks.map((t, i) => (
             <TaskRow key={`${t.text}${i}`} task={t} now={now} late={g.late} onTick={() => tick(t)} />
           ))}

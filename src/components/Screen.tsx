@@ -8,6 +8,7 @@ import { IconButton } from './Button';
 
 type Props = {
   title: string;
+  aside?: string;
   subtitle?: string;
   tab?: boolean;
   action?: ReactNode;
@@ -16,7 +17,7 @@ type Props = {
   children: ReactNode;
 };
 
-export function Screen({ title, subtitle, tab, action, refreshing, onRefresh, children }: Props) {
+export function Screen({ title, aside, subtitle, tab, action, refreshing, onRefresh, children }: Props) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -32,7 +33,8 @@ export function Screen({ title, subtitle, tab, action, refreshing, onRefresh, ch
         <View style={[ui.row, { marginBottom: space.l, gap: space.m, minHeight: 44 }]}>
           <View style={{ flex: 1 }}>
             <Text accessibilityRole="header" style={type.h1}>
-              {title}
+              {aside ? `${title}, ` : title}
+              {aside ? <Text style={{ color: colors.dim }}>{aside}</Text> : null}
             </Text>
             {subtitle ? <Text style={type.dim}>{subtitle}</Text> : null}
           </View>
