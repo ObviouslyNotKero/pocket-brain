@@ -8,6 +8,23 @@ An Android app for a second brain that lives in your own Google Docs and Sheets.
 
 One page with your calendar, tasks, weather, workout, food and a quick capture box. Each part shows up once you link its source in Settings.
 
+### Weather
+
+The weather where you are and in up to 8 saved cities, from [Open-Meteo](https://open-meteo.com), which is free and needs no key. The app sends it your location rounded to about 1 km, and only after you tap "Use my location".
+
+### Tasks
+
+Link a Google Doc in Settings. The app reads the bullets under any heading with To-dos, Tasks, Reminders or Goals in it.
+
+- Start a bullet with a date to give it a due date: `Fri 18 Dec: Post the parcel`, `Fri 18 Dec, 6 PM: Call the dentist` or `By Sun 3 Jan 2027: Finish the test`
+- `No date: Tidy the photos` and bullets with no date go at the end
+- Goals can start with a label such as `This month:`
+- Ticking a task strikes it through in the doc, or deletes the line if you choose that in Settings. You have 6 seconds to undo
+
+### Quick capture
+
+The box on Today adds a dated bullet to the Quick capture section of the same doc. It works offline and sends when you are back online. If the doc has no such heading, the app adds one at the end.
+
 ### Gym
 
 - Routines with warm-ups, supersets, rep ranges and notes
