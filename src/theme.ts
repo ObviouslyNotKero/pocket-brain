@@ -59,7 +59,7 @@ export const type = StyleSheet.create({
   h2: { color: colors.text, fontFamily: fonts.semibold, fontSize: 17, lineHeight: 24 },
   body: { color: colors.text, fontFamily: fonts.medium, fontSize: 16, lineHeight: 23 },
   strong: { color: colors.text, fontFamily: fonts.semibold, fontSize: 16, lineHeight: 23 },
-  dim: { color: colors.dim, fontFamily: fonts.medium, fontSize: 14, lineHeight: 20 },
+  dim: { color: colors.dim, fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, letterSpacing: 0 },
   label: { color: colors.dim, fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16 },
   link: { color: colors.accent, fontFamily: fonts.semibold, fontSize: 14, lineHeight: 20 },
 });

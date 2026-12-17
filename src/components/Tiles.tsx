@@ -74,7 +74,7 @@ export function MetricTile({ title, value, unit, icon, hue = colors.mono, points
       style={({ pressed }) => [ui.card, { flex: 1, minHeight: 128, justifyContent: 'space-between', gap: space.m, opacity: pressed ? 0.7 : 1 }, selected ? { borderColor: colors.mono } : null]}
     >
       <View style={[ui.row, { alignItems: 'flex-start', gap: space.s }]}>
-        <Text style={[type.strong, { flex: 1 }]} numberOfLines={2}>
+        <Text style={[type.strong, { flex: 1 }]} numberOfLines={3}>
           {title}
         </Text>
         {points?.length ? <Spark values={points} hue={hue} /> : null}

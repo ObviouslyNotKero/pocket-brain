@@ -28,7 +28,7 @@ function Trends({ finished }: { finished: FinishedWorkout[] }) {
       <Card style={{ flex: 1, overflow: 'hidden', justifyContent: 'space-between' }}>
         <View>
           <Text style={type.strong}>Volume</Text>
-          <Text style={type.label}>Last workout logged here</Text>
+          <Text style={type.label}>Last workout</Text>
           <View style={[ui.between, { marginTop: space.s }]}>
             <Text style={[type.num, { flexShrink: 1 }]} numberOfLines={1}>
               {compact(last)}
