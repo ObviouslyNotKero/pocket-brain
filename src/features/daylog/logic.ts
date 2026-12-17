@@ -14,7 +14,7 @@ export type Entry = {
   loggedAt: string;
 };
 
-export type DayLogPayload = Entry & { tz: string };
+export type DayLogPayload = Entry & { tz: string; twins?: number };
 export type Shown = Entry & { key: string; waiting: { id: string; error: string | null } | null };
 export type Times = { start: string; end: string };
 export type Draft = { mode: 'auto' | 'now' | 'since' } | ({ mode: 'custom' } & Times);
@@ -119,13 +119,21 @@ export function rowFor(header: string[], e: DayLogPayload): Cell[] {
 export const sameEntry = (a: Entry, b: Entry) =>
   a.date === b.date && a.start === b.start && a.end === b.end && a.activity === b.activity && a.loggedAt === b.loggedAt;
 
+export const hasLanded = (entries: Entry[], entry: Entry, twins = 0) => entries.filter((e) => sameEntry(e, entry)).length > twins;
+
+export const twinsOf = (entries: Entry[], entry: Entry) => entries.filter((e) => sameEntry({ ...e, loggedAt: e.loggedAt || entry.loggedAt }, entry)).length;
+
 export const latest = (entries: Entry[]): Entry[] => [...entries].sort((a, b) => a.date.localeCompare(b.date)).slice(-keptEntries);
 
 export function withPending(entries: Entry[], pending: OutboxItem<DayLogPayload>[]): Shown[] {
   const sent: Shown[] = entries.map((e, i) => ({ ...e, key: `row-${i}`, waiting: null }));
   for (const p of pending) {
-    const i = p.attempts > 0 ? sent.findIndex((e) => sameEntry(e, p.payload)) : -1;
-    if (i >= 0) sent.splice(i, 1);
+    if (p.attempts > 0 && hasLanded(sent, p.payload, p.payload.twins)) {
+      sent.splice(
+        sent.findIndex((e) => sameEntry(e, p.payload)),
+        1,
+      );
+    }
   }
   return [...sent, ...pending.map((p) => ({ ...p.payload, key: p.id, waiting: { id: p.id, error: p.error } }))];
 }
@@ -188,13 +196,20 @@ export function timesOf(draft: Draft, last: string | null, now: Date): Times {
   return { start: draft.mode === 'now' ? end : (last ?? end), end };
 }
 
+const lateNight = '04:00';
+
+function startDay({ start, end }: Times, now: Date): Date {
+  const endedYesterday = end > hm(now) && hm(now) < lateNight;
+  return addDays(now, (endedYesterday ? -1 : 0) - (end < start ? 1 : 0));
+}
+
 export function preview({ start, end }: Times, now: Date): string {
   const from = parseTime(start);
   const to = parseTime(end);
   if (!from || !to) return 'Use times like 09:30';
-  if (from === to) return 'A moment';
-  const length = fmtMins(minsBetween(from, to));
-  return to < from ? `${length}, from ${dayLabel(addDays(now, -1))}` : length;
+  const length = from === to ? 'A moment' : fmtMins(minsBetween(from, to));
+  const day = startDay({ start: from, end: to }, now);
+  return ymd(day) === ymd(now) ? length : `${length}, from ${dayLabel(day)}`;
 }
 
 export function build(form: Form, known: string[], now: Date, tz: string): Built {
@@ -203,9 +218,9 @@ export function build(form: Form, known: string[], now: Date, tz: string): Built
   const end = parseTime(form.end);
   if (!activity) return { ok: false, problem: 'Say what you did first' };
   if (!start || !end) return { ok: false, problem: 'Use times like 09:30' };
-  if (end > hm(now)) return { ok: false, problem: 'The end is later than now' };
+  if (end > hm(now) && hm(now) >= lateNight) return { ok: false, problem: 'The end is later than now' };
   const typed = form.category.trim();
   const category = known.find((c) => c.toLowerCase() === typed.toLowerCase()) ?? typed;
-  const date = ymd(end < start ? addDays(now, -1) : now);
+  const date = ymd(startDay({ start, end }, now));
   return { ok: true, entry: { date, start, end, mins: minsBetween(start, end), activity, category, notes: form.notes.trim(), loggedAt: stamp(now), tz } };
 }
