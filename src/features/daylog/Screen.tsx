@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight, Clock3, Undo2 } from 'lucide-react-native';
-import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AppState, Text, View } from 'react-native';
 import { IconButton } from '../../components/Button';
 import { Card, Problem, Stat, Waiting } from '../../components/Card';
 import { Screen } from '../../components/Screen';
@@ -57,11 +57,18 @@ function Row({ entry, onUndo }: { entry: Shown; onUndo: (id: string) => void }) 
 export function DayLogScreen() {
   const { setMessage } = useApp();
   const tick = useNow();
-  const [savedAt, setSavedAt] = useState(0);
-  const now = new Date(Math.max(tick, savedAt));
+  const [checkedAt, setCheckedAt] = useState(0);
+  const now = new Date(Math.max(tick, checkedAt));
   const { source, entries, waiting, loaded, loading, error, refresh, sync } = useDayLog();
   const [picked, setPicked] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') setCheckedAt(Date.now());
+    });
+    return () => sub.remove();
+  }, []);
 
   if (source.status !== 'ready') {
     return (
@@ -100,7 +107,7 @@ export function DayLogScreen() {
   return (
     <Screen title="Day log" tab refreshing={refreshing} onRefresh={pull}>
       <View style={{ display: day === today ? 'flex' : 'none' }}>
-        <LogForm entries={entries} now={now} onSaved={(at) => setSavedAt(at.getTime())} />
+        <LogForm entries={entries} now={now} onSaved={(at) => setCheckedAt(at.getTime())} />
       </View>
 
       <View style={[ui.between, { marginBottom: space.m }]}>
