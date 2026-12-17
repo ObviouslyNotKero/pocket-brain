@@ -4,11 +4,11 @@ import { Text, View } from 'react-native';
 import { Card, Problem, Waiting } from '../../components/Card';
 import { ymd } from '../../dates';
 import { ConnectPrompt } from '../../source';
-import { colors, hues, space, type } from '../../theme';
+import { hues, space, type, ui } from '../../theme';
 import { useNow } from '../../useNow';
-import { Bar } from './Bar';
+import { Amount, AmountBar } from './Amount';
 import { useMacros } from './data';
-import { dayEntries, standing, totalOf } from './logic';
+import { dayEntries, macroInfo, standing, totalOf } from './logic';
 
 export function MacrosCard() {
   const router = useRouter();
@@ -25,9 +25,14 @@ export function MacrosCard() {
         <ConnectPrompt source={source} link="macros" what="see what is left today" />
       ) : data ? (
         <View style={{ gap: space.s }}>
-          <Text style={[type.strong, kcal.state === 'over' ? { color: colors.danger } : null]}>{kcal.text}</Text>
-          <Bar label="Calories" value={kcal} height={6} />
-          <Text style={type.dim}>Protein: {protein.text}</Text>
+          <View aria-hidden={kcal.share != null}>
+            <Amount value={kcal} big />
+          </View>
+          <AmountBar macro="kcal" value={kcal} />
+          <View style={[ui.between, { flexWrap: 'wrap', columnGap: space.m }]}>
+            <Text style={type.dim}>{macroInfo.protein_g.label}</Text>
+            <Amount value={protein} />
+          </View>
         </View>
       ) : remote.error ? null : (
         <Text style={type.dim}>Loading your food log</Text>
