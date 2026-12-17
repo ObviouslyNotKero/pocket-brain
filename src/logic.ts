@@ -1,4 +1,5 @@
 import { randomUUID } from 'expo-crypto';
+import { hm, pad, tz, ymd } from './dates';
 import {
   Brain,
   DoneSet,
@@ -14,14 +15,6 @@ import {
 } from './types';
 
 export const id = () => randomUUID();
-
-export const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Singapore';
-
-const pad = (n: number) => String(n).padStart(2, '0');
-
-export const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-export const hm = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-export const stamp = (d: Date) => `${ymd(d)} ${hm(d)}`;
 
 export const round1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -291,3 +284,11 @@ export const weekDays = (dates: string[], now = new Date()) => {
 };
 
 export const emptyBrain = (): Brain => ({ last: {}, series: {}, prs: {}, sessionDates: [], pulledAt: null });
+
+export const trainedDates = (brain: Brain, finished: FinishedWorkout[]): string[] => [...brain.sessionDates, ...finished.map((f) => f.date)];
+
+export const nextRoutine = (routines: Routine[], finished: FinishedWorkout[]): Routine | null => {
+  const last = [...finished].reverse().find((f) => routines.some((r) => r.title === f.title));
+  const at = last ? routines.findIndex((r) => r.title === last.title) : -1;
+  return routines[(at + 1) % routines.length] ?? null;
+};

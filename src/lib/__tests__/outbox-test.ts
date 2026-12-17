@@ -1,0 +1,114 @@
+import { Settings } from '../../types';
+import { createOutbox, OutboxItem, Send } from '../outbox';
+
+const settings = {} as Settings;
+
+const disk = (saved: OutboxItem[] = []) => {
+  const state = { saved };
+  let n = 0;
+  return {
+    state,
+    open: () =>
+      createOutbox({
+        load: async () => JSON.parse(JSON.stringify(state.saved)),
+        save: async (items) => {
+          state.saved = JSON.parse(JSON.stringify(items));
+        },
+        newId: () => `id-${Date.now()}-${(n += 1)}`,
+        now: () => 1,
+      }),
+  };
+};
+
+test('an entry is on disk before add returns', async () => {
+  const d = disk();
+  await d.open().add('capture', { text: 'milk' });
+  expect(d.state.saved.map((x) => x.payload)).toEqual([{ text: 'milk' }]);
+});
+
+test('entries send in order and leave the queue', async () => {
+  const d = disk();
+  const box = d.open();
+  const sent: unknown[] = [];
+  box.start({ capture: async (x) => void sent.push(x.payload) }, () => settings);
+  await box.add('capture', 1);
+  await box.add('capture', 2);
+  await box.flush();
+  expect(sent).toEqual([1, 2]);
+  expect(d.state.saved).toEqual([]);
+});
+
+test('a failed entry stays, blocks its own kind and lets others through', async () => {
+  const box = disk().open();
+  const sent: unknown[] = [];
+  box.start(
+    {
+      capture: async () => {
+        throw new TypeError('Network request failed');
+      },
+      meal: async (x) => void sent.push(x.payload),
+    },
+    () => settings,
+  );
+  await box.add('capture', 1);
+  await box.add('capture', 2);
+  await box.add('meal', 3);
+  await box.flush();
+  expect(sent).toEqual([3]);
+  expect(box.items().map((x) => [x.payload, x.error])).toEqual([
+    [1, 'no connection'],
+    [2, null],
+  ]);
+});
+
+test('nothing sends while signed out', async () => {
+  const box = disk().open();
+  const send = jest.fn();
+  box.start({ capture: send }, () => null);
+  await box.add('capture', 1);
+  await box.flush();
+  expect(send).not.toHaveBeenCalled();
+  expect(box.items()).toHaveLength(1);
+});
+
+test('an entry added while another is sending is kept and sent once', async () => {
+  const box = disk().open();
+  const sent: unknown[] = [];
+  let release = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  const send: Send = async (x) => {
+    if (x.payload === 1) await held;
+    sent.push(x.payload);
+  };
+  box.start({ capture: send }, () => settings);
+  await box.add('capture', 1);
+  await box.add('capture', 2);
+  release();
+  await box.flush();
+  expect(sent).toEqual([1, 2]);
+  expect(box.items()).toEqual([]);
+});
+
+test('a retry after the app was killed mid-send knows it is a retry', async () => {
+  const d = disk();
+  const first = d.open();
+  first.start({ capture: () => new Promise(() => {}) }, () => settings);
+  await first.add('capture', 1);
+  await new Promise((r) => setTimeout(r, 5));
+  const second = d.open();
+  const seen: number[] = [];
+  second.start({ capture: async (x) => void seen.push(x.attempts) }, () => settings);
+  await second.flush();
+  expect(seen).toEqual([1]);
+});
+
+test('undo works until the entry is being sent', async () => {
+  const box = disk().open();
+  const a = await box.add('capture', 1);
+  expect(await box.remove(a.id)).toBe(true);
+  expect(box.items()).toEqual([]);
+  box.start({ capture: () => new Promise(() => {}) }, () => settings);
+  const b = await box.add('capture', 2);
+  await new Promise((r) => setTimeout(r, 5));
+  expect(await box.remove(b.id)).toBe(false);
+});

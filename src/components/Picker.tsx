@@ -1,10 +1,12 @@
+import { X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../state';
-import { colors, ui } from '../theme';
+import { colors, space, type, ui } from '../theme';
 import { Kind, PlanExercise } from '../types';
-import { Button } from './Button';
+import { Button, Chip, IconButton } from './Button';
+import { Input } from './Input';
 
 type Props = {
   visible: boolean;
@@ -48,34 +50,19 @@ export function Picker({ visible, title, onClose, onPick }: Props) {
   };
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <View style={[ui.screen, { paddingTop: insets.top + 12, paddingHorizontal: 16 }]}>
         <View style={[ui.row, { justifyContent: 'space-between', marginBottom: 12 }]}>
-          <Text style={ui.h2}>{title}</Text>
-          <Pressable onPress={onClose}>
-            <Text style={{ color: colors.accent, fontWeight: '600' }}>Close</Text>
-          </Pressable>
+          <Text style={type.h2}>{title}</Text>
+          <IconButton icon={X} label="Close" onPress={onClose} filled />
         </View>
-        <TextInput
-          value={q}
-          onChangeText={setQ}
-          placeholder="Search exercises"
-          placeholderTextColor={colors.faint}
-          autoFocus
-          style={{ backgroundColor: colors.card, color: colors.text, borderRadius: 10, padding: 12, fontSize: 16, marginBottom: 12 }}
-        />
+        <Input value={q} onChangeText={setQ} placeholder="Search exercises" autoFocus style={{ marginBottom: space.m }} />
         {q.trim() && !exact ? (
           <View style={[ui.card, { marginBottom: 12 }]}>
-            <Text style={[ui.body, { marginBottom: 8 }]}>New exercise: {q.trim()}</Text>
+            <Text style={[type.body, { marginBottom: 8 }]}>New exercise: {q.trim()}</Text>
             <View style={[ui.row, { gap: 6, flexWrap: 'wrap', marginBottom: 8 }]}>
               {kinds.map((k) => (
-                <Pressable
-                  key={k.kind}
-                  onPress={() => setKind(k.kind)}
-                  style={{ paddingVertical: 6, paddingHorizontal: 10, borderRadius: 8, backgroundColor: kind === k.kind ? colors.accent : colors.raised }}
-                >
-                  <Text style={{ color: colors.text, fontSize: 13 }}>{k.label}</Text>
-                </Pressable>
+                <Chip key={k.kind} label={k.label} selected={kind === k.kind} onPress={() => setKind(k.kind)} />
               ))}
             </View>
             <Button
@@ -93,9 +80,9 @@ export function Picker({ visible, title, onClose, onPick }: Props) {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
           renderItem={({ item }) => (
-            <Pressable onPress={() => pick(item)} style={({ pressed }) => ({ paddingVertical: 14, borderBottomWidth: 1, borderColor: colors.line, opacity: pressed ? 0.6 : 1 })}>
-              <Text style={ui.body}>{item}</Text>
-              {brain.last[item] ? <Text style={ui.dim}>Last done {brain.last[item].date}</Text> : null}
+            <Pressable accessibilityRole="button" onPress={() => pick(item)} style={({ pressed }) => ({ paddingVertical: 14, borderBottomWidth: 1, borderColor: colors.line, opacity: pressed ? 0.6 : 1 })}>
+              <Text style={type.body}>{item}</Text>
+              {brain.last[item] ? <Text style={type.dim}>Last done {brain.last[item].date}</Text> : null}
             </Pressable>
           )}
         />

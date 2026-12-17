@@ -1,8 +1,14 @@
 # Pocket brain
 
-An Android gym logger that keeps your training history in your own Google Sheet. There is no server: the app talks straight to Google Sheets with your Google account.
+An Android app for a second brain that lives in your own Google Docs and Sheets. There is no server: the app talks straight to Google with your account.
 
 ## What it does
+
+### Today
+
+One page with your calendar, tasks, weather, workout, food and a quick capture box. Each part shows up once you link its source in Settings.
+
+### Gym
 
 - Routines with warm-ups, supersets, rep ranges and notes
 - Each set shows what you did last time and empty boxes fill in from last time when you tick the set
@@ -16,15 +22,15 @@ An Android gym logger that keeps your training history in your own Google Sheet.
 
 ## Your sheet
 
-Paste the link to any Google Sheet in Settings on the home screen. The app adds the `sessions`, `sets`, `prs` and `routines` tabs with headers if they are missing.
+Paste the link to any Google Sheet in Settings. The app adds the `sessions`, `sets`, `prs` and `routines` tabs with headers if they are missing.
 
-Finished workouts go to `sessions`, `sets` and `prs` with `source` set to `app` and the workout id (`app-...`) in the workout id column. History loads from the same sheet when you sign in or pull down on the home screen.
+Finished workouts go to `sessions`, `sets` and `prs` with `source` set to `app` and the workout id (`app-...`) in the workout id column. History loads from the same sheet when you sign in or pull down on the Gym tab.
 
 The switch "Send workouts to your sheet" starts off. Leave it off while you still log in another app, or the same workout lands in the sheet twice. Workouts logged while it is off stay on the phone as trials.
 
 ## Routines tab
 
-Routines live in the `routines` tab, one row per exercise, so you can change them in the sheet without a new build. Pull down on the home screen to load changes. If you save a workout as a routine in the app, the app writes all routines back to the tab. Until the tab has rows, the app shows a starter full body routine.
+Routines live in the `routines` tab, one row per exercise, so you can change them in the sheet without a new build. Pull down on the Gym tab to load changes. If you save a workout as a routine in the app, the app writes all routines back to the tab. Until the tab has rows, the app shows a starter full body routine.
 
 Columns: `routine`, `exercise`, `kind` (`weight`, `time` or `carry`), `sets`, `rep_min`, `rep_max`, `rest_s`, `superset` (rows in one routine with the same number are a superset), `step_kg` and `note`. Exercises appear in row order.
 
@@ -41,6 +47,7 @@ None of these live in the code. Set them as EAS environment variables for the `p
 
 - `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`: the web client ID from your Google Cloud project (required for sign-in)
 - `EXPO_PUBLIC_SHEET_ID`: your sheet's ID, so a fresh install starts with it (optional, you can paste the link in the app instead)
+- `EXPO_PUBLIC_HUB_DOC_ID`, `EXPO_PUBLIC_JOURNAL_DOC_ID`, `EXPO_PUBLIC_DAY_LOG_SHEET_ID` and `EXPO_PUBLIC_MACRO_SHEET_ID`: the same for the other links in Settings (optional)
 - `ANDROID_PACKAGE`: your own Android package name, such as `com.yourname.pocketbrain` (optional, it must match your Android OAuth client)
 
 ```sh
@@ -49,11 +56,12 @@ npx eas-cli@latest env:set --name EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID --value YOUR_
 
 ## Google setup
 
-1. Make a Google Cloud project and turn on the Google Sheets API.
-2. Set up the OAuth consent screen (Google Auth Platform) as External and add yourself as a test user.
-3. Make an OAuth client of type Web application and put its client ID in `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`.
-4. Build once (below), then make an OAuth client of type Android with your package name and the SHA-1 of the signing key.
-5. While the consent screen is in Testing, Google signs you out every 7 days. To stop that, add a public home page and privacy policy on the Branding page and publish the app on the Audience page.
+1. Make a Google Cloud project and turn on the Google Sheets API, Google Docs API and Google Calendar API.
+2. On the Data Access page add these scopes: `spreadsheets`, `documents`, `calendar.events.readonly` and `calendar.calendarlist.readonly`. The app asks for Docs and Calendar only when you turn on something that needs them.
+3. Set up the OAuth consent screen (Google Auth Platform) as External and add yourself as a test user.
+4. Make an OAuth client of type Web application and put its client ID in `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`.
+5. Build once (below), then make an OAuth client of type Android with your package name and the SHA-1 of the signing key.
+6. While the consent screen is in Testing, Google signs you out every 7 days. To stop that, add a public home page and privacy policy on the Branding page and publish the app on the Audience page.
 
 If you change signing keys, add the new SHA-1 as another Android client or sign-in fails with DEVELOPER_ERROR.
 
@@ -91,8 +99,11 @@ keytool -list -v -keystore android/app/debug.keystore -alias androiddebugkey -st
 
 ## Code
 
-- `App.tsx` switches screens
-- `src/screens/` holds Home, Workout, Summary and Progress
+- `src/app/` holds the routes
+- `src/screens/` holds Today, Gym, Workout, Summary, Progress and Settings
+- `src/features/` holds one folder per feature
+- `src/lib/` holds the Google client, the offline outbox, the Docs and Sheets helpers and the cache
+- `src/demo/` holds a fake Google for tests and the browser
 - `src/state.tsx` holds app state, finishing, syncing and history loading
 - `src/sheets.ts` reads and writes the sheet and adds missing tabs
 - `src/routineSheet.ts` turns routines into rows of the `routines` tab and back
@@ -100,4 +111,4 @@ keytool -list -v -keystore android/app/debug.keystore -alias androiddebugkey -st
 - `src/data/routines.ts` holds the starter routine
 - `src/config.ts` reads your settings from the environment
 
-Checks: `npx tsc --noEmit`.
+Checks: `npm test`, `npx tsc --noEmit` and `npx expo lint`. To try the app in a browser with demo data, run `npx expo start --web`.

@@ -1,0 +1,40 @@
+import { dropToken, token } from '../google';
+import { request } from './net';
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly detail: string,
+  ) {
+    super(explain(status, detail));
+  }
+}
+
+function explain(status: number, detail: string): string {
+  if (status === 403 && /scope|insufficient/i.test(detail)) return 'Google needs your permission for this. Allow it in Settings';
+  if (status === 403 && /has not been used|disabled/i.test(detail)) return 'this Google API is not turned on in your Google Cloud project yet';
+  if (status === 403) return 'this Google account has no access to that file';
+  if (status === 404) return 'that file was not found. Check the link in Settings';
+  if (status === 429 || status >= 500) return 'Google is busy right now';
+  return `Google said ${status}: ${detail.slice(0, 160)}`;
+}
+
+export const describe = (e: unknown): string => {
+  if (e instanceof ApiError) return e.message;
+  const text = e instanceof Error ? e.message : String(e);
+  return /network|failed to fetch|timeout|abort/i.test(text) ? 'no connection' : text;
+};
+
+export async function googleApi(url: string, init: RequestInit = {}): Promise<any> {
+  const go = (t: string) => request(url, { ...init, headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' } });
+  const first = await token();
+  let res = await go(first);
+  if (res.status === 401) {
+    await dropToken(first);
+    res = await go(await token());
+  }
+  if (!res.ok) throw new ApiError(res.status, await res.text());
+  return res.json();
+}
+
+export const post = (url: string, body: unknown) => googleApi(url, { method: 'POST', body: JSON.stringify(body) });

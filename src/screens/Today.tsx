@@ -1,0 +1,42 @@
+import { useRouter } from 'expo-router';
+import { Settings } from 'lucide-react-native';
+import { useState } from 'react';
+import { IconButton } from '../components/Button';
+import { Screen } from '../components/Screen';
+import { dayLabel } from '../dates';
+import { CalendarCard } from '../features/calendar/Card';
+import { CaptureCard } from '../features/capture/Card';
+import { MacrosCard } from '../features/macros/Card';
+import { TasksCard } from '../features/tasks/Card';
+import { WeatherCard } from '../features/weather/Card';
+import { outbox } from '../lib/queue';
+import { refreshAll } from '../lib/remote';
+import { WorkoutCard } from './WorkoutCard';
+
+export function Today() {
+  const router = useRouter();
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = async () => {
+    setRefreshing(true);
+    await outbox.flush();
+    await refreshAll();
+    setRefreshing(false);
+  };
+  return (
+    <Screen
+      tab
+      title="Today"
+      subtitle={dayLabel(new Date())}
+      refreshing={refreshing}
+      onRefresh={refresh}
+      action={<IconButton icon={Settings} label="Settings" filled onPress={() => router.push('/settings')} />}
+    >
+      <CaptureCard />
+      <WeatherCard />
+      <CalendarCard />
+      <TasksCard />
+      <WorkoutCard />
+      <MacrosCard />
+    </Screen>
+  );
+}

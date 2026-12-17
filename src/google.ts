@@ -1,17 +1,33 @@
 import { GoogleSignin, isErrorWithCode, statusCodes } from '@react-native-google-signin/google-signin';
+import { Access, allAccess, noAccess, scopes } from './access';
 import { config } from './config';
-
-const scopes = ['https://www.googleapis.com/auth/spreadsheets'];
 
 let configured = false;
 
 const ensure = () => {
   if (configured) return;
-  GoogleSignin.configure({ webClientId: config.webClientId || undefined, scopes, offlineAccess: false });
+  GoogleSignin.configure({ webClientId: config.webClientId || undefined, scopes: scopes.sheets, offlineAccess: false });
   configured = true;
 };
 
 export type Account = { email: string; name: string | null } | null;
+
+export function granted(): Record<Access, boolean> {
+  ensure();
+  const have = GoogleSignin.getCurrentUser()?.scopes ?? [];
+  return have.length === 0 ? noAccess : allAccess((a) => scopes[a].every((s) => have.includes(s)));
+}
+
+export async function askFor(a: Access): Promise<boolean> {
+  ensure();
+  if (granted()[a]) return true;
+  try {
+    await GoogleSignin.addScopes({ scopes: scopes[a] });
+  } catch {
+    return false;
+  }
+  return granted()[a];
+}
 
 export async function restore(): Promise<Account> {
   ensure();
@@ -19,7 +35,8 @@ export async function restore(): Promise<Account> {
     const r = await GoogleSignin.signInSilently();
     return r.type === 'success' ? { email: r.data.user.email, name: r.data.user.name } : null;
   } catch {
-    return null;
+    const u = GoogleSignin.getCurrentUser();
+    return u ? { email: u.user.email, name: u.user.name } : null;
   }
 }
 
@@ -30,7 +47,7 @@ export async function signIn(): Promise<Account> {
   try {
     const r = await GoogleSignin.signIn();
     if (r.type !== 'success') return null;
-    if (!scopes.every((s) => r.data.scopes.includes(s))) await GoogleSignin.addScopes({ scopes });
+    if (!scopes.sheets.every((s) => r.data.scopes.includes(s))) await GoogleSignin.addScopes({ scopes: scopes.sheets });
     return { email: r.data.user.email, name: r.data.user.name };
   } catch (e) {
     if (isErrorWithCode(e) && e.code === statusCodes.IN_PROGRESS) return null;
