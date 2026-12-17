@@ -40,5 +40,8 @@ yarn-error.*
 /ios
 /android
 
+# reference images, not ours to publish
+design/refs/
+
 # parallel work
 .worktrees/
