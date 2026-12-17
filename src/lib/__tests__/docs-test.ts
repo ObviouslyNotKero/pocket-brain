@@ -62,12 +62,12 @@ test('strike marks one line and can be taken back', async () => {
 
 test('removing a line takes only that line', async () => {
   const before = demo.lines(hub);
-  await editDoc(hub, (doc) => removePara(doc, doc.paras.find((p) => p.text.includes('parcel'))!));
+  await editDoc(hub, (doc) => removePara(doc.paras.find((p) => p.text.includes('parcel'))!));
   expect(demo.lines(hub)).toEqual(before.filter((l) => !l.includes('parcel')));
 });
 
 test('removing the last line of the doc is allowed', async () => {
-  await editDoc(hub, (doc) => removePara(doc, doc.paras[doc.paras.length - 1]));
+  await editDoc(hub, (doc) => removePara(doc.paras[doc.paras.length - 1]));
   expect(demo.lines(hub).join('\n')).not.toContain('Library card');
 });
 
@@ -89,4 +89,35 @@ test('an edit made elsewhere at the same moment is not overwritten', async () =>
   expect(demo.lines(hub)[0]).toBe('Surprise');
   expect((await find('parcel')).para.struck).toBe(true);
   expect((await find('Call the dentist')).para.struck).toBe(false);
+});
+
+test('removing a line above a table keeps the table and does not fail', async () => {
+  demo.addDoc(hub, 'Hub', [{ text: 'Tasks', heading: 2 }, { text: 'One', bullet: true }, { text: 'Two', bullet: true, tableAfter: true }, { text: 'End' }]);
+  await editDoc(hub, (doc) => removePara(doc.paras.find((p) => p.text === 'Two')!));
+  expect(demo.lines(hub)).toEqual(['Tasks', 'One', '', 'End']);
+});
+
+test('part of a line with a smart chip is removed at the right place', async () => {
+  demo.addDoc(hub, 'Hub', [{ chip: 'A long document name', text: ' this week: run', bullet: true }, { text: 'Next', bullet: true }]);
+  await editDoc(hub, (doc) => removeText(doc.paras[0], doc.paras[0].text.indexOf(':') + 1));
+  expect((await getDoc(hub)).paras.map((p) => p.text)).toEqual(['A long document name this week:', 'Next']);
+});
+
+test('characters Google strips from inserted text do not shift the styles onto the next line', async () => {
+  await editDoc(hub, (doc) => insertAfter(sections(doc, /quick capture/i)[0].body[0], [{ text: 'icon \ue001\ue002\u0007 here\r', bullet: true }]));
+  const { doc, para } = await find('icon');
+  const next = doc.paras[doc.paras.indexOf(para) + 1];
+  expect([para.text, next.text, next.heading, next.bullet]).toEqual(['icon  here', 'Key info', 2, null]);
+});
+
+test('text added after a nested bullet is a top level bullet, or a plain line with no indent', async () => {
+  demo.addDoc(hub, 'Hub', [{ text: 'Parent', bullet: true }, { text: 'Child', bullet: true, level: 1 }]);
+  await editDoc(hub, (doc) => insertAfter(doc.paras[1], [{ text: 'New', bullet: true }, { text: 'Plain' }]));
+  expect((await getDoc(hub)).paras.map((p) => [p.text, p.bullet])).toEqual([
+    ['Parent', 0],
+    ['Child', 1],
+    ['New', 0],
+    ['Plain', null],
+  ]);
+  expect(demo.docs.get(hub)!.units.filter((u) => u.para?.indent)).toEqual([]);
 });

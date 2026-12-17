@@ -24,8 +24,8 @@ export async function update(sheetId: string, data: { range: string; values: unk
 export const clear = (sheetId: string, range: string) => post(`${base}/${sheetId}/values/${enc(range)}:clear`, {});
 
 export async function tabTitles(sheetId: string): Promise<string[]> {
-  const r = await googleApi(`${base}/${sheetId}?fields=${enc('sheets.properties.title')}`);
-  return (r.sheets ?? []).map((x: any) => String(x.properties?.title ?? ''));
+  const r = await googleApi(`${base}/${sheetId}?fields=${enc('sheets.properties(title,sheetType)')}`);
+  return (r.sheets ?? []).filter((x: any) => x.properties?.sheetType !== 'OBJECT').map((x: any) => String(x.properties?.title ?? ''));
 }
 
 export const addTabs = (sheetId: string, titles: string[]) =>
