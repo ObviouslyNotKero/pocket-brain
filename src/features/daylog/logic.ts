@@ -198,9 +198,10 @@ export function timesOf(draft: Draft, last: string | null, now: Date): Times {
 
 const lateNight = '04:00';
 
+const endedLastNight = (end: string, now: Date) => hm(now) < lateNight && end >= lateNight;
+
 function startDay({ start, end }: Times, now: Date): Date {
-  const endedYesterday = end > hm(now) && hm(now) < lateNight;
-  return addDays(now, (endedYesterday ? -1 : 0) - (end < start ? 1 : 0));
+  return addDays(now, (endedLastNight(end, now) ? -1 : 0) - (end < start ? 1 : 0));
 }
 
 export function preview({ start, end }: Times, now: Date): string {
@@ -218,7 +219,7 @@ export function build(form: Form, known: string[], now: Date, tz: string): Built
   const end = parseTime(form.end);
   if (!activity) return { ok: false, problem: 'Say what you did first' };
   if (!start || !end) return { ok: false, problem: 'Use times like 09:30' };
-  if (end > hm(now) && hm(now) >= lateNight) return { ok: false, problem: 'The end is later than now' };
+  if (end > hm(now) && !endedLastNight(end, now)) return { ok: false, problem: 'The end is later than now' };
   const typed = form.category.trim();
   const category = known.find((c) => c.toLowerCase() === typed.toLowerCase()) ?? typed;
   const date = ymd(startDay({ start, end }, now));
