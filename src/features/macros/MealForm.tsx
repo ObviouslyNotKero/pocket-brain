@@ -6,16 +6,17 @@ import { Button, Chip, IconButton } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { Input } from '../../components/Input';
 import { tz } from '../../dates';
+import { OutboxItem } from '../../lib/outbox';
 import { outbox } from '../../lib/queue';
 import { useApp } from '../../state';
 import { colors, space, type, ui } from '../../theme';
-import { afterMeal, Amounts, blankDraft, Draft, fmt, Food, LogEntry, Macro, macroInfo, mealAt, meals, pickFood, readDraft, recentFoods, searchFoods, sentence, setField, setName, stepQty, tidy } from './logic';
+import { afterMeal, Amounts, blankDraft, Draft, fmt, Food, LogEntry, Macro, macroInfo, mealAt, MealPayload, meals, pickFood, readDraft, recentFoods, searchFoods, sentence, setField, setName, stepQty, tidy, withTwins } from './logic';
 
-type Props = { now: Date; foods: Food[]; log: LogEntry[]; eaten: Record<Macro, number>; targets: Amounts };
+type Props = { now: Date; foods: Food[]; log: LogEntry[]; pending: OutboxItem<MealPayload>[]; header?: string[]; eaten: Record<Macro, number> | null; targets: Amounts };
 
 const about = (f: Food) => [f.kcal == null ? '' : `${fmt(tidy('kcal', f.kcal))} kcal`, f.serving].filter(Boolean).join(', ');
 
-export function MealForm({ now, foods, log, eaten, targets }: Props) {
+export function MealForm({ now, foods, log, pending, header, eaten, targets }: Props) {
   const { setMessage } = useApp();
   const [draft, setDraft] = useState<Draft>(blankDraft);
   const [problem, setProblem] = useState<string | null>(null);
@@ -23,7 +24,7 @@ export function MealForm({ now, foods, log, eaten, targets }: Props) {
   const busy = useRef(false);
   const recent = useMemo(() => recentFoods(log, foods), [log, foods]);
   const hits = draft.base ? [] : searchFoods(draft.name, foods, recent).slice(0, 6);
-  const after = afterMeal(draft, eaten, targets);
+  const after = eaten && afterMeal(draft, eaten, targets);
 
   const change = (next: Draft) => {
     setDraft(next);
@@ -40,7 +41,7 @@ export function MealForm({ now, foods, log, eaten, targets }: Props) {
     busy.current = true;
     setSaving(true);
     try {
-      await outbox.add('meal', read.meal);
+      await outbox.add('meal', withTwins(read.meal, log, pending, header));
       change(blankDraft);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     } catch {
