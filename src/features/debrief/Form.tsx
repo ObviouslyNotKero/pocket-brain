@@ -1,8 +1,9 @@
-import { BookOpen } from 'lucide-react-native';
+import { Check, Moon } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
-import { Button, Chip } from '../../components/Button';
+import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { Input } from '../../components/Input';
+import { Segmented } from '../../components/Segmented';
 import { colors, hues, radius, space, type, ui } from '../../theme';
 import { canSave, dayName, Draft, Scores, Words } from './logic';
 
@@ -28,9 +29,17 @@ const rows = [
 function Scale({ label, value, disabled, onChange }: { label: string; value: number | null; disabled: boolean; onChange: (v: number | null) => void }) {
   return (
     <View style={{ marginBottom: space.m }}>
-      <Text style={type.label}>{value === null ? label : `${label} ${value} out of 10`}</Text>
+      <View style={[ui.between, { minHeight: 30, marginBottom: 2 }]}>
+        <Text style={type.strong}>{label}</Text>
+        {value === null ? null : (
+          <View style={[ui.row, { gap: 6, alignItems: 'baseline' }]}>
+            <Text style={type.num}>{value}</Text>
+            <Text style={type.dim}>out of 10</Text>
+          </View>
+        )}
+      </View>
       {rows.map((row) => (
-        <View key={row[0]} style={[ui.row, { marginHorizontal: -2 }]}>
+        <View key={row[0]} style={[ui.row, { marginHorizontal: -3 }]}>
           {row.map((n) => {
             const selected = n === value;
             return (
@@ -41,9 +50,9 @@ function Scale({ label, value, disabled, onChange }: { label: string; value: num
                 accessibilityState={{ selected, disabled }}
                 disabled={disabled}
                 onPress={() => onChange(selected ? null : n)}
-                style={({ pressed }) => ({ flex: 1, height: 48, paddingHorizontal: 2, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
+                style={({ pressed }) => ({ flex: 1, height: 50, paddingHorizontal: 3, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
               >
-                <View style={{ height: 44, borderRadius: radius.cell, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? colors.white : colors.raised }}>
+                <View style={{ height: 44, borderRadius: radius.tile, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? colors.white : colors.raised }}>
                   <Text maxFontSizeMultiplier={1.2} style={[type.strong, { fontVariant: ['tabular-nums'], color: selected ? colors.ink : colors.text }]}>
                     {n}
                   </Text>
@@ -72,11 +81,9 @@ export function DebriefForm({ draft, day, days, now, saving, onDay, onChange, on
   const edit = (patch: Partial<Draft>) => onChange({ date: day, ...patch });
   const ready = canSave(draft);
   return (
-    <Card title="Evening debrief" icon={BookOpen} hue={hues.journal}>
-      <View style={[ui.wrap, { marginBottom: space.l }]}>
-        {days.map((d) => (
-          <Chip key={d} label={dayName(d, now)} selected={d === day} onPress={() => onDay(d)} />
-        ))}
+    <Card title="Evening debrief" icon={Moon} hue={hues.journal}>
+      <View style={{ marginBottom: space.l }}>
+        <Segmented label="Day" options={days.map((d) => ({ value: d, label: dayName(d, now) }))} value={day} onChange={onDay} />
       </View>
       {fields.map((f) => (
         <Input key={f.key} label={f.label} value={draft[f.key]} multiline editable={!saving} onChangeText={(text) => edit({ [f.key]: text })} />
@@ -86,7 +93,7 @@ export function DebriefForm({ draft, day, days, now, saving, onDay, onChange, on
       ))}
       <Input label="Main source of stress" value={draft.source} editable={!saving} onChangeText={(source) => edit({ source })} />
       {ready ? null : <Text style={[type.dim, { marginBottom: space.m }]}>Write at least one line to save, such as what you got done.</Text>}
-      <Button title="Save debrief" onPress={onSave} disabled={!ready || saving} />
+      <Button title="Save debrief" icon={Check} onPress={onSave} disabled={!ready || saving} />
     </Card>
   );
 }
