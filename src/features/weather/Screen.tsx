@@ -5,12 +5,11 @@ import { IconButton } from '../../components/Button';
 import { Card, Problem } from '../../components/Card';
 import { Input } from '../../components/Input';
 import { Screen } from '../../components/Screen';
-import { colors, hues, radius, space, type, ui } from '../../theme';
+import { colors, hues, space, type, ui } from '../../theme';
 import { useNow } from '../../useNow';
-import { Locate, PlaceRow } from './Card';
+import { Locate, Now, PlaceRow } from './Card';
 import { useWeather } from './data';
-import { SkyIcon } from './Icon';
-import { Forecast, Place, degrees, differsFromDevice, hourLabel, localClock, maxPlaces, nextHours, parseSearchDetails, rainWords, searchUrl, skyFor } from './logic';
+import { Forecast, Place, degrees, differsFromDevice, hourLabel, localClock, maxPlaces, nextHours, parseSearchDetails, searchUrl, skyFor } from './logic';
 import { dropPlace, relocate, savePlace } from './store';
 
 type Hit = { place: Place; where: string };
@@ -66,19 +65,11 @@ function Detail({ f, now }: { f: Forecast; now: Date }) {
   const hours = nextHours(f, now);
   return (
     <View>
-      <View style={[ui.row, { gap: space.l }]}>
-        <View style={{ flex: 1 }}>
-          <Text style={type.display}>{degrees(f.temp)}</Text>
-          <Text style={type.dim}>{sky.label}</Text>
-          <Text style={type.dim}>{[`High ${degrees(f.high)}`, `Low ${degrees(f.low)}`, rainWords(f.rain)].filter(Boolean).join('  ')}</Text>
-        </View>
-        <SkyIcon code={f.code} isDay={f.isDay} size={48} color={hues.weather} />
-      </View>
-      {differsFromDevice(f, now) ? <Text style={type.dim}>{localClock(f, now)} there</Text> : null}
+      <Now caption={differsFromDevice(f, now) ? `${sky.label}, ${localClock(f, now)} there` : sky.label} f={f} />
       {hours.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: space.l }} contentContainerStyle={{ gap: space.s }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: space.l, marginHorizontal: -space.l }} contentContainerStyle={{ gap: space.s, paddingHorizontal: space.l }}>
           {hours.map((h) => (
-            <View key={h.time} style={[ui.tile, { alignItems: 'center', minWidth: 64, borderRadius: radius.tile }]}>
+            <View key={h.time} style={[ui.tile, { alignItems: 'center', minWidth: 64 }]}>
               <Text style={type.label}>{hourLabel(h)}</Text>
               <Text style={[type.strong, { marginVertical: space.xs }]}>{degrees(h.temp)}</Text>
               <Text style={type.label}>{h.rain == null ? '–' : `${h.rain}%`}</Text>
@@ -142,7 +133,7 @@ function AddPlace({ count }: { count: number }) {
               <Text style={type.strong}>{hit.place.name}</Text>
               {hit.where ? <Text style={type.dim}>{hit.where}</Text> : null}
             </View>
-            <IconButton icon={Plus} label={`Add ${hit.place.name}`} onPress={() => add(hit)} />
+            <IconButton icon={Plus} label={`Add ${hit.place.name}`} color={colors.accent} onPress={() => add(hit)} />
           </View>
         ))}
       </View>

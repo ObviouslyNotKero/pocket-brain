@@ -1,7 +1,7 @@
 import { Check, Undo2 } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 import { Button } from '../../components/Button';
-import { colors, hues, space, type, ui } from '../../theme';
+import { colors, hues, radius, space, type, ui } from '../../theme';
 import { Task, whenLabel } from './logic';
 
 type RowProps = { task: Task; now: Date; late?: boolean; onTick: () => void };
@@ -20,7 +20,7 @@ export function TaskRow({ task, now, late, onTick }: RowProps) {
         style={{
           width: 24,
           height: 24,
-          borderRadius: 8,
+          borderRadius: radius.cell,
           borderWidth: task.done ? 0 : 2,
           borderColor: colors.faint,
           backgroundColor: task.done ? hues.tasks : 'transparent',
