@@ -11,28 +11,87 @@ const keys = {
   routines: 'pb.routines',
   settings: 'pb.settings',
   routinesDirty: 'pb.routinesDirty',
+  routinesSynced: 'pb.routinesSynced',
 };
 
-async function read<T>(key: string, fallback: T): Promise<T> {
+async function load<T>(key: string, fallback: T): Promise<T> {
+  const raw = await AsyncStorage.getItem(key);
+  if (!raw) return fallback;
   try {
-    const raw = await AsyncStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
+    return JSON.parse(raw) as T;
   } catch {
+    await AsyncStorage.setItem(`${key}.broken`, raw).catch(() => {});
+    return fallback;
+  }
+}
+
+async function read<T>(key: string, fallback: T, missed?: () => void): Promise<T> {
+  try {
+    return await load(key, fallback);
+  } catch {
+    missed?.();
     return fallback;
   }
 }
 
 const write = (key: string, value: unknown) => AsyncStorage.setItem(key, JSON.stringify(value));
 
+let unseen: FinishedWorkout[] | null = [];
+let activeMissed = false;
+let activeTurn = 0;
+let finishing: Promise<void> = Promise.resolve();
+
+async function writeFinished(list: FinishedWorkout[]) {
+  unseen ??= await load<FinishedWorkout[]>(keys.finished, []);
+  const ids = new Set(list.map((f) => f.id));
+  const all = [...unseen.filter((f) => !ids.has(f.id)), ...list];
+  await write(
+    keys.finished,
+    all.filter((f, i) => !f.synced || i >= all.length - 200),
+  );
+}
+
 export const store = {
-  loadActive: () => read<Workout | null>(keys.active, null),
-  saveActive: (w: Workout | null) => (w ? write(keys.active, w) : AsyncStorage.removeItem(keys.active)),
-  loadFinished: () => read<FinishedWorkout[]>(keys.finished, []),
-  saveFinished: (list: FinishedWorkout[]) => write(keys.finished, list.slice(-200)),
+  loadActive: async (): Promise<Workout | null> => {
+    const w = await read<Workout | null>(keys.active, null, () => {
+      activeMissed = true;
+    });
+    if (!w) return null;
+    const finished = await read<FinishedWorkout[]>(keys.finished, []);
+    return finished.some((f) => f.id === w.id) ? null : w;
+  },
+  saveActive: async (w: Workout | null) => {
+    activeTurn += 1;
+    const turn = activeTurn;
+    const missed = activeMissed;
+    activeMissed = false;
+    if (w) return write(keys.active, w);
+    if (missed) return;
+    const saved = await finishing.then(
+      () => true,
+      () => false,
+    );
+    if (saved && turn === activeTurn) await AsyncStorage.removeItem(keys.active);
+  },
+  loadFinished: () => {
+    unseen = [];
+    return read<FinishedWorkout[]>(keys.finished, [], () => {
+      unseen = null;
+    });
+  },
+  saveFinished: (list: FinishedWorkout[]) => {
+    finishing = writeFinished(list);
+    return finishing;
+  },
   loadBrain: () => read<Brain>(keys.brain, emptyBrain()),
   saveBrain: (b: Brain) => write(keys.brain, b),
   loadRoutines: () => read<Routine[]>(keys.routines, seedRoutines),
   saveRoutines: (r: Routine[]) => write(keys.routines, r),
+  loadSyncedRoutines: async (sheetId: string): Promise<Routine[]> => {
+    const saved = await read<{ sheetId: string; routines: Routine[] } | null>(keys.routinesSynced, null);
+    return saved?.sheetId === sheetId ? saved.routines : [];
+  },
+  saveSyncedRoutines: (sheetId: string, routines: Routine[]) => write(keys.routinesSynced, { sheetId, routines }),
   loadRoutinesDirty: () => read<boolean>(keys.routinesDirty, false),
   saveRoutinesDirty: (v: boolean) => write(keys.routinesDirty, v),
   loadSettings: async (): Promise<Settings> => {

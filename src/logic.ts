@@ -8,6 +8,7 @@ import {
   LiveExercise,
   LiveSet,
   PlanExercise,
+  Point,
   Pr,
   Routine,
   SetType,
@@ -16,8 +17,6 @@ import {
 
 export const id = () => randomUUID();
 
-export const round1 = (n: number) => Math.round(n * 10) / 10;
-
 export const num = (s: string): number | null => {
   const v = parseFloat(s.replace(',', '.'));
   return Number.isFinite(v) ? v : null;
@@ -25,10 +24,10 @@ export const num = (s: string): number | null => {
 
 export const e1rm = (weight: number | null, reps: number | null): number | null => {
   if (!weight || !reps || weight <= 0 || reps < 1 || reps > 12) return null;
-  return round1(weight * (1 + reps / 30));
+  return Math.round((weight * (30 + reps)) / 3) / 10;
 };
 
-export const fmtKg = (n: number | null | undefined) => (n == null ? '' : String(round1(n)));
+export const fmtKg = (n: number | null | undefined) => (n == null ? '' : String(Math.round(n * 100) / 100));
 
 export const fmtClock = (secs: number) => {
   const s = Math.max(0, Math.round(secs));
@@ -170,11 +169,12 @@ export const restAfter = (w: Workout, exIndex: number): number => {
 
 const doneSets = (w: Workout): DoneSet[] => {
   const out: DoneSet[] = [];
+  const counts = new Map<string, number>();
   for (const ex of w.exercises) {
-    let n = 0;
     for (const s of ex.sets) {
       if (!s.done) continue;
-      n += 1;
+      const n = (counts.get(ex.name) ?? 0) + 1;
+      counts.set(ex.name, n);
       const weight = ex.kind === 'time' ? null : num(s.weight);
       const reps = ex.kind === 'weight' ? num(s.reps) : null;
       out.push({
@@ -192,30 +192,42 @@ const doneSets = (w: Workout): DoneSet[] => {
   return out;
 };
 
+export const betterPr = (old: Pr | undefined, p: Pr): Pr => {
+  if (!old) return p;
+  const heavier = p.weight > old.weight;
+  const stronger = p.e1rm > old.e1rm;
+  if (!heavier && !stronger) return old;
+  return {
+    ...p,
+    weight: heavier ? p.weight : old.weight,
+    reps: heavier ? p.reps : old.reps,
+    e1rm: stronger ? p.e1rm : old.e1rm,
+    e1rmSet: stronger ? p.e1rmSet : old.e1rmSet,
+  };
+};
+
 export const findPrs = (sets: DoneSet[], prs: Record<string, Pr>, date: string, workoutId: string) => {
   const updated: Record<string, Pr> = {};
   const lines: string[] = [];
   for (const s of sets) {
     if (s.type === 'warmup' || !s.weight || !s.reps) continue;
     const cur = updated[s.exercise] ?? prs[s.exercise];
-    const est = s.e1rm ?? 0;
-    const heavier = !cur || s.weight > cur.weight;
-    const stronger = !cur || est > cur.e1rm;
-    if (!heavier && !stronger) continue;
-    updated[s.exercise] = {
+    const next = betterPr(cur, {
       exercise: s.exercise,
-      weight: heavier ? s.weight : cur.weight,
-      reps: heavier ? s.reps : cur.reps,
-      e1rm: stronger ? est : cur.e1rm,
-      e1rmSet: stronger ? `${fmtKg(s.weight)}x${s.reps}` : cur.e1rmSet,
+      weight: s.weight,
+      reps: s.reps,
+      e1rm: s.e1rm ?? 0,
+      e1rmSet: `${fmtKg(s.weight)}x${s.reps}`,
       date,
       workoutId,
-    };
+    });
+    if (next !== cur) updated[s.exercise] = next;
   }
   for (const name of Object.keys(updated)) {
     const old = prs[name];
     const p = updated[name];
-    lines.push(old ? `${name}: ${old.e1rmSet} to ${p.e1rmSet}` : `${name}: first record ${p.e1rmSet}`);
+    const shown = (x: Pr) => (old && p.e1rm === old.e1rm ? `${fmtKg(x.weight)}x${x.reps}` : x.e1rmSet);
+    lines.push(old ? `${name}: ${shown(old)} to ${shown(p)}` : `${name}: first record ${p.e1rmSet}`);
   }
   return { updated, lines };
 };
@@ -255,21 +267,28 @@ export const finishWorkout = (w: Workout, brain: Brain, trial: boolean): { done:
   };
 };
 
+export const byDate = (a: Point, b: Point) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+
 export const absorbWorkout = (brain: Brain, f: FinishedWorkout, prs: Record<string, Pr>): Brain => {
   const last = { ...brain.last };
   const series = { ...brain.series };
+  const records = { ...brain.prs };
+  for (const [name, p] of Object.entries(prs)) records[name] = betterPr(records[name], p);
+  const key = `${f.date}|${f.id}`;
   const byEx = new Map<string, DoneSet[]>();
   for (const s of f.sets) byEx.set(s.exercise, [...(byEx.get(s.exercise) ?? []), s]);
   for (const [name, sets] of byEx) {
-    last[name] = { date: f.date, key: f.id, sets: sets.map(({ type, weight, reps, meters, seconds }) => ({ type, weight, reps, meters, seconds })) };
+    const landed = last[name]?.key === key;
+    if (!last[name] || f.date >= last[name].date)
+      last[name] = { date: f.date, key, sets: sets.map(({ type, weight, reps, meters, seconds }) => ({ type, weight, reps, meters, seconds })) };
     const best = Math.max(0, ...sets.map((s) => s.e1rm ?? 0));
-    if (best > 0) series[name] = [...(series[name] ?? []), { date: f.date, value: best }].slice(-24);
+    if (best > 0 && !landed) series[name] = [...(series[name] ?? []), { date: f.date, value: best }].sort(byDate).slice(-24);
   }
   return {
     ...brain,
     last,
     series,
-    prs: { ...brain.prs, ...prs },
+    prs: records,
     sessionDates: brain.sessionDates.includes(f.date) ? brain.sessionDates : [...brain.sessionDates, f.date],
   };
 };
