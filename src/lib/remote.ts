@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
 import { describe } from './api';
 
 export type Remote<T> = { data: T | null; at: number | null; loading: boolean; error: string | null };
@@ -9,10 +10,13 @@ const entries = new Map<string, Remote<any>>();
 const versions = new Map<string, number>();
 const inflight = new Map<string, Promise<void>>();
 const hydrated = new Map<string, Promise<void>>();
-const mounted = new Map<string, () => Promise<unknown>>();
+const mounted = new Set<{ key: string; run: () => Promise<unknown> }>();
 const listeners = new Set<() => void>();
 
-const storageKey = (key: string) => `pb.remote.${key}`;
+const prefix = 'pb.remote.';
+const keptPerFamily = 5;
+const storageKey = (key: string) => `${prefix}${key}`;
+let swept: Promise<void> | null = null;
 const get = (key: string) => entries.get(key) ?? blank;
 
 const set = (key: string, change: Partial<Remote<any>>) => {
@@ -20,9 +24,22 @@ const set = (key: string, change: Partial<Remote<any>>) => {
   listeners.forEach((l) => l());
 };
 
+export async function sweep() {
+  const families = new Map<string, { key: string; at: number }[]>();
+  for (const key of await AsyncStorage.getAllKeys()) {
+    if (!key.startsWith(prefix)) continue;
+    const family = key.slice(prefix.length).split(/[.:]/)[0];
+    const at = JSON.parse((await AsyncStorage.getItem(key)) ?? 'null')?.at ?? 0;
+    families.set(family, [...(families.get(family) ?? []), { key, at }]);
+  }
+  const old = [...families.values()].flatMap((list) => list.sort((a, b) => b.at - a.at).slice(keptPerFamily));
+  if (old.length > 0) await AsyncStorage.multiRemove(old.map((x) => x.key));
+}
+
 const keep = (key: string) => {
   const { data, at } = get(key);
   AsyncStorage.setItem(storageKey(key), JSON.stringify({ data, at })).catch(() => {});
+  swept ??= sweep().catch(() => {});
 };
 
 const hydrate = (key: string) => {
@@ -71,7 +88,25 @@ export async function mutateRemote<T>(key: string, fn: (data: T) => T) {
   keep(key);
 }
 
-export const refreshAll = () => Promise.all([...mounted].map(([key, fetcher]) => refreshRemote(key, fetcher)));
+export const refreshAll = () => Promise.all([...mounted].map(({ key, run }) => refreshRemote(key, run)));
+
+export function mount(key: string, run: () => Promise<unknown>, maxAge: number): () => void {
+  const entry = { key, run };
+  const check = async () => {
+    await hydrate(key);
+    const { at } = get(key);
+    if (mounted.has(entry) && (at == null || Date.now() - at > maxAge)) await refreshRemote(key, run);
+  };
+  mounted.add(entry);
+  check();
+  const sub = AppState.addEventListener('change', (s) => {
+    if (s === 'active') check();
+  });
+  return () => {
+    mounted.delete(entry);
+    sub.remove();
+  };
+}
 
 const subscribe = (l: () => void) => {
   listeners.add(l);
@@ -88,18 +123,7 @@ export function useRemote<T>(key: string | null, fetcher: () => Promise<T>, maxA
     latest.current = fetcher;
   });
 
-  useEffect(() => {
-    if (!key) return;
-    const run = () => latest.current();
-    mounted.set(key, run);
-    hydrate(key).then(() => {
-      const { at } = get(key);
-      if (at == null || Date.now() - at > maxAge) refreshRemote(key, run);
-    });
-    return () => {
-      if (mounted.get(key) === run) mounted.delete(key);
-    };
-  }, [key, maxAge]);
+  useEffect(() => (key ? mount(key, () => latest.current(), maxAge) : undefined), [key, maxAge]);
 
   const refresh = useCallback(async () => {
     if (key) await refreshRemote(key, () => latest.current());

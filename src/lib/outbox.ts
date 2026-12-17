@@ -1,5 +1,5 @@
 import { Settings } from '../types';
-import { describe } from './api';
+import { describe, isRefused } from './api';
 
 export type OutboxItem<T = unknown> = {
   id: string;
@@ -46,19 +46,21 @@ export function createOutbox({ load, save, newId, now }: Deps) {
 
   const patch = (id: string, change: Partial<OutboxItem>) => commit(items.map((x) => (x.id === id ? { ...x, ...change } : x)));
 
+  const held = ({ holdUntil = 0, createdAt }: OutboxItem) => createdAt <= now() && now() < holdUntil;
+
   const pass = async () => {
     const blocked = new Set<string>();
     for (const { id } of items) {
       const settings = gate();
       const item = items.find((x) => x.id === id);
-      if (!settings || !item || (item.holdUntil ?? 0) > now() || blocked.has(item.kind) || !handlers[item.kind]) continue;
+      if (!settings || !item || held(item) || blocked.has(item.kind) || !handlers[item.kind]) continue;
       sending = id;
       try {
         await patch(id, { attempts: item.attempts + 1 });
         await handlers[item.kind](item, settings);
         await commit(items.filter((x) => x.id !== id));
       } catch (e) {
-        blocked.add(item.kind);
+        if (!isRefused(e)) blocked.add(item.kind);
         await patch(id, { error: describe(e) }).catch(() => {});
       } finally {
         sending = null;
@@ -91,7 +93,12 @@ export function createOutbox({ load, save, newId, now }: Deps) {
     async add<T>(kind: string, payload: T, holdMs = 0): Promise<OutboxItem<T>> {
       await loaded;
       const item: OutboxItem<T> = { id: newId(), kind, payload, createdAt: now(), attempts: 0, error: null, ...(holdMs ? { holdUntil: now() + holdMs } : {}) };
-      await commit([...items, item]);
+      try {
+        await commit([...items, item]);
+      } catch (e) {
+        await commit(items.filter((x) => x.id !== item.id)).catch(() => {});
+        throw e;
+      }
       if (holdMs) setTimeout(flush, holdMs + 50);
       else flush();
       return item;

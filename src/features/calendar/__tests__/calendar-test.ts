@@ -150,3 +150,14 @@ test('collapsed list shows six rows starting from the first unfinished one, expa
   expect(withDay.timed).toHaveLength(5);
   expect(split(list.slice(0, 3), n, 6, false).over).toBe(0);
 });
+
+test('losing the connection part way keeps the cached day instead of dropping events', async () => {
+  demo.calendars.push({ id: 'work', summary: 'Work', selected: true });
+  add('1', 'Fine', { start: at(18, 9), end: at(18, 10) });
+  const real = api.googleApi;
+  jest.spyOn(api, 'googleApi').mockImplementation(async (url: string, init?: RequestInit) => {
+    if (url.includes('/calendars/work/')) throw new TypeError('Network request failed');
+    return real(url, init);
+  });
+  await expect(fetchToday(now)).rejects.toThrow('Network');
+});
