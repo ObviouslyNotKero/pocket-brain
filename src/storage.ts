@@ -35,9 +35,20 @@ export const store = {
   saveRoutines: (r: Routine[]) => write(keys.routines, r),
   loadRoutinesDirty: () => read<boolean>(keys.routinesDirty, false),
   saveRoutinesDirty: (v: boolean) => write(keys.routinesDirty, v),
-  loadSettings: async () => {
+  loadSettings: async (): Promise<Settings> => {
     const saved = await read<Partial<Settings>>(keys.settings, {});
-    return { writeToSheet: saved.writeToSheet ?? false, sheetId: saved.sheetId || config.sheetId };
+    return {
+      writeToSheet: saved.writeToSheet ?? false,
+      sheetId: saved.sheetId || config.sheetId,
+      links: {
+        hub: saved.links?.hub || config.links.hub,
+        journal: saved.links?.journal || config.links.journal,
+        dayLog: saved.links?.dayLog || config.links.dayLog,
+        macros: saved.links?.macros || config.links.macros,
+      },
+      taskDone: saved.taskDone ?? 'strike',
+      calendar: saved.calendar ?? false,
+    };
   },
   saveSettings: (s: Settings) => write(keys.settings, s),
 };

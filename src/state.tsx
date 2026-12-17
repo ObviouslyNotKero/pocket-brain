@@ -1,5 +1,7 @@
-import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Access, noAccess } from './access';
 import * as google from './google';
+import { describe } from './lib/api';
 import { absorbWorkout, emptyBrain, finishWorkout, startWorkout } from './logic';
 import { ensureTabs, pull, pullRoutines, push, pushRoutines } from './sheets';
 import { store } from './storage';
@@ -15,6 +17,8 @@ type Ctx = {
   active: Workout | null;
   finished: FinishedWorkout[];
   account: google.Account;
+  access: Record<Access, boolean>;
+  allow: (a: Access) => Promise<boolean>;
   busy: string | null;
   message: string | null;
   setMessage: (m: string | null) => void;
@@ -38,21 +42,29 @@ export const useApp = () => {
   return v;
 };
 
-const describe = (e: unknown) => (e instanceof Error ? e.message : String(e));
-
 export function AppProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [brain, setBrain] = useState<Brain>(emptyBrain());
   const [routines, setRoutines] = useState<Routine[]>(seedRoutines);
-  const [settings, setSettingsState] = useState<Settings>({ writeToSheet: false, sheetId: config.sheetId });
+  const [settings, setSettingsState] = useState<Settings>({
+    writeToSheet: false,
+    sheetId: config.sheetId,
+    links: config.links,
+    taskDone: 'strike',
+    calendar: false,
+  });
   const [active, setActive] = useState<Workout | null>(null);
   const [finished, setFinished] = useState<FinishedWorkout[]>([]);
   const [account, setAccount] = useState<google.Account>(null);
+  const [access, setAccess] = useState<Record<Access, boolean>>(noAccess);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef({ brain, finished, settings, account, routines });
-  latest.current = { brain, finished, settings, account, routines };
+  const syncing = useRef(false);
+  useLayoutEffect(() => {
+    latest.current = { brain, finished, settings, account, routines };
+  });
 
   useEffect(() => {
     (async () => {
@@ -70,6 +82,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setFinished(f);
       setReady(true);
       const acc = await google.restore();
+      setAccess(google.granted());
       setAccount(acc);
     })();
   }, []);
@@ -82,6 +95,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const putFinished = (list: FinishedWorkout[]) => {
     setFinished(list);
+    latest.current.finished = list;
     store.saveFinished(list);
   };
 
@@ -103,19 +117,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const { finished: list, settings: s, account: acc } = latest.current;
     if (!s.writeToSheet || !acc || !s.sheetId) return;
     const waiting = list.filter((f) => !f.synced && !f.trial);
-    if (waiting.length === 0) return;
+    if (waiting.length === 0 || syncing.current) return;
+    syncing.current = true;
     setBusy('Sending to your sheet');
-    let next = [...list];
     try {
       for (const f of waiting) {
         await push(s.sheetId, f);
-        next = next.map((x) => (x.id === f.id ? { ...x, synced: true } : x));
-        putFinished(next);
+        putFinished(latest.current.finished.map((x) => (x.id === f.id ? { ...x, synced: true } : x)));
       }
       setMessage(waiting.length === 1 ? 'Sent to your sheet' : `Sent ${waiting.length} workouts to your sheet`);
     } catch (e) {
       setMessage(`Couldn't send yet: ${describe(e)}. It's saved on your phone and will try again.`);
     } finally {
+      syncing.current = false;
       setBusy(null);
     }
   }, []);
@@ -214,9 +228,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const signIn = async () => {
     try {
       const acc = await google.signIn();
+      setAccess(google.granted());
       setAccount(acc);
       latest.current.account = acc;
-      if (acc) await refresh();
+      if (acc && latest.current.brain.pulledAt) await refresh();
     } catch (e) {
       setMessage(`Google sign-in failed: ${describe(e)}`);
     }
@@ -224,7 +239,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const signOut = async () => {
     await google.signOut();
+    setAccess(noAccess);
     setAccount(null);
+  };
+
+  const allow = async (a: Access) => {
+    const ok = await google.askFor(a);
+    setAccess(google.granted());
+    if (!ok) setMessage('Google permission was not given, so this stays off');
+    return ok;
   };
 
   const setSettings = (s: Settings) => {
@@ -234,13 +257,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     store.saveSettings(s);
     if (s.sheetId && s.sheetId !== prev.sheetId) {
       putBrain(emptyBrain());
-      if (account) refresh();
     } else if (s.writeToSheet) syncAll();
   };
 
   useEffect(() => {
-    if (ready && account && !brain.pulledAt) refresh();
-  }, [ready, account]);
+    if (ready && account && settings.sheetId && !brain.pulledAt) refresh();
+  }, [ready, account, settings.sheetId, brain.pulledAt, refresh]);
 
   return (
     <C.Provider
@@ -252,6 +274,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         active,
         finished,
         account,
+        access,
+        allow,
         busy,
         message,
         setMessage,

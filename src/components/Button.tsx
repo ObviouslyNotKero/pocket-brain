@@ -1,20 +1,73 @@
-import { Pressable, StyleProp, Text, ViewStyle } from 'react-native';
-import { colors, ui } from '../theme';
+import { LucideIcon } from 'lucide-react-native';
+import { Pressable, StyleProp, StyleSheet, Text, ViewStyle } from 'react-native';
+import { colors, fonts, radius, space } from '../theme';
+
+type Kind = 'primary' | 'ghost' | 'danger';
 
 type Props = {
   title: string;
   onPress: () => void;
-  kind?: 'primary' | 'ghost' | 'danger';
+  kind?: Kind;
+  icon?: LucideIcon;
   style?: StyleProp<ViewStyle>;
   disabled?: boolean;
 };
 
-export function Button({ title, onPress, kind = 'primary', style, disabled }: Props) {
-  const box = kind === 'primary' ? ui.button : kind === 'danger' ? [ui.ghost, { backgroundColor: '#3a1f22' }] : ui.ghost;
-  const text = kind === 'primary' ? ui.buttonText : [ui.ghostText, kind === 'danger' ? { color: colors.danger } : null];
+const ink: Record<Kind, string> = { primary: colors.ink, ghost: colors.text, danger: colors.danger };
+
+const styles = StyleSheet.create({
+  box: { flexDirection: 'row', gap: space.s, borderRadius: radius.pill, paddingHorizontal: space.xl, alignItems: 'center', justifyContent: 'center', minHeight: 44 },
+  primary: { backgroundColor: colors.white, minHeight: 52 },
+  ghost: { backgroundColor: colors.raised },
+  danger: { backgroundColor: colors.dangerDim },
+  text: { fontFamily: fonts.bold, fontSize: 15 },
+});
+
+export function Button({ title, onPress, kind = 'primary', icon: Icon, style, disabled }: Props) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={({ pressed }) => [box, style, { opacity: disabled ? 0.4 : pressed ? 0.7 : 1 }]}>
-      <Text style={text}>{title}</Text>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => [styles.box, styles[kind], { opacity: disabled ? 0.4 : pressed ? 0.7 : 1 }, style]}
+    >
+      {Icon ? <Icon size={18} color={ink[kind]} /> : null}
+      <Text style={[styles.text, { color: ink[kind] }]}>{title}</Text>
+    </Pressable>
+  );
+}
+
+type IconProps = { icon: LucideIcon; label: string; onPress: () => void; color?: string; filled?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle> };
+
+export function IconButton({ icon: Icon, label, onPress, color = colors.text, filled, disabled, style }: IconProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => [
+        { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: filled ? colors.raised : 'transparent', opacity: disabled ? 0.4 : pressed ? 0.7 : 1 },
+        style,
+      ]}
+    >
+      <Icon size={20} color={color} />
+    </Pressable>
+  );
+}
+
+export function Chip({ label, selected, onPress }: { label: string; selected?: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: !!selected }}
+      onPress={onPress}
+      hitSlop={4}
+      style={({ pressed }) => ({ minHeight: 36, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: selected ? colors.white : colors.raised, opacity: pressed ? 0.7 : 1 })}
+    >
+      <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: selected ? colors.ink : colors.text }}>{label}</Text>
     </Pressable>
   );
 }

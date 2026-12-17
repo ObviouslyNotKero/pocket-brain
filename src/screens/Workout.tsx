@@ -1,38 +1,39 @@
 import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
+import { useRouter } from 'expo-router';
+import { ChevronDown, Ellipsis, Plus } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, Vibration, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, ScrollView, Text, TextInput, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button } from '../components/Button';
+import { Button, IconButton } from '../components/Button';
 import { ExerciseCard } from '../components/ExerciseCard';
+import { Input } from '../components/Input';
 import { Picker } from '../components/Picker';
 import { Sheet, SheetItem } from '../components/Sheet';
 import { addSet, cycleType, fillFromHints, fmtClock, newExercise, restAfter } from '../logic';
 import { useApp } from '../state';
-import { colors, ui } from '../theme';
+import { colors, hues, space, type, ui } from '../theme';
+import { useNow } from '../useNow';
 import { Kind, LiveExercise, LiveSet, PlanExercise, Workout as W } from '../types';
-
-type Props = { back: () => void; finished: (id: string) => void };
 
 type Rest = { endAt: number; total: number } | null;
 
+const restFor = (secs: number) => ({ endAt: Date.now() + secs * 1000, total: secs });
+
 const restChoices = [0, 30, 45, 60, 90, 120, 180, 240];
 
-export function Workout({ back, finished }: Props) {
+export function Workout() {
   useKeepAwake();
+  const router = useRouter();
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/gym'));
   const app = useApp();
   const w = app.active;
   const insets = useSafeAreaInsets();
-  const [now, setNow] = useState(Date.now());
+  const now = useNow(1000);
   const [rest, setRest] = useState<Rest>(null);
   const [picker, setPicker] = useState<{ mode: 'add' } | { mode: 'swap'; index: number } | null>(null);
   const [menu, setMenu] = useState<{ title: string; items: SheetItem[] } | null>(null);
   const buzzed = useRef(false);
-
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
 
   useEffect(() => {
     if (!rest) return;
@@ -47,7 +48,7 @@ export function Workout({ back, finished }: Props) {
   if (!w) {
     return (
       <View style={[ui.screen, { justifyContent: 'center', alignItems: 'center' }]}>
-        <Text style={ui.body}>No workout running.</Text>
+        <Text style={type.body}>No workout running.</Text>
         <Button title="Back" kind="ghost" onPress={back} style={{ marginTop: 12 }} />
       </View>
     );
@@ -70,7 +71,7 @@ export function Workout({ back, finished }: Props) {
     const secs = restAfter(w, ei);
     if (secs > 0) {
       buzzed.current = false;
-      setRest({ endAt: Date.now() + secs * 1000, total: secs });
+      setRest(restFor(secs));
     }
   };
 
@@ -133,7 +134,7 @@ export function Workout({ back, finished }: Props) {
         text: 'Finish',
         onPress: () => {
           const f = app.finish();
-          if (f) finished(f.id);
+          if (f) router.replace({ pathname: '/summary/[id]', params: { id: f.id } });
         },
       },
     ]);
@@ -167,25 +168,22 @@ export function Workout({ back, finished }: Props) {
   const left = rest ? Math.max(0, (rest.endAt - now) / 1000) : 0;
 
   return (
-    <KeyboardAvoidingView style={ui.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={ui.screen} behavior="padding">
       <View style={[ui.row, { paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 10, borderBottomWidth: 1, borderColor: colors.line }]}>
-        <Pressable onPress={back} hitSlop={10}>
-          <Text style={{ color: colors.accent, fontSize: 15, fontWeight: '600' }}>Back</Text>
-        </Pressable>
-        <Text style={[ui.body, { flex: 1, textAlign: 'center', fontVariant: ['tabular-nums'] }]}>{fmtClock((now - w.startedAt) / 1000)}</Text>
-        <Pressable onPress={topMenu} hitSlop={10} style={{ marginRight: 14 }}>
-          <Text style={{ color: colors.dim, fontSize: 22 }}>⋯</Text>
-        </Pressable>
-        <Button title="Finish" onPress={finish} style={{ paddingVertical: 8 }} />
+        <IconButton icon={ChevronDown} label="Minimise workout" onPress={back} />
+        <Text style={[type.body, { flex: 1, textAlign: 'center', fontVariant: ['tabular-nums'] }]}>{fmtClock((now - w.startedAt) / 1000)}</Text>
+        <IconButton icon={Ellipsis} label="Workout options" color={colors.dim} onPress={topMenu} style={{ marginRight: space.s }} />
+        <Button title="Finish" onPress={finish} style={{ minHeight: 44 }} />
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 140 }}>
         <TextInput
+          accessibilityLabel="Workout name"
           value={w.title}
           onChangeText={(t) => app.edit((x) => ({ ...x, title: t }))}
-          style={[ui.h1, { marginBottom: 4 }]}
+          style={[type.h1, { marginBottom: 4 }]}
         />
-        <Text style={[ui.dim, { marginBottom: 14 }]}>
-          {doneCount} sets done · tap a set number to mark warm-up, failure or drop set · hold it to delete
+        <Text style={[type.dim, { marginBottom: 14 }]}>
+          {doneCount} sets done. Tap a set number to mark it as a warm-up, failure or drop set. Hold it to delete.
         </Text>
         {w.exercises.map((ex, ei) => (
           <ExerciseCard
@@ -199,26 +197,19 @@ export function Workout({ back, finished }: Props) {
             onMenu={() => exMenu(ei)}
           />
         ))}
-        <Button title="+ Add exercise" kind="ghost" onPress={() => setPicker({ mode: 'add' })} style={{ marginBottom: 12 }} />
-        <TextInput
-          value={w.notes}
-          onChangeText={(t) => app.edit((x) => ({ ...x, notes: t }))}
-          placeholder="Workout notes"
-          placeholderTextColor={colors.faint}
-          multiline
-          style={{ backgroundColor: colors.card, color: colors.text, borderRadius: 10, padding: 12, minHeight: 70, fontSize: 15, textAlignVertical: 'top' }}
-        />
+        <Button title="Add exercise" icon={Plus} kind="ghost" onPress={() => setPicker({ mode: 'add' })} style={{ marginBottom: 12 }} />
+        <Input value={w.notes} onChangeText={(t) => app.edit((x) => ({ ...x, notes: t }))} placeholder="Workout notes" multiline style={{ backgroundColor: colors.card }} />
       </ScrollView>
       {rest ? (
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: insets.bottom + 12, paddingTop: 12, paddingHorizontal: 16, backgroundColor: colors.card, borderTopWidth: 1, borderColor: colors.line }}>
           <View style={{ height: 4, backgroundColor: colors.raised, borderRadius: 2, marginBottom: 10 }}>
-            <View style={{ height: 4, width: `${(left / rest.total) * 100}%`, backgroundColor: colors.accent, borderRadius: 2 }} />
+            <View style={{ height: 4, width: `${(left / rest.total) * 100}%`, backgroundColor: hues.gym, borderRadius: 2 }} />
           </View>
           <View style={[ui.row, { justifyContent: 'space-between' }]}>
-            <Button title="-15" kind="ghost" onPress={() => setRest({ ...rest, endAt: rest.endAt - 15000 })} />
-            <Text style={[ui.h1, { fontVariant: ['tabular-nums'] }]}>{fmtClock(left)}</Text>
-            <Button title="+15" kind="ghost" onPress={() => setRest({ endAt: rest.endAt + 15000, total: rest.total + 15 })} />
-            <Button title="Skip" onPress={() => setRest(null)} />
+            <Button title="-15 s" kind="ghost" onPress={() => setRest({ ...rest, endAt: rest.endAt - 15000 })} />
+            <Text style={[type.h1, { fontVariant: ['tabular-nums'] }]}>{fmtClock(left)}</Text>
+            <Button title="+15 s" kind="ghost" onPress={() => setRest({ endAt: rest.endAt + 15000, total: rest.total + 15 })} />
+            <Button title="Skip" onPress={() => setRest(null)} style={{ minHeight: 44 }} />
           </View>
         </View>
       ) : null}

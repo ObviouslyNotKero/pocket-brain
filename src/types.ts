@@ -132,7 +132,12 @@ export interface Brain {
   pulledAt: number | null;
 }
 
+export type LinkKey = 'hub' | 'journal' | 'dayLog' | 'macros';
+
 export interface Settings {
   writeToSheet: boolean;
   sheetId: string;
+  links: Record<LinkKey, string>;
+  taskDone: 'strike' | 'delete';
+  calendar: boolean;
 }

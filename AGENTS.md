@@ -21,12 +21,22 @@ npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
 
-Run lint and typecheck before declaring any task done.
+```bash
+npm test                    # unit tests
+npx expo start --web        # run the app in a browser with demo data
+```
+
+Run tests, lint and typecheck before declaring any task done. Keep `docs/PROGRESS.md` up to date.
 
 ## Navigation
 
-- The app is small, so `App.tsx` switches between screens with plain state (`home`, `workout`, `progress`, `summary`) and handles the Android back button. Move to Expo Router if it grows past a handful of screens.
-- Screens live in `src/screens/`, shared pieces in `src/components/`, app state in `src/state.tsx`.
+- Expo Router. Routes live in `src/app/` and only re-export a screen. The five bottom tabs are in `src/app/(tabs)/` and `src/components/TabBar.tsx`. Everything else is a stack route.
+- Gym screens, Today and Settings live in `src/screens/`. Each newer feature has its own folder in `src/features/` with its Today card, screen, logic, sender and tests. Shared pieces are in `src/components/`.
+
+## Design
+
+- Every screen follows `design/STYLE.md`. Take colours, type, spacing and radius from `src/theme.ts` and never write a raw colour or `fontWeight` in a screen.
+- A new colour, size or component pattern goes into `design/STYLE.md` and `src/theme.ts` first.
 
 ## Project rules
 
@@ -34,6 +44,10 @@ Run lint and typecheck before declaring any task done.
 - The user's Google Sheet is the source of truth. The app writes to its `sessions`, `sets` and `prs` tabs with `source` set to `app` and the workout id (`app-<uuid>`) in the workout id column. Other tools may read the sheet, so keep the column order in `src/sheets.ts` stable.
 - Volume counts non-warm-up sets only. e1RM is Epley, weight x (1 + reps / 30), only for 1 to 12 reps, 1 decimal place.
 - Routines sync with the `routines` tab of the sheet. The format is in the README and `src/routineSheet.ts`. Local edits push first, then the sheet wins on refresh.
+- Every new write to Google goes through the outbox in `src/lib/queue.ts`. Await `outbox.add` before clearing the form. A sender must be safe to run twice: when `item.attempts` is above 0, check whether the entry already landed.
+- Docs edits go through `editDoc` in `src/lib/docs.ts`, which re-reads the doc and retries when it changed. Rows go through `src/lib/table.ts`, which matches the header row.
+- Ask for a Google permission only when the feature that needs it is turned on (`allow` in `src/state.tsx`).
+- The web build is a demo. `*.web.ts` files swap Google for the fake one in `src/demo/`, which the tests use too. Keep demo data generic.
 - Workouts save on the phone first and sync when there is a connection, so a set is never lost.
 - Nothing personal goes in the code. Google client IDs, the sheet ID and the Android package name come from environment variables or the app's settings.
 
