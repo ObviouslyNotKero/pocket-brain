@@ -1,0 +1,273 @@
+import { addDays, dayLabel, ymd } from '../../../dates';
+import { DemoPara } from '../../../demo/backend';
+import { demo, seed } from '../../../demo/data';
+import { demoIds } from '../../../demo/ids';
+import { getDoc } from '../../../lib/docs';
+import { OutboxItem } from '../../../lib/outbox';
+import { Settings } from '../../../types';
+import { debriefRequests } from '../insert';
+import { absorb, canSave, cardState, dayIn, debriefDay, Debrief, emptyDraft, emptyJournal, moodStrip, parseJournal, toDebrief, withPending } from '../logic';
+import { sendDebrief } from '../send';
+
+const id = demoIds.journal;
+const settings = { links: { journal: id } } as Settings;
+const today = new Date();
+const label = (n: number) => dayLabel(addDays(today, n));
+const on = (n: number) => ymd(addDays(today, n));
+
+const debrief = (change: Partial<Debrief> = {}): Debrief => ({
+  ...toDebrief({ ...emptyDraft, done: 'wrote tests\nwent for a walk\n', carry: 'call the bank', mood: 7, energy: 9, stress: 4, source: 'packing' }, on(0)),
+  ...change,
+});
+const item = (payload: Debrief, attempts = 0): OutboxItem<Debrief> => ({ id: 'x', kind: 'debrief', payload, createdAt: 0, attempts, error: null });
+const send = (payload = debrief(), attempts = 0) => sendDebrief(item(payload, attempts), settings);
+const put = (paras: DemoPara[]) => demo.addDoc(id, 'Journal', paras);
+const lines = () => demo.lines(id);
+const paras = async () => (await getDoc(id)).paras.map((p) => ({ text: p.text, heading: p.heading, bullet: p.bullet }));
+const journal = async (now = today) => parseJournal(await getDoc(id), now);
+
+const entryLines = ['Done: wrote tests; went for a walk', 'Mood 7/10, energy 9/10, stress 4/10 (main source: packing)', 'Carry to tomorrow: call the bank'];
+const entry = (heading = 3) => [{ text: label(0), heading, bullet: null }, ...entryLines.map((text) => ({ text, heading: 0, bullet: null }))];
+const moodText = `${label(0)}: mood 7, energy 9, stress 4 (packing)`;
+
+beforeEach(() => {
+  seed(demo);
+});
+
+test('the entry lands under the intro and the mood line at the top of its log, with everything else untouched', async () => {
+  const before = await paras();
+  await send();
+  const intro = before.findIndex((p) => p.text.startsWith('Newest first. Fields'));
+  const log = before.findIndex((p) => p.text === 'Mood and energy log');
+  expect(await paras()).toEqual([
+    ...before.slice(0, log + 1),
+    { text: moodText, heading: 0, bullet: null },
+    ...before.slice(log + 1, intro + 1),
+    ...entry(),
+    ...before.slice(intro + 1),
+  ]);
+  expect(before[intro + 1].text).toBe(label(-1));
+});
+
+test('a doc with the oldest first grows at the bottom of each section', async () => {
+  put([
+    { text: 'Mood log', heading: 2 },
+    { text: `${label(-2)}: mood 5` },
+    { text: `${label(-1)}: mood 6` },
+    { text: 'Entries', heading: 2 },
+    { text: label(-2), heading: 3 },
+    { text: 'Done: a' },
+    { text: label(-1), heading: 3 },
+    { text: 'Done: b' },
+    { text: '' },
+    { text: 'Ideas', heading: 2 },
+    { text: 'Learn chess', bullet: true },
+  ]);
+  const before = await paras();
+  await send();
+  expect(await paras()).toEqual([...before.slice(0, 3), { text: moodText, heading: 0, bullet: null }, ...before.slice(3, 8), ...entry(), ...before.slice(8)]);
+});
+
+test('the log may sit below the entries', async () => {
+  put([{ text: 'Entries', heading: 2 }, { text: label(-1), heading: 3 }, { text: 'Done: a' }, { text: 'Mood log', heading: 2 }, { text: `${label(-1)}: mood 6` }]);
+  await send();
+  expect(lines()).toEqual(['Entries', label(0), ...entryLines, label(-1), 'Done: a', 'Mood log', moodText, `${label(-1)}: mood 6`]);
+});
+
+test('with no entries heading the entry goes beside the days that are there', async () => {
+  put([{ text: label(-1), heading: 2 }, { text: 'Done: a' }, { text: label(-2), heading: 2 }, { text: 'Done: b' }]);
+  const before = await paras();
+  await send();
+  expect(await paras()).toEqual([...entry(2), ...before]);
+});
+
+test('days at the same level as the entries heading keep their level', async () => {
+  put([{ text: 'Entries', heading: 2 }, { text: 'Newest first.' }, { text: label(-1), heading: 2 }, { text: 'Done: a' }]);
+  const before = await paras();
+  await send();
+  expect(await paras()).toEqual([...before.slice(0, 2), ...entry(2), ...before.slice(2)]);
+});
+
+test('a doc with no headings gets an entries section at the end and no mood line', async () => {
+  put([{ text: 'Some notes' }, { text: 'More notes', bullet: true }]);
+  const before = await paras();
+  await send();
+  expect(await paras()).toEqual([...before, { text: 'Entries', heading: 2, bullet: null }, ...entry()]);
+  await send(debrief({ done: 'second' }));
+  expect(lines().filter((l) => l === 'Entries')).toHaveLength(1);
+});
+
+test('a doc that ends with its mood log keeps both parts in order', async () => {
+  put([{ text: 'Mood log', heading: 2 }]);
+  await send();
+  expect(lines()).toEqual(['Mood log', moodText, 'Entries', label(0), ...entryLines]);
+});
+
+test('a heading that only mentions mood is not taken for the log', async () => {
+  put([{ text: 'Mood board', heading: 2 }, { text: 'Blue and green' }, { text: 'Entries', heading: 2 }]);
+  await send();
+  expect(lines()).toEqual(['Mood board', 'Blue and green', 'Entries', label(0), ...entryLines]);
+});
+
+test('a section of morning briefs never receives the evening entry', async () => {
+  put([{ text: 'Morning briefs', heading: 1 }, { text: label(0), heading: 2 }, { text: 'Rain later.' }]);
+  await send();
+  expect((await journal()).entries.map((e) => [e.date, e.kind])).toEqual([
+    [on(0), 'evening'],
+    [on(0), 'morning'],
+  ]);
+  expect(lines()[2]).toBe('Rain later.');
+});
+
+test('blank lines between entries are kept up', async () => {
+  put([{ text: 'Entries', heading: 2 }, { text: label(-1), heading: 3 }, { text: 'Done: a' }, { text: '' }, { text: label(-2), heading: 3 }, { text: 'Done: b' }]);
+  await send();
+  expect(lines().slice(0, 7)).toEqual(['Entries', label(0), ...entryLines, '', label(-1)]);
+});
+
+test('an entry for an earlier day goes between its neighbours', async () => {
+  await send();
+  await send(debrief({ date: on(-1), done: 'late one', mood: null, energy: null, stress: null }));
+  const days = (await journal()).entries.filter((e) => e.kind === 'evening').map((e) => [e.date, e.lines[0]]);
+  expect(days.slice(0, 3)).toEqual([
+    [on(0), entryLines[0]],
+    [on(-1), 'Done: late one'],
+    [on(-1), 'Done: finished the report and cleaned the kitchen'],
+  ]);
+  expect(lines().indexOf('Done: late one')).toBeGreaterThan(lines().indexOf(entryLines[0]));
+});
+
+test('empty fields are left out and a missing score writes no mood line', async () => {
+  const count = lines().length;
+  await send(toDebrief({ ...emptyDraft, win: ' slept well \n\n' }, on(0)));
+  expect(lines()).toHaveLength(count + 2);
+  expect(lines()).toContain('Win: slept well');
+});
+
+test('a send whose reply was lost writes once when it is tried again', async () => {
+  demo.loseNextReply = true;
+  await expect(send()).rejects.toThrow();
+  await send(debrief(), 1);
+  expect(lines().filter((l) => l === label(0))).toHaveLength(1);
+  expect(lines().filter((l) => l === moodText)).toHaveLength(1);
+});
+
+test('a retry that never landed still writes, even beside another entry for that day', async () => {
+  await send(debrief({ done: 'something else' }));
+  demo.offline = true;
+  await expect(send()).rejects.toThrow();
+  demo.offline = false;
+  await send(debrief(), 1);
+  expect(lines().filter((l) => l === label(0))).toHaveLength(2);
+});
+
+test('a doc edited at the same moment keeps that edit', async () => {
+  demo.beforeWrite = () => {
+    const doc = demo.docs.get(id)!;
+    doc.units.unshift(...'Surprise'.split('').map((c) => ({ c, strike: false })), { c: '\n', strike: false, para: { heading: 0, list: false } });
+    doc.revision += 1;
+  };
+  await send();
+  expect(lines()[0]).toBe('Surprise');
+  expect(lines().filter((l) => l === label(0))).toHaveLength(1);
+  expect(lines()[lines().indexOf(label(0)) - 1]).toMatch(/^Newest first. Fields/);
+});
+
+test('both parts go in one write', async () => {
+  const writes = demo.docs.get(id)!.revision;
+  await send();
+  expect(demo.docs.get(id)!.revision).toBe(writes + 1);
+  expect(debriefRequests(await getDoc(id), debrief(), today, true)).toEqual([]);
+});
+
+test('on 1 January a date from last week belongs to last year', () => {
+  const now = new Date(2027, 0, 1, 9);
+  expect(dayIn('Thu 31 Dec', now)?.date).toBe('2026-12-31');
+  expect(dayIn('Fri 1 Jan', now)?.date).toBe('2027-01-01');
+  expect(dayIn('2 Jan', now)?.date).toBe('2026-01-02');
+  expect(dayIn('Morning brief, Sat 2 Jan', now)?.date).toBe('2027-01-02');
+  expect(dayIn('31 Dec', new Date(2026, 11, 31, 9))?.date).toBe('2026-12-31');
+});
+
+test('other ways to write a date are read, and impossible ones are not', () => {
+  const now = new Date(2026, 11, 18, 20);
+  const read = (text: string) => dayIn(text, now)?.date;
+  expect(['Thursday, 17th December', 'Dec 17, 2026', '2026-12-17', 'Wed 17 Dec'].map(read)).toEqual(['2026-12-17', '2026-12-17', '2026-12-17', '2025-12-17']);
+  expect(['31 Feb', '17 marathons', 'December 2026', ''].map(read)).toEqual([undefined, undefined, undefined, undefined]);
+});
+
+test('the demo journal reads into entries, fields and moods', async () => {
+  const { entries, moods } = await journal();
+  expect(entries.map((e) => [e.date, e.kind])).toEqual([
+    [on(-1), 'evening'],
+    [on(-1), 'morning'],
+    [on(-2), 'evening'],
+  ]);
+  expect(entries[0].fields).toContainEqual({ label: 'Not done', text: 'gym session' });
+  expect(entries[0].fields).toContainEqual({ label: 'Mood', text: '7/10, energy 8/10, stress 3/10 (main source: packing)' });
+  expect(entries[1].fields).toEqual([{ label: '', text: 'Three meetings, rain after 3 PM, gym day.' }]);
+  expect(moods).toEqual([
+    { date: on(-1), mood: 7 },
+    { date: on(-2), mood: 6 },
+  ]);
+});
+
+test('briefs and debriefs nested under a day take its date', async () => {
+  put([
+    { text: label(0), heading: 2 },
+    { text: 'Morning brief', heading: 3 },
+    { text: 'Rain later.' },
+    { text: label(-1), heading: 2 },
+    { text: 'Evening debrief', heading: 3 },
+    { text: 'Done', heading: 4 },
+    { text: 'groceries', bullet: true },
+    { text: 'Mood 99/10' },
+  ]);
+  const { entries, moods } = await journal();
+  expect(entries.map((e) => [e.date, e.kind, e.fields[0]])).toEqual([
+    [on(0), 'morning', { label: '', text: 'Rain later.' }],
+    [on(-1), 'evening', { label: 'Done', text: 'groceries\nMood 99/10' }],
+  ]);
+  expect(moods).toEqual([]);
+});
+
+test('a day that is only a heading does not count as filled in', async () => {
+  put([{ text: label(0), heading: 2 }, { text: '' }]);
+  expect((await journal()).entries).toEqual([]);
+});
+
+test('a waiting entry shows once, before and after it lands', async () => {
+  const waiting = withPending(await journal(), [debrief()]);
+  expect(waiting.entries[0]).toMatchObject({ date: on(0), waiting: true, lines: entryLines });
+  await send();
+  const landed = withPending(await journal(), [debrief()]);
+  expect(landed.entries.filter((e) => e.date === on(0))).toHaveLength(1);
+  expect(landed.entries[0].waiting).toBeUndefined();
+  expect(absorb(landed, debrief())).toBe(landed);
+});
+
+test('the form needs one line of text and belongs to yesterday until 4 AM', () => {
+  expect([canSave({ ...emptyDraft, mood: 5 }), canSave({ ...emptyDraft, win: ' \n' }), canSave({ ...emptyDraft, win: 'x' })]).toEqual([false, false, true]);
+  expect([debriefDay(new Date(2027, 0, 1, 3, 59)), debriefDay(new Date(2027, 0, 1, 4))]).toEqual(['2026-12-31', '2027-01-01']);
+});
+
+test('the Today card asks in the evening, shows the brief in the morning and is quiet otherwise', async () => {
+  const at = (h: number) => new Date(2026, 11, 18, h);
+  const brief = { date: '2026-12-18', kind: 'morning' as const, title: 'Morning brief', fields: [], lines: ['Rain'] };
+  const briefed = { ...emptyJournal, entries: [brief] };
+  const filled = absorb(briefed, debrief({ date: '2026-12-18' }));
+  expect(cardState(briefed, at(8))).toEqual({ show: 'morning', brief });
+  expect(cardState(briefed, at(14))).toBeNull();
+  expect(cardState(emptyJournal, at(8))).toBeNull();
+  expect(cardState(briefed, at(18))).toEqual({ show: 'evening' });
+  expect(cardState(filled, at(18))).toBeNull();
+  expect(cardState(filled, new Date(2026, 11, 19, 1))).toBeNull();
+});
+
+test('the mood strip covers 14 days ending today', () => {
+  const now = new Date(2026, 11, 18, 20);
+  const { days, summary } = moodStrip([{ date: '2026-12-18', mood: 8 }, { date: '2026-12-05', mood: 5 }, { date: '2026-12-04', mood: 1 }], now);
+  expect(days).toHaveLength(14);
+  expect([days[0], days[13]]).toEqual([{ date: '2026-12-05', mood: 5 }, { date: '2026-12-18', mood: 8 }]);
+  expect(summary).toContain('average 6.5 out of 10, lowest 5, highest 8');
+});
