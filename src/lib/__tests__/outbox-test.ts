@@ -112,3 +112,14 @@ test('undo works until the entry is being sent', async () => {
   await new Promise((r) => setTimeout(r, 5));
   expect(await box.remove(b.id)).toBe(false);
 });
+
+test('a held entry is on disk at once but waits before it sends', async () => {
+  const d = disk();
+  const box = d.open();
+  const sent: unknown[] = [];
+  box.start({ task: async (x) => void sent.push(x.payload) }, () => settings);
+  const held = await box.add('task', 1, 50);
+  await box.flush();
+  expect([sent, d.state.saved.length]).toEqual([[], 1]);
+  expect(await box.remove(held.id)).toBe(true);
+});
