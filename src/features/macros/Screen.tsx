@@ -13,7 +13,7 @@ import { colors, space, type, ui } from '../../theme';
 import { useNow } from '../../useNow';
 import { Bar } from './Bar';
 import { useMacros } from './data';
-import { DayEntry, dayEntries, fmt, macroInfo, MealPayload, noAmounts, sentence, Standing, standing, tidy, totalOf, undoMessage, undoTarget } from './logic';
+import { DayEntry, dayEntries, fmt, macroInfo, MealPayload, noAmounts, sentence, Standing, standing, tidy, totalOf, undoMessage } from './logic';
 import { MealForm } from './MealForm';
 
 type WaitingMeal = OutboxItem<MealPayload>;
@@ -68,7 +68,7 @@ export function MacrosScreen() {
   const today = ymd(now);
   const day = past && past < today ? past : today;
   const isToday = day === today;
-  const items = dayEntries(log, pending, day, data?.header);
+  const items = dayEntries(log, pending, day);
   const eaten = totalOf(items.map((x) => x.entry));
   const kcal = standing('kcal', eaten.kcal, targets.kcal);
   const oldest = [...log, ...pending.map((p) => p.payload)].reduce((first, e) => (e.date < first ? e.date : first), today);
@@ -85,8 +85,7 @@ export function MacrosScreen() {
     setRefreshing(false);
   };
 
-  const undo = async (picked: WaitingMeal) => {
-    const item = undoTarget(picked, pending, data?.header);
+  const undo = async (item: WaitingMeal) => {
     try {
       const removed = await outbox.remove(item.id);
       setMessage(undoMessage(item.payload.food, removed, item.attempts));
@@ -127,7 +126,7 @@ export function MacrosScreen() {
         <Problem text={remote.error} />
       </Card>
 
-      {isToday ? <MealForm now={now} foods={data?.foods ?? []} log={log} pending={pending} header={data?.header} eaten={data ? eaten : null} targets={targets} /> : null}
+      {isToday ? <MealForm now={now} foods={data?.foods ?? []} log={log} eaten={data ? eaten : null} targets={targets} /> : null}
 
       <Card title={isToday ? "Today's meals" : 'Meals'}>
         {items.length === 0 ? <Text style={type.dim}>{isToday ? 'Meals you log today show up here.' : 'Nothing logged this day.'}</Text> : null}

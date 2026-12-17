@@ -10,9 +10,9 @@ export const meals = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
 export type Meal = (typeof meals)[number];
 
 export type LogEntry = Amounts & { date: string; time: string; meal: string; food: string; amount: string; logged_at: string };
-export type MealPayload = LogEntry & { kcal: number; tz: string; twins?: number };
+export type MealPayload = LogEntry & { kcal: number; tz: string };
 export type Food = Amounts & { name: string; aliases: string[]; serving: string };
-export type FoodLog = { targets: Amounts; foods: Food[]; log: LogEntry[]; header: string[] };
+export type FoodLog = { targets: Amounts; foods: Food[]; log: LogEntry[] };
 
 export const noAmounts: Amounts = { kcal: null, protein_g: null, carbs_g: null, fat_g: null };
 
@@ -89,7 +89,7 @@ export const brokenLog = (titles: string[], tab?: string) => titles.some((t) => 
 
 export const noLogTab = () => new Error('the log tab needs the columns date, kcal, food');
 
-const parseEntries = (t: Table): LogEntry[] =>
+export const parseEntries = (t: Table): LogEntry[] =>
   t.rows
     .map((row) => ({
       date: asDate(cellOf(t, row, 'date')),
@@ -105,44 +105,25 @@ const parseEntries = (t: Table): LogEntry[] =>
 const when = (e: LogEntry) => `${e.date} ${e.time}`;
 const inOrder = (log: LogEntry[]) => [...log].sort((a, b) => when(a).localeCompare(when(b)));
 
-export const recentEntries = (t: Table) => inOrder(parseEntries(t)).slice(-keepRows);
+export const newest = (log: LogEntry[]) => inOrder(log).slice(-keepRows);
 
 const same = (a: LogEntry, b: LogEntry) => a.date === b.date && a.time === b.time && a.food === b.food && a.kcal === b.kcal && a.logged_at === b.logged_at;
 
 export const rowFor = (header: string[], meal: MealPayload): Cell[] =>
   toRow(header, { ...meal, source: 'app', confidence: '', notes: '' }, { protein: 'protein_g', carbs: 'carbs_g', fat: 'fat_g' });
 
-const readBack = (header: string[], meal: MealPayload): LogEntry => parseEntries({ tab: '', header, rows: [rowFor(header, meal)] })[0] ?? meal;
-
-const copiesOf = (log: LogEntry[], meal: MealPayload, header: string[]): number => {
-  const expected = readBack(header, meal);
+export function copiesIn(log: LogEntry[], header: string[], meal: MealPayload): number {
+  const [expected] = parseEntries({ tab: '', header, rows: [rowFor(header, meal)] });
   return log.filter((e) => same(e, expected)).length;
-};
-
-const landedIn = (log: LogEntry[], meal: MealPayload, header: string[]) => copiesOf(log, meal, header) > (meal.twins ?? 0);
-
-export const addOnce = (log: LogEntry[], meal: MealPayload, header: string[]) => (landedIn(log, meal, header) ? log : [...log, readBack(header, meal)]);
-
-export const alreadyIn = (t: Table, meal: MealPayload) => landedIn(parseEntries(t), meal, t.header);
+}
 
 export type DayEntry<P> = { entry: LogEntry; waiting: P | null };
 
-export function dayEntries<P extends { payload: MealPayload }>(log: LogEntry[], pending: P[], date: string, header: string[] = logHeader): DayEntry<P>[] {
+export function dayEntries<P extends { payload: LogEntry }>(log: LogEntry[], pending: P[], date: string): DayEntry<P>[] {
   const sent = log.filter((e) => e.date === date);
-  const unsent = pending.filter((p) => p.payload.date === date && !landedIn(sent, p.payload, header));
+  const unsent = pending.filter((p) => p.payload.date === date && !sent.some((e) => same(e, p.payload)));
   const all: DayEntry<P>[] = [...sent.map((entry) => ({ entry, waiting: null })), ...unsent.map((p) => ({ entry: p.payload, waiting: p }))];
   return all.reverse().sort((a, b) => b.entry.time.localeCompare(a.entry.time));
-}
-
-export function withTwins(meal: MealPayload, log: LogEntry[], pending: { payload: MealPayload }[], header: string[] = logHeader): MealPayload {
-  const shown = dayEntries(log, pending, meal.date, header).map((x) => (x.waiting ? readBack(header, x.waiting.payload) : x.entry));
-  const twins = copiesOf(shown, meal, header);
-  return twins > 0 ? { ...meal, twins } : meal;
-}
-
-export function undoTarget<P extends { payload: MealPayload }>(item: P, pending: P[], header: string[] = logHeader): P {
-  const row = (p: P) => JSON.stringify(rowFor(header, p.payload));
-  return pending.filter((p) => row(p) === row(item)).pop() ?? item;
 }
 
 export function undoMessage(food: string, removed: boolean, attempts: number): string {
