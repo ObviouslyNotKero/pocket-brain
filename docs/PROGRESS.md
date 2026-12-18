@@ -4,9 +4,8 @@ The single source of truth for who is doing what. Update it after every feature.
 
 ## Unfinished
 
-- The Google sign-in fix on `fix/access` is reviewed but not committed or merged. It stops repeated permission screens and asks before sending entries saved under another account.
-- In progress: ring screen (`feat/ring`), leftover data bugs (`fix/followups`), design check of every screen (`fix/design-qa`), test of the food, day log and journal flows (`fix/flow-qa`).
-- After the sign-in fix lands, in `src/state.tsx`: `saveAsRoutine` reads "52,5" as 52, `syncRoutines` has no lock, `refresh` can use an old list of finished workouts, and a tick made just before the app is killed can be lost.
+- Next, in this order: design check of every screen (`fix/design-qa`), leftover data bugs (`fix/followups`), test of the food, day log and journal flows (`fix/flow-qa`), ring screen (`feat/ring`). The first, second and fourth have unfinished work saved on their branches.
+- In `src/state.tsx`: `saveAsRoutine` reads "52,5" as 52, `syncRoutines` has no lock, `refresh` can use an old list of finished workouts, and a tick made just before the app is killed can be lost.
 - The rest timer cannot alert in the background.
 
 ## Status
@@ -26,12 +25,13 @@ The single source of truth for who is doing what. Update it after every feature.
 | 10 | Independent review of features 1 to 4 | `fix/qa-merged` | done |
 | 11 | Google scopes and setup checklist | `docs/google-access` | done |
 | 12 | Gym logic and sheet sync review | `fix/gym` | done |
-| 13 | Revoked Google access and account changes | `fix/access` | reviewed, not merged |
+| 13 | Revoked Google access and account changes | `fix/access` | done |
 
 "Done" means built, reviewed, tested against the fake Google and merged. Nothing here has run on a phone or against a real Google account yet.
 
 ## Decisions
 
+- **The meal form is always open** on the Food screen, under the search field.
 - **Expo Router** with a custom floating tab bar. The app has ten screens, past the limit set in `AGENTS.md`.
 - **Ticking a task** strikes the line through by default, because the Docs API cannot read or set a checkbox. Settings has a switch to delete the line instead.
 - **Ticks wait six seconds** before they are sent, so Undo never has to touch the doc. The tick is on disk the whole time.
