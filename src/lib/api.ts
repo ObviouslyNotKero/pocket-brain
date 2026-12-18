@@ -1,4 +1,5 @@
-import { dropToken, token } from '../google';
+import { accessFor } from '../access';
+import { dropToken, lose, token } from '../google';
 import { request } from './net';
 
 export class ApiError extends Error {
@@ -10,8 +11,11 @@ export class ApiError extends Error {
   }
 }
 
+const lacksScope = (status: number, detail: string) => status === 403 && /authentication scopes|SCOPE_INSUFFICIENT|insufficientPermissions/i.test(detail);
+
 function explain(status: number, detail: string): string {
-  if (status === 403 && /scope|insufficient/i.test(detail)) return 'Google needs your permission for this. Allow it in Settings';
+  if (status === 403 && /rate ?limit|quotaExceeded/i.test(detail)) return 'Google is busy right now';
+  if (lacksScope(status, detail)) return 'Google needs your permission for this. Allow it in Settings';
   if (status === 403 && /has not been used|disabled/i.test(detail)) return 'this Google API is not turned on in your Google Cloud project yet';
   if (status === 403) return 'this Google account has no access to that file';
   if (status === 404) return 'that file was not found. Check the link in Settings';
@@ -33,7 +37,11 @@ export async function googleApi(url: string, init: RequestInit = {}): Promise<an
     await dropToken(first);
     res = await go(await token());
   }
-  if (!res.ok) throw new ApiError(res.status, await res.text());
+  if (!res.ok) {
+    const detail = await res.text();
+    if (lacksScope(res.status, detail)) lose(accessFor(url));
+    throw new ApiError(res.status, detail);
+  }
   return res.json();
 }
 

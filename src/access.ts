@@ -14,4 +14,6 @@ export const allAccess = (has: (a: Access) => boolean): Record<Access, boolean> 
   calendar: has('calendar'),
 });
 
+export const accessFor = (url: string): Access => (url.includes('//docs.') ? 'docs' : url.includes('//sheets.') ? 'sheets' : 'calendar');
+
 export const noAccess = allAccess(() => false);
