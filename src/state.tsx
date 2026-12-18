@@ -1,10 +1,11 @@
+import { AppState } from 'react-native';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Access, noAccess } from './access';
 import * as google from './google';
 import { describe } from './lib/api';
 import { outbox } from './lib/queue';
 import { adopt, claim, isMine, offer, routinesEdited, routinesMine } from './owner';
-import { absorbWorkout, emptyBrain, finishWorkout, startWorkout } from './logic';
+import { absorbWorkout, emptyBrain, finishWorkout, routineOf, startWorkout } from './logic';
 import { ensureTabs, pull, pullRoutines, push, pushRoutines } from './sheets';
 import { store } from './storage';
 import { Brain, FinishedWorkout, Routine, Settings, Workout } from './types';
@@ -97,7 +98,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => store.saveActive(active), 300);
+    const save = () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+      store.saveActive(active);
+    };
+    saveTimer.current = setTimeout(save, 300);
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s !== 'active' && saveTimer.current) save();
+    });
+    return () => sub.remove();
   }, [active, ready]);
 
   const putFinished = (list: FinishedWorkout[]) => {
@@ -176,27 +186,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   const saveAsRoutine = (w: Workout) => {
-    const r: Routine = {
-      id: w.routineId ?? w.id,
-      title: w.title,
-      exercises: w.exercises.map((e) => ({
-        name: e.name,
-        kind: e.kind,
-        repMin: e.repMin,
-        repMax: e.repMax,
-        rest: e.rest,
-        superset: e.superset,
-        step: e.step,
-        note: e.note,
-        sets: e.sets.map((s) => ({
-          type: s.type,
-          weight: parseFloat(s.weight) || s.hintWeight,
-          reps: parseFloat(s.reps) || s.hintReps,
-          seconds: parseFloat(s.seconds) || s.hintSeconds,
-          meters: parseFloat(s.meters) || s.hintMeters,
-        })),
-      })),
-    };
+    const r = routineOf(w);
     const list = routines.some((x) => x.id === r.id) ? routines.map((x) => (x.id === r.id ? r : x)) : [...routines, r];
     setRoutines(list);
     latest.current.routines = list;

@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { demo, seed } from '../demo/data';
 import { demoIds } from '../demo/ids';
-import { absorbWorkout, e1rm, emptyBrain, fillFromHints, findPrs, finishWorkout, newExercise, nextRoutine, startWorkout } from '../logic';
+import { absorbWorkout, e1rm, emptyBrain, fillFromHints, findPrs, finishWorkout, newExercise, nextRoutine, routineOf, startWorkout } from '../logic';
 import { docIdFrom, sheetIdFrom } from '../links';
 import { rowsToRoutines, routinesToRows } from '../routineSheet';
 import { seedRoutines } from '../data/routines';
@@ -378,4 +378,11 @@ test('two waiting workouts land in order and keep the best of both records', asy
   expect(demo.rows(gym, 'sessions').slice(6).map((r) => r[9])).toEqual([first.id, second.id]);
   expect(demo.rows(gym, 'sets').slice(6).map((r) => r[1])).toEqual([first.id, second.id]);
   expect(demo.rows(gym, 'prs').slice(1).map((r) => r.slice(0, 5))).toEqual([['Squat (Barbell)', 90, 1, 101.3, '80x8']]);
+});
+
+test('a routine saved from a workout keeps a decimal comma', () => {
+  const w = startWorkout(seedRoutines[0], emptyBrain());
+  const sets = w.exercises[0].sets.map((s, i) => (i === 0 ? { ...s, weight: '52,5', reps: '8' } : s));
+  const r = routineOf({ ...w, exercises: [{ ...w.exercises[0], sets }, ...w.exercises.slice(1)] });
+  expect([r.exercises[0].sets[0].weight, r.exercises[0].sets[0].reps]).toEqual([52.5, 8]);
 });

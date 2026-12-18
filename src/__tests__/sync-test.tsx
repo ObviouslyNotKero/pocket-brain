@@ -8,6 +8,7 @@ import { demoIds } from '../demo/ids';
 import { outbox } from '../lib/queue';
 import { AppProvider, useApp } from '../state';
 import { useSync } from '../sync';
+import { store } from '../storage';
 import { FinishedWorkout } from '../types';
 
 const mockGoogle = {
@@ -215,4 +216,15 @@ test('cancelling sign-in does not open it again', async () => {
   await run(() => app.signIn());
   await run(() => app.allow('calendar'));
   expect(mockGoogle.signIns).toBe(1);
+});
+
+test('a tick reaches the phone when the app is sent to the background before the save delay', async () => {
+  await open();
+  await run(() => app.start(null));
+  await act(async () => {
+    app.edit((w) => ({ ...w, title: 'Ticked just now' }));
+  });
+  await act(async () => wake.forEach((l) => l('background')));
+  await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
+  expect((await store.loadActive())?.title).toBe('Ticked just now');
 });
