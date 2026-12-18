@@ -4,7 +4,9 @@ The single source of truth for who is doing what. Update it after every feature.
 
 ## Unfinished
 
-Features 5 to 7 are built and in review, not merged yet. The design pass from the references is in progress. Feature 8 (ring) is being researched; its build waits until the others are merged.
+- Next, in this order: design check of every screen (`fix/design-qa`), leftover data bugs (`fix/followups`), test of the food, day log and journal flows (`fix/flow-qa`), ring screen (`feat/ring`). The first, second and fourth have unfinished work saved on their branches.
+- In `src/state.tsx`: `saveAsRoutine` reads "52,5" as 52, `syncRoutines` has no lock, `refresh` can use an old list of finished workouts, and a tick made just before the app is killed can be lost.
+- The rest timer cannot alert in the background.
 
 ## Status
 
@@ -15,25 +17,29 @@ Features 5 to 7 are built and in review, not merged yet. The design pass from th
 | 2 | Weather | `feat/weather` | done |
 | 3 | Tasks | `feat/tasks` | done |
 | 4 | Quick capture | `feat/tasks` | done |
-| 5 | Day log | `feat/daylog` | in review |
-| 6 | Food | `feat/macros` | in review |
-| 7 | Debriefs | `feat/debrief` | in review |
-| 8 | Ring | `docs/ring-research` | research in progress |
-| 9 | Design system from the references | `feat/design` | in progress |
-| 10 | Independent review of features 1 to 4 | `fix/qa-merged` | in progress |
-| 11 | Google scopes and setup checklist | `docs/google-access` | in progress |
+| 5 | Day log | `feat/daylog`, `style/log` | done |
+| 6 | Food | `feat/macros`, `style/food` | done |
+| 7 | Debriefs | `feat/debrief`, `style/log` | done |
+| 8 | Ring | `feat/ring` | in progress |
+| 9 | Design system from the references | `feat/design` | done, screen check in progress |
+| 10 | Independent review of features 1 to 4 | `fix/qa-merged` | done |
+| 11 | Google scopes and setup checklist | `docs/google-access` | done |
+| 12 | Gym logic and sheet sync review | `fix/gym` | done |
+| 13 | Revoked Google access and account changes | `fix/access` | done |
 
 "Done" means built, reviewed, tested against the fake Google and merged. Nothing here has run on a phone or against a real Google account yet.
 
 ## Decisions
 
+- **The meal form is always open** on the Food screen, under the search field.
 - **Expo Router** with a custom floating tab bar. The app has ten screens, past the limit set in `AGENTS.md`.
 - **Ticking a task** strikes the line through by default, because the Docs API cannot read or set a checkbox. Settings has a switch to delete the line instead.
 - **Ticks wait six seconds** before they are sent, so Undo never has to touch the doc. The tick is on disk the whole time.
-- **A tick carries how many identical open lines it saw**, so a retry after a lost reply cannot take a second copy.
+- **Retries count first.** Before the first write, the app stores how many identical lines or rows exist. A retry writes only if that number has not gone up.
 - **One outbox** for every new write. Gym workouts keep their own queue, which already worked and has its own sheet format.
 - **Gym sync fix.** If the connection dropped between writing `sessions` and `sets`, the retry skipped the sets. Both tabs are now checked on their own.
-- **Style source.** `design/refs` was not in the repo, so `design/STYLE.md` comes from the Pinterest board.
+- **Style source.** `design/STYLE.md` comes from five reference images that stay on the owner's machine, out of git.
+- **Ring data stays on the phone.** The API token goes in secure storage and nothing from the ring is written to Google.
 
 ## Open questions
 
