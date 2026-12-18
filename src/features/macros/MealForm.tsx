@@ -81,7 +81,6 @@ export function MealForm({ now, foods, log, eaten, targets }: Props) {
         </View>
         {open ? <IconButton icon={X} label="Clear this meal" color={colors.dim} disabled={saving} onPress={() => change(blankDraft)} style={{ position: 'absolute', right: space.xs }} /> : null}
       </View>
-      {open ? (
         <Card title="Log a meal" icon={Utensils} hue={hues.food}>
           {hits.length > 0 ? (
             <View style={{ marginTop: -space.s, marginBottom: space.l }}>
@@ -139,7 +138,6 @@ export function MealForm({ now, foods, log, eaten, targets }: Props) {
           ) : null}
           <Button title="Log meal" icon={Check} onPress={save} disabled={saving} />
         </Card>
-      ) : null}
     </View>
   );
 }
