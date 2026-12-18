@@ -1,6 +1,6 @@
 import { dayLabel, fromYmd } from '../../dates';
 import { DocModel, DocRequest, insertAfter, Line, Para } from '../../lib/docs';
-import { dayIn, Debrief, direction, directParas, entryFrom, hasDebrief, moodLine, Node, outline, parseJournal } from './logic';
+import { dayIn, Debrief, direction, directParas, entryFrom, moodLine, Node, outline } from './logic';
 
 type Block = { first: number; last: number; date: string };
 type Insertion = { index: number; tabId: string; requests: DocRequest[] };
@@ -80,8 +80,7 @@ const moodBlocks = (doc: DocModel, log: Node, now: Date): Block[] =>
 
 const underIntro = (doc: DocModel, node: Node, lines: Line[]) => behind(doc, node.at, node.at + directParas(doc, node.at).length, lines);
 
-export function debriefRequests(doc: DocModel, debrief: Debrief, now: Date, retry: boolean): DocRequest[] {
-  if (retry && hasDebrief(parseJournal(doc, now).entries, debrief)) return [];
+export function debriefRequests(doc: DocModel, debrief: Debrief, now: Date): DocRequest[] {
   const nodes = outline(doc, now);
   const { home, days } = findDays(nodes);
   const logs = nodes.filter((n) => n.isLog);

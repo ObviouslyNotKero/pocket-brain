@@ -9,8 +9,7 @@ export const sendCapture: Send = async (item: OutboxItem<Capture>, settings) => 
   const seen = await tally(item, id);
   await editDoc(id, async (doc) => {
     const copies = copiesOf(doc, item.payload);
-    const before = seen.before();
-    if (before != null && copies > before) return [];
+    if (seen.landed(copies)) return [];
     await seen.keep(copies);
     return planCapture(doc, item.payload);
   });

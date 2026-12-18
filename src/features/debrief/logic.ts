@@ -212,14 +212,18 @@ export function moodLine(d: Debrief): string | null {
 
 const squash = (text: string) => text.replace(/\s+/g, ' ').trim();
 
-export function hasDebrief(entries: Entry[], d: Debrief): boolean {
+function matches(entries: Entry[], d: Debrief, enough: (shared: number, all: number) => boolean): number {
   const wanted = entryFrom(d).lines;
-  return entries.some((e) => {
+  return entries.filter((e) => {
     if (e.date !== d.date || e.kind !== 'evening') return false;
     const lines = new Set(e.lines.map(squash));
-    return wanted.every((l) => lines.has(l));
-  });
+    return enough(wanted.filter((l) => lines.has(l)).length, wanted.length);
+  }).length;
 }
+
+export const hasDebrief = (entries: Entry[], d: Debrief): boolean => matches(entries, d, (shared, all) => shared === all) > 0;
+
+export const copiesOf = (entries: Entry[], d: Debrief): number => matches(entries, d, (shared, all) => shared * 2 > all);
 
 export function absorb(journal: Journal, d: Debrief, waiting?: boolean): Journal {
   if (hasDebrief(journal.entries, d)) return journal;

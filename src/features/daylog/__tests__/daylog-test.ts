@@ -190,8 +190,8 @@ test('a day lists newest first with time per category', () => {
 
 test('a waiting entry shows at once and a retry that already landed shows once', () => {
   const p = payload();
-  expect(withPending([p], [item(p)]).map((e) => !!e.waiting)).toEqual([false, true]);
-  expect(withPending([p], [item(p, 1)]).map((e) => !!e.waiting)).toEqual([true]);
+  expect(withPending([p], [item(p)], {}).map((e) => !!e.waiting)).toEqual([false, true]);
+  expect(withPending([p], [item(p, 1)], { [item(p).id]: 0 }).map((e) => !!e.waiting)).toEqual([true]);
 });
 
 test('the second of two identical entries survives a failed first send', async () => {
@@ -320,4 +320,23 @@ test.each([[false], [true]])('rows another tool adds between two tries change no
   rows().push(other('Call'), other('Tea'));
   await sendDayLog(item(payload(), 1), settings);
   expect(rows().map((r) => r[4]).sort()).toEqual(['Call', 'Nap', 'Tea', 'Walk', 'activity']);
+});
+
+test('a lost entry is still recognised after another entry was sent', async () => {
+  demo.loseNextReply = true;
+  const lost = { ...item(payload()), id: 'lost' };
+  await expect(sendDayLog(lost, settings)).rejects.toThrow();
+  await sendDayLog(item(payload({ activity: 'Read' })), settings);
+  await sendDayLog({ ...lost, attempts: 1 }, settings);
+  expect(rows().map((r) => r[4])).toEqual(['activity', 'Walk', 'Read']);
+});
+
+test('of two identical entries the sent one stays on show while the other waits', () => {
+  const sent = payload();
+  const waiting = { ...item(payload(), 1), id: 'second', error: 'no connection' };
+  const shown = (list: Entry[], before: Record<string, number>) => withPending(list, [waiting], before).map((e) => e.waiting?.id ?? 'sent');
+  expect(shown([sent], {})).toEqual(['sent', 'second']);
+  expect(shown([sent], { second: 1 })).toEqual(['sent', 'second']);
+  expect(shown([sent, sent], { second: 1 })).toEqual(['sent', 'second']);
+  expect(shown([sent], { second: 0 })).toEqual(['second']);
 });

@@ -8,13 +8,13 @@ import { hues, space, type, ui } from '../../theme';
 import { useNow } from '../../useNow';
 import { useWeather } from './data';
 import { SkyIcon } from './Icon';
-import { Forecast, degrees, differsFromDevice, localClock, rainWords, skyFor } from './logic';
+import { ageWords, Forecast, degrees, differsFromDevice, localClock, rainWords, skyFor } from './logic';
 import { Access, locateMe, openSettings } from './store';
 
 export function WeatherCard() {
   const router = useRouter();
   const now = new Date(useNow());
-  const { state, here, saved, remote } = useWeather();
+  const { state, here, saved, since, remote } = useWeather();
   const open = () => router.push('/weather');
   const hasAny = !!here || saved.length > 0;
   const f = here?.forecast ?? null;
@@ -31,9 +31,15 @@ export function WeatherCard() {
           ))}
         </View>
       ) : null}
+      <Age since={since} now={now} />
       <Problem text={hasAny ? remote.error : null} />
     </Card>
   );
+}
+
+export function Age({ since, now }: { since: number | null; now: Date }) {
+  if (since == null) return null;
+  return <Text style={[type.dim, { marginTop: space.s }]}>{ageWords(since, now)}</Text>;
 }
 
 export function Locate({ access, locating, failed }: { access: Access; locating: boolean; failed: boolean }) {

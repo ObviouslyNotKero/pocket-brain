@@ -367,3 +367,17 @@ test('undo only promises what it knows', () => {
   expect(undoMessage('soup', true, 1)).toContain('delete its row');
   expect(undoMessage('soup', false, 1)).toContain('Too late');
 });
+
+test('a lost meal is still recognised after another meal was sent', async () => {
+  demo.addBook('mixed', { log: [logColumns] });
+  const settings = { links: { macros: 'mixed' } } as Settings;
+  const item = (name: string, attempts: number) => ({ id: `mixed-${name}`, kind: 'meal', payload: soupAt(5, name), createdAt: 0, attempts, error: null });
+  demo.loseNextReply = false;
+  demo.beforeWrite = () => {
+    demo.loseNextReply = true;
+  };
+  await expect(sendMeal(item('soup', 0), settings)).rejects.toThrow();
+  await sendMeal(item('bread', 0), settings);
+  await sendMeal(item('soup', 1), settings);
+  expect(demo.rows('mixed', 'log').map((r) => r[3])).toEqual(['food', 'soup', 'bread']);
+});
