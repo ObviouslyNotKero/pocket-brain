@@ -13,6 +13,7 @@ import { colors, radius, space, type, ui } from '../../theme';
 import { build, categoriesOf, Draft, Entry, fmtRange, lastEnd, parseTime, preview, shift, Times, timesOf } from './logic';
 
 const step = 5;
+const settle = 1000;
 
 function TimeField({ label, value, onChange }: { label: string; value: string; onChange: (time: string) => void }) {
   const time = parseTime(value);
@@ -51,6 +52,7 @@ export function LogForm({ entries, now, onSaved }: { entries: Entry[]; now: Date
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
+  const savedAt = useRef(0);
 
   const last = lastEnd(entries, now);
   const times = timesOf(draft, last, now);
@@ -71,6 +73,7 @@ export function LogForm({ entries, now, onSaved }: { entries: Entry[]; now: Date
   const save = async () => {
     if (busy.current) return;
     const at = new Date();
+    if (!activity.trim() && at.getTime() - savedAt.current < settle) return;
     const built = build({ ...timesOf(draft, last, at), activity, category, notes }, categories, at, tz());
     if (!built.ok) {
       setProblem(built.problem);
@@ -80,6 +83,7 @@ export function LogForm({ entries, now, onSaved }: { entries: Entry[]; now: Date
     setSaving(true);
     try {
       await outbox.add('dayLog', built.entry);
+      savedAt.current = new Date().getTime();
       onSaved(at);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       Keyboard.dismiss();
