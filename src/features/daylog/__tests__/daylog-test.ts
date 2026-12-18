@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DemoBackend } from '../../../demo/backend';
 import { demo, seed } from '../../../demo/data';
 import { createOutbox, OutboxItem } from '../../../lib/outbox';
@@ -32,7 +33,8 @@ const openBox = () => {
 const book = (...rows: unknown[][]) => demo.addBook('book', { log: rows });
 const rows = () => demo.rows('book', 'log');
 
-beforeEach(() => {
+beforeEach(async () => {
+  await AsyncStorage.clear();
   seed(demo);
   demo.offline = false;
   demo.loseNextReply = false;

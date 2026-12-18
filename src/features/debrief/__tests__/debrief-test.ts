@@ -32,7 +32,8 @@ const entryLines = ['Done: wrote tests; went for a walk', 'Mood 7/10, energy 9/1
 const entry = (heading = 3) => [{ text: label(0), heading, bullet: null }, ...entryLines.map((text) => ({ text, heading: 0, bullet: null }))];
 const moodText = `${label(0)}: mood 7, energy 9, stress 4 (packing)`;
 
-beforeEach(() => {
+beforeEach(async () => {
+  await AsyncStorage.clear();
   seed(demo);
 });
 
