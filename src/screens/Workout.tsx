@@ -174,20 +174,20 @@ export function Workout() {
     <KeyboardAvoidingView style={ui.screen} behavior="padding">
       <View style={[ui.row, { gap: space.s, paddingTop: insets.top + space.s, paddingHorizontal: space.l, paddingBottom: space.s }]}>
         <IconButton icon={ChevronDown} label="Minimise workout" filled onPress={back} />
-        <Text style={[type.num, { flex: 1, textAlign: 'center' }]}>{fmtClock((now - w.startedAt) / 1000)}</Text>
+        <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit style={[type.num, { flex: 1, textAlign: 'center' }]}>{fmtClock((now - w.startedAt) / 1000)}</Text>
         <IconButton icon={Ellipsis} label="Workout options" filled onPress={topMenu} />
         <Button title="Finish" onPress={finish} style={{ minHeight: 44 }} />
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 140 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.l, paddingBottom: insets.bottom + (rest ? 180 : space.xxxl) }}>
         <TextInput
           accessibilityLabel="Workout name"
           value={w.title}
           onChangeText={(t) => app.edit((x) => ({ ...x, title: t }))}
-          style={[type.h1, { minWidth: 0, marginBottom: space.s }]}
+          style={[type.h1, { minWidth: 0, marginBottom: space.l, paddingHorizontal: space.m, paddingVertical: space.s, borderRadius: radius.tile, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.faint }]}
         />
         <ProgressBar value={setCount ? doneCount / setCount : 0} label="Sets done" />
         <Text style={[type.dim, { marginTop: space.m, marginBottom: space.l }]}>
-          {doneCount} of {setCount} sets done. Tap a set number to mark it as a warm-up, failure or drop set. Hold it to delete.
+          {setCount === 0 ? 'Add an exercise to start logging sets.' : `${doneCount} of ${setCount} sets done. Tap a set number to mark it as a warm-up, failure or drop set. Hold it to delete.`}
         </Text>
         {w.exercises.map((ex, ei) => (
           <ExerciseCard
@@ -206,12 +206,18 @@ export function Workout() {
       </ScrollView>
       {rest ? (
         <View style={{ position: 'absolute', left: space.m, right: space.m, bottom: insets.bottom + space.m, padding: space.m, gap: space.m, backgroundColor: colors.card, borderRadius: radius.card, borderWidth: 1, borderColor: colors.line }}>
-          <ProgressBar value={left / rest.total} label="Rest left" />
-          <View style={ui.between}>
-            <Button title="-15 s" kind="ghost" style={{ paddingHorizontal: space.l }} onPress={() => setRest({ ...rest, endAt: rest.endAt - 15000 })} />
-            <Text style={[type.h1, { fontVariant: ['tabular-nums'] }]}>{fmtClock(left)}</Text>
-            <Button title="+15 s" kind="ghost" style={{ paddingHorizontal: space.l }} onPress={() => setRest({ endAt: rest.endAt + 15000, total: rest.total + 15 })} />
-            <Button title="Skip" onPress={() => setRest(null)} style={{ minHeight: 44, paddingHorizontal: space.l }} />
+          <View style={[ui.row, { gap: space.m }]}>
+            <Text maxFontSizeMultiplier={1.3} style={[type.h1, { fontVariant: ['tabular-nums'] }]}>
+              {fmtClock(left)}
+            </Text>
+            <View style={{ flex: 1 }}>
+              <ProgressBar value={left / rest.total} label="Rest left" />
+            </View>
+          </View>
+          <View style={[ui.row, { gap: space.s, alignItems: 'stretch' }]}>
+            <Button title="-15 s" kind="ghost" style={{ flex: 1, paddingHorizontal: space.s }} onPress={() => setRest({ ...rest, endAt: rest.endAt - 15000 })} />
+            <Button title="+15 s" kind="ghost" style={{ flex: 1, paddingHorizontal: space.s }} onPress={() => setRest({ endAt: rest.endAt + 15000, total: rest.total + 15 })} />
+            <Button title="Skip" kind="ghost" onPress={() => setRest(null)} style={{ flex: 1, paddingHorizontal: space.s }} />
           </View>
         </View>
       ) : null}

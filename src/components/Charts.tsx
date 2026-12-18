@@ -41,10 +41,10 @@ export function Area({ values, label, hue = colors.mono, height = 64 }: { values
 
 export type Bar = { key: string; value: number; label?: string; text?: string };
 
-type BarsProps = { data: Bar[]; label: string; hue?: string; highlight?: number; height?: number; from?: number };
+type BarsProps = { data: Bar[]; label: string; hue?: string; highlight?: number; height?: number; from?: number; max?: number };
 
-export function Bars({ data, label, hue = colors.mono, highlight, height = 64, from = 0 }: BarsProps) {
-  const max = Math.max(...data.map((d) => d.value), from);
+export function Bars({ data, label, hue = colors.mono, highlight, height = 64, from = 0, max }: BarsProps) {
+  const top = max ?? Math.max(...data.map((d) => d.value), from);
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={[ui.row, { alignItems: 'flex-end', gap: space.xs }]}>
       {data.map((d, i) => (
@@ -58,7 +58,7 @@ export function Bars({ data, label, hue = colors.mono, highlight, height = 64, f
             style={{
               width: '100%',
               maxWidth: 36,
-              height: d.value <= from || max <= from ? 4 : Math.max(8, ((d.value - from) / (max - from)) * height),
+              height: d.value <= from || top <= from ? 4 : Math.max(8, Math.min(1, (d.value - from) / (top - from)) * height),
               borderRadius: d.value <= from ? 2 : radius.cell,
               backgroundColor: i === highlight ? hue : d.value <= from ? colors.raised : colors.bar,
             }}

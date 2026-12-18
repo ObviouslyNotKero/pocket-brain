@@ -42,6 +42,7 @@ export function Screen({ title, aside, subtitle, tab, action, refreshing, onRefr
         </View>
         {children}
       </ScrollView>
+      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: colors.bg, pointerEvents: 'none' }} />
     </KeyboardAvoidingView>
   );
 }

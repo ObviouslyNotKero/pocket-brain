@@ -1,4 +1,4 @@
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius, space, type } from '../theme';
 
@@ -10,8 +10,12 @@ export function Sheet({ title, items, visible, onClose }: Props) {
   const insets = useSafeAreaInsets();
   return (
     <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <Pressable accessibilityLabel="Close menu" style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' }} onPress={onClose}>
-        <View style={{ backgroundColor: colors.card, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card, borderWidth: 1, borderBottomWidth: 0, borderColor: colors.edge, padding: space.m, paddingBottom: insets.bottom + space.l }}>
+      <View style={{ flex: 1, paddingTop: insets.top + space.xxxl, justifyContent: 'flex-end' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close menu" style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} onPress={onClose} />
+        <ScrollView
+          style={{ flexGrow: 0, flexShrink: 1, backgroundColor: colors.card, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card, borderWidth: 1, borderBottomWidth: 0, borderColor: colors.edge }}
+          contentContainerStyle={{ padding: space.m, paddingBottom: insets.bottom + space.l }}
+        >
           {title ? <Text style={[type.dim, { textAlign: 'center', marginVertical: space.s }]}>{title}</Text> : null}
           {items.map((it) => (
             <Pressable
@@ -26,8 +30,8 @@ export function Sheet({ title, items, visible, onClose }: Props) {
               <Text style={[type.body, it.danger ? { color: colors.danger } : null]}>{it.label}</Text>
             </Pressable>
           ))}
-        </View>
-      </Pressable>
+        </ScrollView>
+      </View>
     </Modal>
   );
 }
