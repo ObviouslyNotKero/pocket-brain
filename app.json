@@ -50,6 +50,11 @@
           "locationWhenInUsePermission": "Pocket brain uses your location to show the weather where you are."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "9795aa6d-ac5e-4bd8-9fda-d452437d7104"
+      }
+    }
   }
 }
