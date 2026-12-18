@@ -57,7 +57,7 @@ The switch "Send workouts to your sheet" starts off. Leave it off while you stil
 
 ## Routines tab
 
-Routines live in the `routines` tab, one row per exercise, so you can change them in the sheet without a new build. Pull down on the Gym tab to load changes. If you save a workout as a routine in the app, the app writes all routines back to the tab. Until the tab has rows, the app shows a starter full body routine.
+Routines live in the `routines` tab, one row per exercise, so you can change them in the sheet without a new build. Pull down on the Gym tab to load changes. If you save a workout as a routine in the app, the app writes that routine back to the tab. It keeps your sheet's version of the others, and rows it can't read stay as they are. Until the tab has rows, the app shows a starter full body routine.
 
 Columns: `routine`, `exercise`, `kind` (`weight`, `time` or `carry`), `sets`, `rep_min`, `rep_max`, `rest_s`, `superset` (rows in one routine with the same number are a superset), `step_kg` and `note`. Exercises appear in row order.
 

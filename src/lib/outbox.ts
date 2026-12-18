@@ -23,7 +23,7 @@ type Deps = {
 export function createOutbox({ load, save, newId, now }: Deps) {
   let items: OutboxItem[] = [];
   let handlers: Record<string, Send> = {};
-  let gate: () => Settings | null = () => null;
+  let gate: (item: OutboxItem) => Settings | null = () => null;
   let sending: string | null = null;
   let running: Promise<void> | null = null;
   let again = false;
@@ -51,9 +51,9 @@ export function createOutbox({ load, save, newId, now }: Deps) {
   const pass = async () => {
     const blocked = new Set<string>();
     for (const { id } of items) {
-      const settings = gate();
       const item = items.find((x) => x.id === id);
-      if (!settings || !item || held(item) || blocked.has(item.kind) || !handlers[item.kind]) continue;
+      const settings = item && gate(item);
+      if (!settings || held(item) || blocked.has(item.kind) || !handlers[item.kind]) continue;
       sending = id;
       try {
         await patch(id, { attempts: item.attempts + 1 });
@@ -86,7 +86,7 @@ export function createOutbox({ load, save, newId, now }: Deps) {
   };
 
   return {
-    start(h: Record<string, Send>, settings: () => Settings | null) {
+    start(h: Record<string, Send>, settings: (item: OutboxItem) => Settings | null) {
       handlers = h;
       gate = settings;
     },
@@ -110,6 +110,7 @@ export function createOutbox({ load, save, newId, now }: Deps) {
       return true;
     },
     flush,
+    ready: () => loaded,
     items: () => items,
     subscribe(l: () => void) {
       listeners.add(l);

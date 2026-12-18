@@ -1,0 +1,40 @@
+import { Children, isValidElement, ReactElement, ReactNode } from 'react';
+import { demo, seed } from '../../../demo/data';
+import { demoIds } from '../../../demo/ids';
+import { ApiError } from '../../../lib/api';
+import { createOutbox, OutboxItem } from '../../../lib/outbox';
+import { Settings } from '../../../types';
+import { Tick } from '../logic';
+import { sendTask } from '../send';
+import { FailedTicks } from '../TaskRow';
+
+jest.mock('lucide-react-native', () => ({}));
+
+const settings = { links: { hub: demoIds.hub } } as Settings;
+const tick = (text: string): Tick => ({ text, kind: 'todo', done: true, mode: 'strike', copies: 1 });
+
+type Props = { label?: string; onPress?: () => void; children?: ReactNode };
+const all = (node: ReactNode): ReactElement<Props>[] => Children.toArray(node).flatMap((x) => (isValidElement<Props>(x) ? [x, ...all(x.props.children)] : []));
+
+test('a tick Google refuses can be removed where the failure is shown', async () => {
+  seed(demo);
+  let n = 0;
+  const box = createOutbox({ load: async () => [], save: async () => {}, newId: () => `t${(n += 1)}`, now: () => 0 });
+  box.start(
+    {
+      task: async (x, s) => {
+        if (x.payload.text === 'Refused') throw new ApiError(400, 'Invalid requests[0]');
+        await sendTask(x, s);
+      },
+    },
+    () => settings,
+  );
+  await box.add('task', tick('Refused'));
+  await box.add('task', tick('Waiting'), 1e6);
+  await box.flush();
+  const buttons = () => all(FailedTicks({ pending: box.items() as OutboxItem<Tick>[], onRemove: (id) => box.remove(id) })).filter((x) => x.props.label);
+  expect(buttons().map((x) => x.props.label)).toEqual(['Remove the change to Refused']);
+  await buttons()[0].props.onPress?.();
+  expect(box.items().map((x) => (x.payload as Tick).text)).toEqual(['Waiting']);
+  expect(buttons()).toEqual([]);
+});

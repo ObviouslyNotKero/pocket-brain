@@ -17,10 +17,10 @@ const prefix = 'pb.remote.';
 const keptPerFamily = 5;
 const storageKey = (key: string) => `${prefix}${key}`;
 let swept: Promise<void> | null = null;
-const get = (key: string) => entries.get(key) ?? blank;
+export const peek = (key: string): Remote<any> => entries.get(key) ?? blank;
 
 const set = (key: string, change: Partial<Remote<any>>) => {
-  entries.set(key, { ...get(key), ...change });
+  entries.set(key, { ...peek(key), ...change });
   listeners.forEach((l) => l());
 };
 
@@ -37,7 +37,7 @@ export async function sweep() {
 }
 
 const keep = (key: string) => {
-  const { data, at } = get(key);
+  const { data, at } = peek(key);
   AsyncStorage.setItem(storageKey(key), JSON.stringify({ data, at })).catch(() => {});
   swept ??= sweep().catch(() => {});
 };
@@ -47,7 +47,7 @@ const hydrate = (key: string) => {
   if (!p) {
     p = AsyncStorage.getItem(storageKey(key))
       .then((raw) => {
-        if (raw && get(key).at == null) set(key, JSON.parse(raw));
+        if (raw && peek(key).at == null) set(key, JSON.parse(raw));
       })
       .catch(() => {});
     hydrated.set(key, p);
@@ -82,10 +82,13 @@ export function refreshRemote(key: string, fetcher: () => Promise<unknown>): Pro
 export async function mutateRemote<T>(key: string, fn: (data: T) => T) {
   await hydrate(key);
   versions.set(key, (versions.get(key) ?? 0) + 1);
-  const { data } = get(key);
-  if (data == null) return;
-  set(key, { data: fn(data) });
-  keep(key);
+  const { data, error } = peek(key);
+  if (data != null) {
+    set(key, { data: fn(data) });
+    keep(key);
+  }
+  const open = [...mounted].find((m) => m.key === key);
+  if (error && open) refreshRemote(key, open.run);
 }
 
 export const refreshAll = () => Promise.all([...mounted].map(({ key, run }) => refreshRemote(key, run)));
@@ -94,8 +97,8 @@ export function mount(key: string, run: () => Promise<unknown>, maxAge: number):
   const entry = { key, run };
   const check = async () => {
     await hydrate(key);
-    const { at } = get(key);
-    if (mounted.has(entry) && (at == null || Date.now() - at > maxAge)) await refreshRemote(key, run);
+    const { at, error } = peek(key);
+    if (mounted.has(entry) && (at == null || error || Date.now() - at > maxAge)) await refreshRemote(key, run);
   };
   mounted.add(entry);
   check();
@@ -116,7 +119,7 @@ const subscribe = (l: () => void) => {
 };
 
 export function useRemote<T>(key: string | null, fetcher: () => Promise<T>, maxAge = 5 * 60 * 1000): Remote<T> & { refresh: () => Promise<void> } {
-  const snapshot = () => (key ? get(key) : blank);
+  const snapshot = () => (key ? peek(key) : blank);
   const value = useSyncExternalStore(subscribe, snapshot, snapshot);
   const latest = useRef(fetcher);
   useEffect(() => {

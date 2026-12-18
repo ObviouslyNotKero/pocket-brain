@@ -1,0 +1,218 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { act, useLayoutEffect } from 'react';
+import { Alert, AlertButton, AppState } from 'react-native';
+import { createRoot } from 'test-renderer';
+import { Access, allAccess as mockAccess } from '../access';
+import { demo, seed } from '../demo/data';
+import { demoIds } from '../demo/ids';
+import { outbox } from '../lib/queue';
+import { AppProvider, useApp } from '../state';
+import { useSync } from '../sync';
+import { FinishedWorkout } from '../types';
+
+const mockGoogle = {
+  email: 'first@example.com' as string | null,
+  next: 'first@example.com' as string | null,
+  off: [] as Access[],
+  tokens: 0,
+  taps: 0,
+  signIns: 0,
+  tell: () => {},
+};
+
+jest.mock('../google', () => {
+  const account = () => (mockGoogle.email ? { email: mockGoogle.email, name: null } : null);
+  return {
+    granted: () => mockAccess((a) => !!mockGoogle.email && !mockGoogle.off.includes(a)),
+    onAccess: (l: () => void) => {
+      mockGoogle.tell = l;
+      return () => {};
+    },
+    recheck: async () => {},
+    lose: () => {},
+    hasAccount: () => !!mockGoogle.email,
+    askFor: async (a: Access) => {
+      mockGoogle.taps += 1;
+      mockGoogle.off = mockGoogle.off.filter((x) => x !== a);
+      return true;
+    },
+    restore: async () => account(),
+    signIn: async () => {
+      mockGoogle.signIns += 1;
+      mockGoogle.email = mockGoogle.next;
+      return account();
+    },
+    signOut: async () => {
+      mockGoogle.email = null;
+    },
+    token: async () => {
+      mockGoogle.tokens += 1;
+      return 'demo';
+    },
+    dropToken: async () => {},
+  };
+});
+
+const workout: FinishedWorkout = {
+  id: 'app-1', title: 'Legs', date: '2026-01-02', start: '10:00', end: '11:00', mins: 60, tz: 'UTC', startedAt: 1, endedAt: 2,
+  exercises: 0, workSets: 0, volume: 0, notes: '', sets: [], newPrs: [], prRecords: [], trial: false, synced: false,
+};
+
+let app: ReturnType<typeof useApp>;
+let root: ReturnType<typeof createRoot> | null = null;
+let wake: ((s: string) => void)[] = [];
+let alerts: AlertButton[][] = [];
+
+function Probe() {
+  const now = useApp();
+  useLayoutEffect(() => {
+    app = now;
+  });
+  useSync();
+  return null;
+}
+
+const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 60))));
+const open = async () => {
+  root = createRoot();
+  await act(async () => root!.render(<AppProvider><Probe /></AppProvider>));
+  await settle();
+};
+const run = async (fn: () => unknown) => {
+  await act(async () => void (await fn()));
+  await settle();
+};
+const capture = (text: string) => outbox.add('capture', { line: text });
+const landed = (text: string) => demo.lines(demoIds.hub).some((l) => l.includes(text));
+const sessions = () => demo.rows(demoIds.gym, 'sessions').filter((r) => r.includes('app-1')).length;
+const press = (text: string) => run(() => alerts.pop()!.find((b) => b.text === text)!.onPress!());
+
+beforeEach(async () => {
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  seed(demo);
+  Object.assign(mockGoogle, { email: 'first@example.com', next: 'first@example.com', off: [], tokens: 0, taps: 0, signIns: 0 });
+  wake = [];
+  alerts = [];
+  jest.spyOn(AppState, 'addEventListener').mockImplementation(((_: string, l: (s: string) => void) => {
+    wake.push(l);
+    return { remove: () => void (wake = wake.filter((x) => x !== l)) };
+  }) as any);
+  jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => void alerts.push(buttons ?? []));
+  await AsyncStorage.clear();
+});
+
+afterEach(async () => {
+  await act(async () => root?.unmount());
+  for (const x of [...outbox.items()]) await outbox.remove(x.id);
+});
+
+const resume = () => run(() => wake.forEach((l) => l('active')));
+
+test('an entry waits untouched while Docs is off, others are still tried, and it sends when access returns', async () => {
+  mockGoogle.off = ['docs'];
+  await open();
+  await run(() => capture('buy milk'));
+  await run(() => outbox.add('meal', {}));
+  await resume();
+  expect(outbox.items().map((x) => [x.kind, x.attempts > 0])).toEqual([['capture', false], ['meal', true]]);
+  expect(mockGoogle.taps).toBe(0);
+  await run(() => {
+    mockGoogle.off = [];
+    mockGoogle.tell();
+  });
+  expect(landed('buy milk')).toBe(true);
+  expect(outbox.items().map((x) => x.kind)).toEqual(['meal']);
+});
+
+test('with all access gone, resume and refresh ask Google for nothing', async () => {
+  await AsyncStorage.setItem('pb.finished', JSON.stringify([workout]));
+  await AsyncStorage.setItem('pb.settings', JSON.stringify({ writeToSheet: true }));
+  mockGoogle.off = ['sheets', 'docs', 'calendar'];
+  await open();
+  await run(() => capture('buy milk'));
+  await resume();
+  await run(() => app.refresh());
+  expect([mockGoogle.tokens, mockGoogle.taps]).toEqual([0, 0]);
+  await run(() => app.syncAll());
+  expect(mockGoogle.taps).toBe(1);
+  expect(sessions()).toBe(1);
+});
+
+test('waiting workouts send by themselves when Sheets access returns', async () => {
+  await AsyncStorage.setItem('pb.finished', JSON.stringify([workout]));
+  await AsyncStorage.setItem('pb.settings', JSON.stringify({ writeToSheet: true }));
+  mockGoogle.off = ['sheets'];
+  await open();
+  expect(sessions()).toBe(0);
+  await run(() => {
+    mockGoogle.off = [];
+    mockGoogle.tell();
+  });
+  expect(sessions()).toBe(1);
+});
+
+const switchAccount = async () => {
+  await run(() => app.signOut());
+  await run(() => capture('from the first account'));
+  mockGoogle.next = 'second@example.com';
+  await new Promise((r) => setTimeout(r, 5));
+  await run(() => app.signIn());
+};
+
+test('another account does not send entries until the user agrees', async () => {
+  await open();
+  await switchAccount();
+  await resume();
+  expect(landed('from the first account')).toBe(false);
+  await press('Keep waiting');
+  await run(() => capture('from the second account'));
+  expect([landed('from the first account'), landed('from the second account')]).toEqual([false, true]);
+  await run(() => void app.offerOthers());
+  await press('Send');
+  expect(landed('from the first account')).toBe(true);
+  expect(outbox.items()).toEqual([]);
+});
+
+test('waiting entries send when their own account comes back, without a question', async () => {
+  await open();
+  await switchAccount();
+  await press('Keep waiting');
+  mockGoogle.next = 'first@example.com';
+  await run(() => app.signOut());
+  await run(() => app.signIn());
+  expect(landed('from the first account')).toBe(true);
+  expect(alerts).toEqual([]);
+});
+
+test('another account does not send waiting workouts until the user agrees', async () => {
+  await AsyncStorage.setItem('pb.finished', JSON.stringify([workout]));
+  await AsyncStorage.setItem('pb.accounts', JSON.stringify([{ email: 'other@example.com', from: 0 }]));
+  await AsyncStorage.setItem('pb.settings', JSON.stringify({ writeToSheet: true }));
+  await open();
+  expect(sessions()).toBe(0);
+  await press('Send');
+  expect(sessions()).toBe(1);
+});
+
+test('another account does not push or lose routine edits that are still waiting', async () => {
+  await AsyncStorage.setItem('pb.settings', JSON.stringify({ writeToSheet: true }));
+  await open();
+  const before = JSON.stringify(demo.rows(demoIds.gym, 'routines'));
+  await run(() => app.signOut());
+  await run(() => app.saveAsRoutine({ id: 'r-new', title: 'New one', startedAt: 1, notes: '', exercises: [{ id: 'e', name: 'Squat', kind: 'weight', rest: 60, sets: [{ id: 's', type: 'normal', weight: '50', reps: '5', seconds: '', meters: '', done: true }] }] }));
+  mockGoogle.next = 'second@example.com';
+  await new Promise((r) => setTimeout(r, 5));
+  await run(() => app.signIn());
+  await press('Keep waiting');
+  await run(() => app.refresh());
+  expect(JSON.stringify(demo.rows(demoIds.gym, 'routines'))).toBe(before);
+  expect(app.routines.some((r) => r.title === 'New one')).toBe(true);
+});
+
+test('cancelling sign-in does not open it again', async () => {
+  Object.assign(mockGoogle, { email: null, next: null });
+  await open();
+  await run(() => app.signIn());
+  await run(() => app.allow('calendar'));
+  expect(mockGoogle.signIns).toBe(1);
+});

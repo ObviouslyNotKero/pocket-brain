@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState } from 'react-native';
-import { mount, mutateRemote, refreshAll, refreshRemote } from '../remote';
+import { mount, mutateRemote, peek, refreshAll, refreshRemote } from '../remote';
 
 const settle = () => new Promise((r) => setTimeout(r, 5));
 
@@ -70,4 +70,33 @@ test('only the newest few cached days or places are kept on the phone', async ()
     await fresh.sweep();
   });
   expect([...(await AsyncStorage.getAllKeys())].sort()).toEqual(['pb.outbox', 'pb.remote.tasks.doc', ...[5, 6, 7, 8, 9].map((i) => `pb.remote.weather:${i}`)]);
+});
+
+const offline = async () => {
+  throw new TypeError('Network request failed');
+};
+
+test('a load error goes away once a later send succeeds', async () => {
+  let online = true;
+  const close = mount('failing', async () => (online ? ['server'] : offline()), 1e9);
+  await settle();
+  online = false;
+  await refreshAll();
+  await mutateRemote<string[]>('failing', (d) => [...d, 'sent']);
+  await settle();
+  expect(peek('failing')).toMatchObject({ data: ['server', 'sent'], error: 'no connection' });
+  online = true;
+  await mutateRemote<string[]>('failing', (d) => d);
+  await settle();
+  expect(peek('failing')).toMatchObject({ data: ['server'], error: null });
+  close();
+});
+
+test('a card opened after a failed load tries again', async () => {
+  await refreshRemote('reopened', async () => 1);
+  await refreshRemote('reopened', offline);
+  const close = mount('reopened', async () => 2, 1e9);
+  await settle();
+  expect(peek('reopened')).toMatchObject({ data: 2, error: null });
+  close();
 });

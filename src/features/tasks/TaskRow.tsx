@@ -1,8 +1,10 @@
-import { Check, Undo2 } from 'lucide-react-native';
+import { Check, Undo2, X } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
-import { Button } from '../../components/Button';
+import { Button, IconButton } from '../../components/Button';
+import { Waiting } from '../../components/Card';
+import { OutboxItem } from '../../lib/outbox';
 import { colors, hues, radius, space, type, ui } from '../../theme';
-import { Task, whenLabel } from './logic';
+import { Task, Tick, whenLabel } from './logic';
 
 type RowProps = { task: Task; now: Date; late?: boolean; onTick: () => void };
 
@@ -47,5 +49,22 @@ export function UndoBar({ undo }: { undo: { title: string; run: () => void } | n
       </Text>
       <Button title="Undo" icon={Undo2} kind="ghost" onPress={undo.run} />
     </View>
+  );
+}
+
+export function FailedTicks({ pending, onRemove }: { pending: OutboxItem<Tick>[]; onRemove: (id: string) => void }) {
+  const failed = pending.filter((p) => p.error);
+  return (
+    <>
+      {failed.map((p) => (
+        <View key={p.id} style={[ui.row, { marginTop: space.s }]}>
+          <Text style={[type.dim, { flex: 1 }]} numberOfLines={2}>
+            {p.payload.done ? 'Ticked' : 'Unticked'}: {p.payload.text}
+          </Text>
+          <IconButton icon={X} label={`Remove the change to ${p.payload.text}`} color={colors.dim} onPress={() => onRemove(p.id)} />
+        </View>
+      ))}
+      <Waiting count={failed.length} error={failed[0]?.error} />
+    </>
   );
 }
