@@ -1,13 +1,15 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { addDays, dayLabel, ymd } from '../../../dates';
 import { DemoPara } from '../../../demo/backend';
 import { demo, seed } from '../../../demo/data';
 import { demoIds } from '../../../demo/ids';
 import { getDoc, parseDoc } from '../../../lib/docs';
 import { OutboxItem } from '../../../lib/outbox';
+import { refreshRemote } from '../../../lib/remote';
 import { Settings } from '../../../types';
 import { debriefRequests } from '../insert';
-import { absorb, canSave, cardState, dayIn, debriefDay, Debrief, emptyDraft, emptyJournal, moodStrip, parseJournal, toDebrief, withPending } from '../logic';
-import { sendDebrief } from '../send';
+import { absorb, canSave, cardState, dayIn, debriefDay, Debrief, emptyDraft, emptyJournal, Journal, moodStrip, parseJournal, toDebrief, withPending } from '../logic';
+import { journalKey, sendDebrief } from '../send';
 
 const id = demoIds.journal;
 const settings = { links: { journal: id } } as Settings;
@@ -30,7 +32,8 @@ const entryLines = ['Done: wrote tests; went for a walk', 'Mood 7/10, energy 9/1
 const entry = (heading = 3) => [{ text: label(0), heading, bullet: null }, ...entryLines.map((text) => ({ text, heading: 0, bullet: null }))];
 const moodText = `${label(0)}: mood 7, energy 9, stress 4 (packing)`;
 
-beforeEach(() => {
+beforeEach(async () => {
+  await AsyncStorage.clear();
   seed(demo);
 });
 
@@ -153,7 +156,7 @@ test('a send whose reply was lost writes once when it is tried again', async () 
 });
 
 test('a retry that never landed still writes, even beside another entry for that day', async () => {
-  await send(debrief({ done: 'something else' }));
+  await sendDebrief({ ...item(debrief({ done: 'something else' })), id: 'earlier' }, settings);
   demo.offline = true;
   await expect(send()).rejects.toThrow();
   demo.offline = false;
@@ -177,7 +180,8 @@ test('both parts go in one write', async () => {
   const writes = demo.docs.get(id)!.revision;
   await send();
   expect(demo.docs.get(id)!.revision).toBe(writes + 1);
-  expect(debriefRequests(await getDoc(id), debrief(), today, true)).toEqual([]);
+  await send(debrief(), 1);
+  expect(demo.docs.get(id)!.revision).toBe(writes + 1);
 });
 
 test('on 1 January a date from last week belongs to last year', () => {
@@ -302,7 +306,7 @@ function landed(blocks: Block[], payload: Debrief) {
     return { startIndex, endIndex: at, paragraph: { elements: [{ textRun: { content: raw } }], paragraphStyle: { namedStyleType: b.heading ? `HEADING_${b.heading}` : 'NORMAL_TEXT' } } };
   });
   const doc = parseDoc({ documentId: 'x', tabs: [{ tabProperties: { tabId: 't.0' }, documentTab: { body: { content } } }] });
-  for (const r of debriefRequests(doc, payload, today, false) as any[]) {
+  for (const r of debriefRequests(doc, payload, today) as any[]) {
     if (r.insertText) text = text.slice(0, r.insertText.location.index) + r.insertText.text + text.slice(r.insertText.location.index);
   }
   return text.slice(1).replace('<table>', '<table>\n').split('\n').slice(0, -1);
@@ -374,4 +378,63 @@ test('an undated brief does not hide that the doc runs oldest first', async () =
     { text: 'Done: later' },
   ]);
   expect((await journal()).entries.map((e) => e.lines[0])).toEqual(['Done: later', 'Done: b', 'Done: a', 'Undated']);
+});
+
+test('a write the phone delivers twice lands once', async () => {
+  demo.deliverTwice = true;
+  await send();
+  expect(lines().filter((l) => l === label(0))).toHaveLength(1);
+  expect(lines().filter((l) => l === moodText)).toHaveLength(1);
+});
+
+const failWrite = () => {
+  demo.beforeWrite = () => {
+    throw new TypeError('Network request failed');
+  };
+};
+
+test('an entry edited in the doc before the retry is not written again or shown twice', async () => {
+  await refreshRemote(journalKey(id), () => journal());
+  demo.loseNextReply = true;
+  await expect(send()).rejects.toThrow();
+  const doc = demo.docs.get(id)!;
+  const at = doc.units.map((u) => u.c).join('').indexOf('wrote tests');
+  doc.units.splice(at, 0, ...'nearly '.split('').map((c) => ({ c, strike: false })));
+  doc.revision += 1;
+  await send(debrief(), 1);
+  expect(lines().filter((l) => l === label(0))).toHaveLength(1);
+  const cached: Journal = JSON.parse((await AsyncStorage.getItem(`pb.remote.${journalKey(id)}`))!).data;
+  expect(cached.entries.filter((e) => e.date === on(0)).map((e) => e.lines[0])).toEqual(['Done: nearly wrote tests; went for a walk']);
+});
+
+test.each([['identical', debrief()], ['similar', debrief({ done: 'first version' })]])('an entry that never landed is sent beside an earlier %s one', async (_, earlier) => {
+  await sendDebrief({ ...item(earlier), id: 'earlier' }, settings);
+  failWrite();
+  await expect(send()).rejects.toThrow();
+  await send(debrief(), 1);
+  expect(lines().filter((l) => l === label(0))).toHaveLength(2);
+});
+
+test('a different entry added before the retry does not swallow this one', async () => {
+  failWrite();
+  await expect(send()).rejects.toThrow();
+  await sendDebrief({ ...item(debrief({ done: 'another', carry: 'else' })), id: 'other' }, settings);
+  await send(debrief(), 1);
+  expect(lines().filter((l) => l === label(0))).toHaveLength(2);
+});
+
+test.each([0, 1])('plain lines written after a bullet at level %i keep no list indent', async (level) => {
+  const bullet = (text: string): DemoPara => ({ text, bullet: true, level });
+  const docs: DemoPara[][] = [
+    [{ text: 'Mood log', heading: 2 }, bullet('Scores'), { text: 'Entries', heading: 2 }, bullet('How to')],
+    [{ text: 'Entries', heading: 2 }, bullet('Intro'), { text: label(-1), heading: 3 }, { text: 'Done: a' }, bullet('b')],
+    [{ text: 'Entries', heading: 2 }, { text: label(1), heading: 3 }, { text: 'Done: a' }, { text: 'Done: b' }, bullet('c')],
+    [bullet('Only a list')],
+  ];
+  for (const doc of docs) {
+    put(doc);
+    await send();
+    expect(demo.docs.get(id)!.units.filter((u) => u.para?.indent)).toEqual([]);
+    expect((await paras()).find((p) => p.text === entryLines[0])).toMatchObject({ heading: 0, bullet: null });
+  }
 });

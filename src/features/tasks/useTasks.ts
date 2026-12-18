@@ -23,6 +23,10 @@ export function useTasks() {
   };
   const last = pending[pending.length - 1];
   const undo = last && last.attempts === 0 ? { title: last.payload.text, run: () => outbox.remove(last.id) } : null;
+  const remove = async (itemId: string) => {
+    if (await outbox.remove(itemId)) await remote.refresh();
+    else setMessage('That change is already on its way');
+  };
 
-  return { source, remote, tasks, pending, tick, undo };
+  return { source, remote, tasks, pending, tick, undo, remove };
 }
