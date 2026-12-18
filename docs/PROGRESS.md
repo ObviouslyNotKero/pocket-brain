@@ -10,7 +10,7 @@ The single source of truth for who is doing what. Update it after every feature.
 - Ring: built against Ultrahuman's documented response and never tried with a real token, so real units, date ranges and rate limits are unknown.
 - On web the workout clock is cut to "1:…" at 1.5 times text size. Android should shrink it to fit; not yet seen on a phone.
 - A debrief that shares most of its lines with one being retried, and lands between attempts, is taken as the retried one and skipped.
-- In `src/state.tsx`: `saveAsRoutine` reads "52,5" as 52, `syncRoutines` has no lock, `refresh` can use an old list of finished workouts, and a tick made just before the app is killed can be lost.
+- In `src/state.tsx`: `syncRoutines` has no lock, and `refresh` can use an old list of finished workouts.
 - The rest timer cannot alert in the background.
 
 ## Status
