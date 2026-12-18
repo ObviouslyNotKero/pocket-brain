@@ -3,7 +3,8 @@ import { Apple, BookOpen, Clock3, Dumbbell, LucideIcon, Sun } from 'lucide-react
 import { ComponentProps } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, radius, space } from '../theme';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { colors, radius, space, tabBarSpace } from '../theme';
 
 type Props = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
@@ -15,11 +16,29 @@ export const tabs: { name: string; label: string; icon: LucideIcon }[] = [
   { name: 'journal', label: 'Journal', icon: BookOpen },
 ];
 
+function Fade({ height }: { height: number }) {
+  return (
+    <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height, pointerEvents: 'none' }}>
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient id="tabBarFade" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={colors.bg} stopOpacity={0} />
+            <Stop offset="0.3" stopColor={colors.bg} stopOpacity={0.88} />
+            <Stop offset="0.5" stopColor={colors.bg} stopOpacity={1} />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill="url(#tabBarFade)" />
+      </Svg>
+    </View>
+  );
+}
+
 export function TabBar({ state, emitter, navigateToTab }: Props) {
   const insets = useSafeAreaInsets();
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + space.m, alignItems: 'center' }}>
-      <View style={{ flexDirection: 'row', backgroundColor: colors.card, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, padding: 6, gap: 2 }}>
+    <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: insets.bottom + tabBarSpace, paddingBottom: insets.bottom + space.m, alignItems: 'center', justifyContent: 'flex-end', pointerEvents: 'box-none' }}>
+      <Fade height={insets.bottom + tabBarSpace} />
+      <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: colors.card, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, padding: 6, gap: 2 }}>
         {state.routes.map((route, i) => {
           const tab = tabs.find((t) => t.name === route.name);
           if (!tab) return null;

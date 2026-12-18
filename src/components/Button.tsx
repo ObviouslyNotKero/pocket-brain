@@ -16,11 +16,11 @@ type Props = {
 const ink: Record<Kind, string> = { primary: colors.ink, ghost: colors.text, danger: colors.danger };
 
 const styles = StyleSheet.create({
-  box: { flexDirection: 'row', gap: space.s, borderRadius: radius.pill, paddingHorizontal: space.xl, alignItems: 'center', justifyContent: 'center', minHeight: 44 },
+  box: { flexDirection: 'row', gap: space.s, borderRadius: radius.pill, paddingHorizontal: space.xl, paddingVertical: space.s, alignItems: 'center', justifyContent: 'center', minHeight: 44 },
   primary: { backgroundColor: colors.white, minHeight: 52 },
   ghost: { backgroundColor: colors.raised },
   danger: { backgroundColor: colors.dangerDim },
-  text: { fontFamily: fonts.semibold, fontSize: 16 },
+  text: { fontFamily: fonts.semibold, fontSize: 16, flexShrink: 1, textAlign: 'center' },
   badge: { width: 24, height: 24, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
 });
 
@@ -72,7 +72,7 @@ export function Chip({ label, selected, onPress }: { label: string; selected?: b
       accessibilityState={{ selected: !!selected }}
       onPress={onPress}
       hitSlop={4}
-      style={({ pressed }) => ({ minHeight: 36, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: selected ? colors.white : colors.raised, opacity: pressed ? 0.7 : 1 })}
+      style={({ pressed }) => ({ minHeight: 36, maxWidth: '100%', justifyContent: 'center', paddingHorizontal: 14, paddingVertical: space.s, borderRadius: radius.pill, backgroundColor: selected ? colors.white : colors.raised, opacity: pressed ? 0.7 : 1 })}
     >
       <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: selected ? colors.ink : colors.text }}>{label}</Text>
     </Pressable>

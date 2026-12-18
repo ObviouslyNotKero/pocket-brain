@@ -1,6 +1,6 @@
 import { CalendarDays } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { AppState, Pressable, Text, View } from 'react-native';
+import { AppState, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { Button } from '../../components/Button';
 import { Card, Problem } from '../../components/Card';
 import { Tag } from '../../components/Tiles';
@@ -32,12 +32,13 @@ const Dot = ({ color }: { color: string | null }) => (
 function Row({ e, now, soon }: { e: CalEvent; now: number; soon: string | null }) {
   const p = phase(e, now);
   const live = p === 'now';
+  const { fontScale } = useWindowDimensions();
   return (
-    <View style={[ui.row, { gap: space.m, minHeight: 48, opacity: p === 'done' ? 0.5 : 1 }]}>
-      <Text style={[type.dim, { width: 72, fontVariant: ['tabular-nums'] }, live ? { color: colors.accent } : null]}>{clock(e.start)}</Text>
-      <Dot color={e.color} />
+    <View style={[ui.row, { gap: space.m, minHeight: 48, paddingVertical: space.xs }]}>
+      <Text style={[type.dim, { width: 72 * Math.max(1, fontScale), fontVariant: ['tabular-nums'] }, live ? { color: colors.accent } : null]}>{clock(e.start)}</Text>
+      <Dot color={p === 'done' ? colors.bar : e.color} />
       <View style={{ flex: 1 }}>
-        <Text style={type.strong} numberOfLines={1}>
+        <Text style={[type.strong, p === 'done' ? { color: colors.dim } : null]} numberOfLines={2}>
           {e.title}
         </Text>
         {e.location ? (

@@ -157,7 +157,7 @@ The number is the reference a part comes from.
 - **Primary button** (2): white pill, 52 high, icon in a black badge. One per screen.
 - **Ghost button** (4): `raised` pill, white text, 44 high.
 - **Danger button**: `dangerDim` pill, `danger` text.
-- **Chip** (2, 4): `raised` pill you can tap. Selected is white with black text.
+- **Chip** (2, 4): `raised` pill you can tap. Selected is white with black text. A long label wraps inside it.
 - **Fact** (2): small `raised` pill with an icon, not tappable.
 - **Tag** (3): small solid pill in a hue with dark text, for "now" or "in progress".
 - **Segmented** (2): two or three choices in a `raised` pill with a `capsule` behind the chosen one.
@@ -165,10 +165,11 @@ The number is the reference a part comes from.
 - **Gauge** (1): arc in segments, a bright marker at the value, glow behind.
 - **Heat grid** (2, 5): 10 wide cells per row. Filled for done, outlined for not, lime ring for today.
 - **Day disc** (3): number in a circle.
-- **Bars, Area, Spark** (1, 2): grey, with at most one point or bar in a hue.
+- **Bars, Area, Spark** (1, 2): grey, with at most one point or bar in a hue. Give Bars a `max` when the scale is fixed, such as 10 for mood.
 - **Progress bar**: 8 high pill in a hue on `raised`.
-- **Tab bar** (1, 2): floating `card` pill. Every icon has an `accessibilityLabel`.
+- **Tab bar** (1, 2): floating `card` pill. The page fades to `bg` behind it, and the last item scrolls clear of the fade. Every icon has an `accessibilityLabel`.
 - **Empty state**: one sentence on what goes here and one button that fixes it.
+- **Status bar**: pages scroll under a `bg` strip, so text never runs behind the clock.
 - **Sync state**: "Waiting to send" in `warn` with a clock icon. Never hide unsent entries.
 
 ## Icons

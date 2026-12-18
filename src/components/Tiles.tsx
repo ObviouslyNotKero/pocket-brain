@@ -20,9 +20,9 @@ export function Delta({ from, to }: { from: number; to: number }) {
 
 export function Fact({ icon: Icon, text }: { icon?: LucideIcon; text: string }) {
   return (
-    <View style={[ui.row, { gap: 6, minHeight: 32, paddingHorizontal: space.m, borderRadius: radius.pill, backgroundColor: colors.raised }]}>
+    <View style={[ui.row, { gap: 6, minHeight: 32, maxWidth: '100%', paddingHorizontal: space.m, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.raised }]}>
       {Icon ? <Icon size={15} color={colors.dim} /> : null}
-      <Text style={[type.label, { fontSize: 13 }]}>{text}</Text>
+      <Text style={[type.label, { fontSize: 13, lineHeight: 18, flexShrink: 1 }]}>{text}</Text>
     </View>
   );
 }
@@ -38,7 +38,7 @@ export function Tag({ text, hue = colors.accent }: { text: string; hue?: string 
 export function Section({ title, action }: { title: string; action?: ReactNode }) {
   return (
     <View style={[ui.between, { minHeight: 44, marginTop: space.s, marginBottom: space.xs }]}>
-      <Text accessibilityRole="header" style={type.h2}>
+      <Text accessibilityRole="header" style={[type.h2, { flexShrink: 1 }]}>
         {title}
       </Text>
       {action}
@@ -81,8 +81,8 @@ export function MetricTile({ title, value, unit, icon, hue = colors.mono, points
       </View>
       <View style={[ui.row, { alignItems: 'flex-end', gap: space.s }]}>
         <Text style={[type.num, { flex: 1 }]} numberOfLines={1} adjustsFontSizeToFit>
-          {value}
-          {unit ? <Text style={type.dim}> {unit}</Text> : null}
+          {unit ? `${value} ` : value}
+          {unit ? <Text style={type.dim}>{unit}</Text> : null}
         </Text>
         <IconTile icon={icon} hue={hue} />
       </View>

@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { CalendarCheck, ChevronRight, Dumbbell, Play, Plus, Target, TrendingUp, Trophy } from 'lucide-react-native';
+import { CalendarCheck, ChevronRight, Clock, Dumbbell, Play, Plus, Target, TrendingUp, Trophy } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 import { Button, IconButton } from '../components/Button';
 import { Card } from '../components/Card';
@@ -29,10 +29,10 @@ function Trends({ finished }: { finished: FinishedWorkout[] }) {
         <View>
           <Text style={type.strong}>Volume</Text>
           <Text style={type.label}>Last workout</Text>
-          <View style={[ui.between, { marginTop: space.s }]}>
-            <Text style={[type.num, { flexShrink: 1 }]} numberOfLines={1}>
-              {compact(last)}
-              <Text style={type.dim}> kg</Text>
+          <View style={[ui.wrap, { alignItems: 'center', justifyContent: 'space-between', marginTop: space.s }]}>
+            <Text style={type.num}>
+              {`${compact(last)} `}
+              <Text style={type.dim}>kg</Text>
             </Text>
             {volumes.length > 1 ? <Delta from={volumes[volumes.length - 2]} to={last} /> : null}
           </View>
@@ -48,8 +48,8 @@ function Trends({ finished }: { finished: FinishedWorkout[] }) {
           <Text style={type.strong}>This week</Text>
           <Text style={type.label}>Sets per day</Text>
           <Text style={[type.num, { marginTop: space.s }]}>
-            {sets}
-            <Text style={type.dim}> sets</Text>
+            {`${sets} `}
+            <Text style={type.dim}>{sets === 1 ? 'set' : 'sets'}</Text>
           </Text>
         </View>
         <Bars
@@ -90,7 +90,7 @@ export function Gym() {
       </View>
 
       <Card>
-        <View style={[ui.between, { marginBottom: space.m }]}>
+        <View style={[ui.wrap, { alignItems: 'center', justifyContent: 'space-between', marginBottom: space.m }]}>
           <Text style={type.strong}>Last 30 days</Text>
           <Text style={type.dim}>goal {weekGoal} a week</Text>
         </View>
@@ -100,21 +100,25 @@ export function Gym() {
       <Trends finished={app.finished} />
 
       <Section title={`Routines (${app.routines.length})`} />
-      <Card style={{ paddingVertical: space.s }}>
-        {app.routines.map((r, i) => (
-          <View key={r.id} style={[ui.row, { gap: space.m, paddingVertical: space.m, borderTopWidth: i ? 1 : 0, borderColor: colors.line }]}>
-            <IconTile icon={Dumbbell} hue={hues.gym} />
-            <View style={{ flex: 1 }}>
-              <Text style={type.strong}>{r.title}</Text>
-              <Text style={type.dim} numberOfLines={1}>
-                {exerciseNames(r)}
-              </Text>
+      {app.routines.length === 0 ? (
+        <Text style={[type.dim, { marginBottom: space.m }]}>Start an empty workout, then save it as a routine from its menu.</Text>
+      ) : (
+        <Card style={{ paddingVertical: space.s }}>
+          {app.routines.map((r, i) => (
+            <View key={r.id} style={[ui.row, { gap: space.m, paddingVertical: space.m, borderTopWidth: i ? 1 : 0, borderColor: colors.line }]}>
+              <IconTile icon={Dumbbell} hue={hues.gym} />
+              <View style={{ flex: 1 }}>
+                <Text style={type.strong}>{r.title}</Text>
+                <Text style={type.dim} numberOfLines={1}>
+                  {exerciseNames(r)}
+                </Text>
+              </View>
+              <IconButton icon={Play} label={`Start ${r.title}`} filled onPress={() => begin(r)} />
             </View>
-            <IconButton icon={Play} label={`Start ${r.title}`} filled onPress={() => begin(r)} />
-          </View>
-        ))}
-      </Card>
-      <Button title="Empty workout" icon={Plus} kind="ghost" onPress={() => begin(null)} style={{ marginBottom: space.m }} />
+          ))}
+        </Card>
+      )}
+      <Button title="Empty workout" icon={Plus} kind={app.routines.length || app.active ? 'ghost' : 'primary'} onPress={() => begin(null)} style={{ marginBottom: space.m }} />
 
       <Section title="Recent" />
       {recent.length === 0 ? <Text style={type.dim}>Workouts you log here show up here.</Text> : null}
@@ -127,7 +131,10 @@ export function Gym() {
               <Text style={type.dim}>
                 {dayLabel(fromYmd(f.date))}, {f.mins} min, {compact(f.volume)} kg
               </Text>
-              <Text style={[type.dim, !f.synced && !f.trial ? { color: colors.warn } : null]}>{sendState(f)[0].toUpperCase() + sendState(f).slice(1)}</Text>
+              <View style={[ui.row, { gap: 6 }]}>
+                {!f.synced && !f.trial ? <Clock size={14} color={colors.warn} /> : null}
+                <Text style={[type.dim, { flexShrink: 1 }, !f.synced && !f.trial ? { color: colors.warn } : null]}>{sendState(f)[0].toUpperCase() + sendState(f).slice(1)}</Text>
+              </View>
             </View>
             <ChevronRight size={20} color={colors.dim} />
           </View>

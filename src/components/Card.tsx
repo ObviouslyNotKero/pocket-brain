@@ -19,7 +19,7 @@ export function Card({ title, icon, hue = colors.dim, action, onPress, onOpen, s
   const row = title ? (
     <View style={[ui.row, { gap: space.m, marginBottom: children ? space.m : 0, minHeight: 32 }]}>
       {icon ? <IconTile icon={icon} hue={hue} /> : null}
-      <Text style={[type.h2, { flex: 1 }]}>{title}</Text>
+      <Text accessibilityRole={onOpen || onPress ? undefined : 'header'} style={[type.h2, { flex: 1 }]}>{title}</Text>
       {action}
       {onOpen ? <ChevronRight size={20} color={colors.dim} /> : null}
     </View>
@@ -51,8 +51,8 @@ export function Stat({ value, unit, caption, color }: { value: string; unit?: st
   return (
     <View>
       <Text style={[type.num, color ? { color } : null]}>
-        {value}
-        {unit ? <Text style={type.dim}> {unit}</Text> : null}
+        {unit ? `${value} ` : value}
+        {unit ? <Text style={type.dim}>{unit}</Text> : null}
       </Text>
       {caption ? <Text style={type.dim}>{caption}</Text> : null}
     </View>
