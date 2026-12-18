@@ -4,7 +4,9 @@ The single source of truth for who is doing what. Update it after every feature.
 
 ## Unfinished
 
-- In progress: test of the food, day log and journal flows (`fix/flow-qa`).
+- Nothing is in progress. Every feature is merged. Nothing has run on a phone or against a real Google account yet.
+- Journal has no undo for a debrief that is still waiting to send.
+- Not yet tested by hand: day log entries across midnight and with custom times, the morning check-in, and food search, quantity and editing.
 - Ring: built against Ultrahuman's documented response and never tried with a real token, so real units, date ranges and rate limits are unknown.
 - On web the workout clock is cut to "1:…" at 1.5 times text size. Android should shrink it to fit; not yet seen on a phone.
 - A debrief that shares most of its lines with one being retried, and lands between attempts, is taken as the retried one and skipped.
@@ -29,6 +31,7 @@ The single source of truth for who is doing what. Update it after every feature.
 | 11 | Google scopes and setup checklist | `docs/google-access` | done |
 | 12 | Gym logic and sheet sync review | `fix/gym` | done |
 | 13 | Revoked Google access and account changes | `fix/access` | done |
+| 16 | Hands-on test of saving food, day log and journal entries | `fix/flow-qa` | done |
 | 15 | Check of every screen against the references: tab bar fade, wrapping chips, 320 wide, contrast | `fix/design-qa` | done |
 | 14 | Leftover data bugs: retry counts everywhere, weather offline, removing refused ticks | `fix/followups` | done |
 
