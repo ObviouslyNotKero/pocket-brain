@@ -2,6 +2,8 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useLayout
 import { Access, noAccess } from './access';
 import * as google from './google';
 import { describe } from './lib/api';
+import { outbox } from './lib/queue';
+import { adopt, claim, isMine, offer, routinesEdited, routinesMine } from './owner';
 import { absorbWorkout, emptyBrain, finishWorkout, startWorkout } from './logic';
 import { ensureTabs, pull, pullRoutines, push, pushRoutines } from './sheets';
 import { store } from './storage';
@@ -28,6 +30,8 @@ type Ctx = {
   finish: () => FinishedWorkout | null;
   saveAsRoutine: (w: Workout) => void;
   syncAll: () => Promise<void>;
+  syncQuietly: () => Promise<void>;
+  offerOthers: () => Promise<void>;
   refresh: () => Promise<void>;
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -82,10 +86,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setFinished(f);
       setReady(true);
       const acc = await google.restore();
+      if (acc) await claim(acc.email);
       setAccess(google.granted());
       setAccount(acc);
     })();
   }, []);
+
+  useEffect(() => google.onAccess(() => setAccess(google.granted())), []);
 
   useEffect(() => {
     if (!ready) return;
@@ -113,15 +120,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     store.saveActive(null);
   };
 
-  const syncAll = useCallback(async () => {
+  const syncQuietly = useCallback(async () => {
     const { finished: list, settings: s, account: acc } = latest.current;
-    if (!s.writeToSheet || !acc || !s.sheetId) return;
-    const waiting = list.filter((f) => !f.synced && !f.trial);
+    if (!s.writeToSheet || !acc || !s.sheetId || !google.granted().sheets) return;
+    const waiting = list.filter((f) => !f.synced && !f.trial && isMine(f.endedAt, acc.email));
     if (waiting.length === 0 || syncing.current) return;
     syncing.current = true;
     setBusy('Sending to your sheet');
     try {
       for (const f of waiting) {
+        if (latest.current.account?.email !== acc.email) return;
         await push(s.sheetId, f);
         putFinished(latest.current.finished.map((x) => (x.id === f.id ? { ...x, synced: true } : x)));
       }
@@ -134,6 +142,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const offerOthers = useCallback(async () => {
+    const email = latest.current.account?.email;
+    if (!email) return;
+    await outbox.ready();
+    const entries = outbox.items().filter((x) => !isMine(x.createdAt, email)).length;
+    const workouts = latest.current.finished.filter((f) => !f.synced && !f.trial && !isMine(f.endedAt, email)).length;
+    const routinesWait = (await store.loadRoutinesDirty()) && !(await routinesMine(email));
+    const count = entries + workouts + Number(routinesWait);
+    if (count === 0 || !(await offer(count, email)) || latest.current.account?.email !== email) return;
+    await adopt(email);
+    outbox.flush();
+    await syncQuietly();
+  }, [syncQuietly]);
+
+  const syncAll = async () => {
+    const { settings: s, account: acc } = latest.current;
+    if (acc && s.writeToSheet && s.sheetId && !google.granted().sheets && !(await allow('sheets'))) return;
+    await offerOthers();
+    await syncQuietly();
+  };
+
   const finish = () => {
     if (!active) return null;
     const { brain: b, settings: s } = latest.current;
@@ -142,7 +171,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     putFinished([...latest.current.finished, done]);
     setActive(null);
     store.saveActive(null);
-    setTimeout(() => syncAll(), 500);
+    setTimeout(() => syncQuietly(), 500);
     return done;
   };
 
@@ -172,16 +201,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setRoutines(list);
     latest.current.routines = list;
     store.saveRoutines(list);
-    store.saveRoutinesDirty(true);
     setMessage(`Saved ${r.title}`);
-    syncRoutines();
+    sendRoutines();
+  };
+
+  const sendRoutines = async () => {
+    if (!(await store.loadRoutinesDirty())) await routinesEdited();
+    await store.saveRoutinesDirty(true);
+    await syncRoutines();
   };
 
   const syncRoutines = async () => {
     const { settings: s, account: acc, routines: list } = latest.current;
-    if (!acc || !s.sheetId) return;
+    if (!acc || !s.sheetId || !google.granted().sheets) return;
     try {
       if (await store.loadRoutinesDirty()) {
+        if (!(await routinesMine(acc.email))) return;
         await pushRoutines(s.sheetId, list);
         await store.saveRoutinesDirty(false);
         return;
@@ -207,6 +242,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setMessage('Add your Google Sheet link in Settings to load your history');
       return;
     }
+    if (!google.granted().sheets) {
+      setMessage('Allow Google Sheets access in Settings to load your history');
+      return;
+    }
     setBusy('Loading your history');
     try {
       await ensureTabs(s.sheetId);
@@ -222,12 +261,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } finally {
       setBusy(null);
     }
-    await syncAll();
-  }, [syncAll]);
+    await syncQuietly();
+  }, [syncQuietly]);
 
   const signIn = async () => {
     try {
       const acc = await google.signIn();
+      if (acc) await claim(acc.email);
       setAccess(google.granted());
       setAccount(acc);
       latest.current.account = acc;
@@ -239,11 +279,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const signOut = async () => {
     await google.signOut();
+    latest.current.account = null;
     setAccess(noAccess);
     setAccount(null);
   };
 
   const allow = async (a: Access) => {
+    if (latest.current.account && !google.hasAccount()) await signIn();
     const ok = await google.askFor(a);
     setAccess(google.granted());
     if (!ok) setMessage('Google permission was not given, so this stays off');
@@ -257,12 +299,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     store.saveSettings(s);
     if (s.sheetId && s.sheetId !== prev.sheetId) {
       putBrain(emptyBrain());
-    } else if (s.writeToSheet) syncAll();
+    } else if (s.writeToSheet && !prev.writeToSheet) syncAll();
+    else syncQuietly();
   };
 
   useEffect(() => {
-    if (ready && account && settings.sheetId && !brain.pulledAt) refresh();
-  }, [ready, account, settings.sheetId, brain.pulledAt, refresh]);
+    if (!ready || !account || !access.sheets || !settings.sheetId || brain.pulledAt) return;
+    const soon = setTimeout(refresh, 0);
+    return () => clearTimeout(soon);
+  }, [ready, account, access.sheets, settings.sheetId, brain.pulledAt, refresh]);
 
   return (
     <C.Provider
@@ -285,6 +330,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         finish,
         saveAsRoutine,
         syncAll,
+        syncQuietly,
+        offerOthers,
         refresh,
         signIn,
         signOut,
