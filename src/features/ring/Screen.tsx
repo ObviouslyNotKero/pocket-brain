@@ -5,18 +5,20 @@ import { Card, Problem } from '../../components/Card';
 import { Gauge } from '../../components/Gauge';
 import { Screen } from '../../components/Screen';
 import { MetricTile } from '../../components/Tiles';
-import { dayLabel, fromYmd, stamp } from '../../dates';
+import { dayLabel, fromYmd, hm } from '../../dates';
 import { hues, space, type, ui } from '../../theme';
 import { emptyWords, RingPrompt } from './Card';
-import { latestDay, recoveryWords, signed, sleepWords, summary, trend } from './logic';
+import { latestDay, recoveryWords, signed, summary, trend } from './logic';
 import { source, useRing } from './store';
 import { Metric, RingDay } from './types';
 
 type Tile = { metric: Metric; title: string; icon: LucideIcon; unit?: string; show: (n: number) => string };
 
+const hours = (mins: number) => `${Math.floor(mins / 60)}h`;
+
 const tilesFor = (day: RingDay): Tile[][] => [
   [
-    { metric: 'sleepMinutes', title: 'Sleep', icon: BedDouble, show: sleepWords },
+    { metric: 'sleepMinutes', title: 'Sleep', icon: BedDouble, show: hours },
     { metric: 'sleepScore', title: 'Sleep score', icon: Moon, unit: '/100', show: String },
   ],
   [
@@ -54,7 +56,7 @@ function Tiles({ days, day }: { days: RingDay[]; day: RingDay }) {
     <View key={row[0].title} style={[ui.row, { gap: space.m, alignItems: 'stretch' }]}>
       {row.map(({ metric, title, icon, unit, show }) => {
         const value = day[metric];
-        return <MetricTile key={metric} title={title} icon={icon} hue={hues.recovery} value={value == null ? 'No data' : show(value)} unit={value == null ? undefined : unit} points={trend(days, day, metric)} />;
+        return <MetricTile key={metric} title={title} icon={icon} hue={hues.recovery} value={value == null ? 'No data' : show(value)} unit={value == null ? undefined : metric === 'sleepMinutes' ? `${value % 60}m` : unit} points={trend(days, day, metric)} />;
       })}
     </View>
   ));
@@ -98,7 +100,7 @@ export function RingScreen() {
       <Problem text={error} />
       <Text style={[type.dim, { marginTop: space.s, textAlign: 'center' }]}>
         Data from {source.credit}
-        {day && at ? `, updated ${stamp(new Date(at))}` : ''}
+        {day && at ? `, updated ${dayLabel(new Date(at))} ${hm(new Date(at))}` : ''}
       </Text>
     </Screen>
   );
