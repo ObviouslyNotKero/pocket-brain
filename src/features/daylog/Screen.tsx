@@ -52,7 +52,7 @@ function Summary({ entries }: { entries: Entry[] }) {
   );
 }
 
-function Row({ entry, first, onUndo }: { entry: Shown; first: boolean; onUndo: (id: string) => void }) {
+function Row({ entry, first, onUndo }: { entry: Shown; first: boolean; onUndo: (id: string, activity: string) => void }) {
   const { waiting } = entry;
   const details = [fmtRange(entry), entry.category].filter(Boolean);
   return (
@@ -66,7 +66,7 @@ function Row({ entry, first, onUndo }: { entry: Shown; first: boolean; onUndo: (
           {waiting ? <Waiting count={1} error={waiting.error} /> : null}
         </View>
         {entry.mins > 0 ? <Text style={[type.strong, { fontVariant: ['tabular-nums'] }]}>{fmtMins(entry.mins)}</Text> : null}
-        {waiting ? <IconButton icon={Undo2} label={`Undo ${entry.activity}`} filled onPress={() => onUndo(waiting.id)} /> : null}
+        {waiting ? <IconButton icon={Undo2} label={`Undo ${entry.activity}`} filled onPress={() => onUndo(waiting.id, entry.activity)} /> : null}
       </View>
     </View>
   );
@@ -129,10 +129,18 @@ export function DayLogScreen() {
     setPicked(next >= today ? null : next);
   };
 
-  const undo = async (id: string) => {
+  const undo = async (id: string, activity: string) => {
     const tried = outbox.items().some((x) => x.id === id && x.attempts > 0);
-    if (!(await outbox.remove(id))) setMessage('That entry is already on its way');
-    else if (tried) await refresh();
+    try {
+      if (!(await outbox.remove(id))) {
+        setMessage('That entry is already on its way');
+        return;
+      }
+      setMessage(`Removed ${activity}`);
+      if (tried) await refresh();
+    } catch {
+      setMessage("Couldn't undo that on your phone. Try again.");
+    }
   };
 
   const pull = async () => {

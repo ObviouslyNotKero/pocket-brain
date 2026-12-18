@@ -22,6 +22,7 @@ import { useDraft } from './useDraft';
 import { useJournal } from './useJournal';
 
 const page = 10;
+const settle = 1000;
 
 const emptyText = {
   morning: 'No morning briefs yet. The app looks for headings with "morning" or "brief" in them, such as "Morning brief, Thu 17 Dec".',
@@ -54,6 +55,7 @@ export function DebriefScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
+  const savedAt = useRef(0);
 
   const today = ymd(now);
   const yesterday = ymd(addDays(now, -1));
@@ -86,6 +88,7 @@ export function DebriefScreen() {
     setSaving(true);
     try {
       await outbox.add('debrief', toDebrief(draft, day));
+      savedAt.current = Date.now();
       setPicked({ day, on: due });
       setAnother(null);
       clear();
@@ -99,6 +102,7 @@ export function DebriefScreen() {
   };
 
   const addAnother = () => {
+    if (Date.now() - savedAt.current < settle) return;
     setPicked({ day, on: due });
     setAnother(day);
     clear();
