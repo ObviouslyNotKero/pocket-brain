@@ -1,22 +1,21 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Button } from '../../components/Button';
-import { Card, Problem, Waiting } from '../../components/Card';
+import { Card, Problem } from '../../components/Card';
 import { Screen } from '../../components/Screen';
 import { ConnectPrompt } from '../../source';
 import { colors, space, type, ui } from '../../theme';
 import { useNow } from '../../useNow';
 import { groupTasks } from './logic';
-import { TaskRow, UndoBar } from './TaskRow';
+import { FailedTicks, TaskRow, UndoBar } from './TaskRow';
 import { useTasks } from './useTasks';
 
 export function TasksScreen() {
   const now = new Date(useNow());
-  const { source, remote, tasks, pending, tick, undo } = useTasks();
+  const { source, remote, tasks, pending, tick, undo, remove } = useTasks();
   const [showDone, setShowDone] = useState(false);
   const groups = groupTasks(tasks, now);
   const done = tasks.filter((t) => t.done);
-  const failed = pending.filter((p) => p.error);
   if (source.status !== 'ready') {
     return (
       <Screen title="Tasks">
@@ -29,7 +28,7 @@ export function TasksScreen() {
   return (
     <Screen title="Tasks" refreshing={remote.loading} onRefresh={remote.refresh}>
       <UndoBar undo={undo} />
-      <Waiting count={failed.length} error={failed[0]?.error} />
+      <FailedTicks pending={pending} onRemove={remove} />
       <Problem text={remote.error} />
       {groups.map((g) => (
         <Card key={g.title}>

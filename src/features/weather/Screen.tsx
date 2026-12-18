@@ -7,7 +7,7 @@ import { Input } from '../../components/Input';
 import { Screen } from '../../components/Screen';
 import { colors, hues, space, type, ui } from '../../theme';
 import { useNow } from '../../useNow';
-import { Locate, Now, PlaceRow } from './Card';
+import { Age, Locate, Now, PlaceRow } from './Card';
 import { useWeather } from './data';
 import { Forecast, Place, degrees, differsFromDevice, hourLabel, localClock, maxPlaces, nextHours, parseSearchDetails, searchUrl, skyFor } from './logic';
 import { dropPlace, relocate, savePlace } from './store';
@@ -28,7 +28,7 @@ async function search(name: string): Promise<Hit[]> {
 
 export function WeatherScreen() {
   const now = new Date(useNow());
-  const { state, here, saved, remote } = useWeather();
+  const { state, here, saved, since, remote } = useWeather();
   const f = here?.forecast ?? null;
 
   return (
@@ -40,6 +40,7 @@ export function WeatherScreen() {
         {f ? <Detail f={f} now={now} /> : null}
         {!here && state.loaded ? <Locate access={state.access} locating={state.locating} failed={state.failed} /> : null}
         {here && !f ? <Text style={type.dim}>{remote.loading ? 'Loading' : 'No forecast yet.'}</Text> : null}
+        <Age since={since} now={now} />
         <Problem text={here || saved.length ? remote.error : null} />
       </Card>
       <Card title="Saved places" icon={MapPin} hue={hues.weather}>

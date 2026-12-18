@@ -15,6 +15,8 @@ export type Forecast = {
   hours: Hour[];
 };
 
+export type Seen = { forecast: Forecast; at: number; name: string; spot: string };
+
 export type Kind = 'clear' | 'partly' | 'cloud' | 'fog' | 'drizzle' | 'rain' | 'snow' | 'storm';
 
 export type Sky = { label: string; kind: Kind };
@@ -218,4 +220,13 @@ export function localClock(f: Forecast, now: Date): string {
 
 export function differsFromDevice(f: Forecast, now: Date): boolean {
   return f.offset !== -now.getTimezoneOffset() * 60;
+}
+
+export function ageWords(at: number, now: Date): string {
+  const mins = Math.floor((now.getTime() - at) / 60000);
+  if (mins < 1) return 'Updated just now';
+  if (mins < 60) return `Updated ${mins} min ago`;
+  const hours = Math.floor(mins / 60);
+  const [n, unit] = hours < 24 ? [hours, 'hour'] : [Math.floor(hours / 24), 'day'];
+  return `Updated ${n} ${unit}${n === 1 ? '' : 's'} ago`;
 }

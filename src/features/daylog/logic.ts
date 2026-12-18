@@ -121,10 +121,11 @@ export const sameEntry = (a: Entry, b: Entry) =>
 
 export const latest = (entries: Entry[]): Entry[] => [...entries].sort((a, b) => a.date.localeCompare(b.date)).slice(-keptEntries);
 
-export function withPending(entries: Entry[], pending: OutboxItem<DayLogPayload>[]): Shown[] {
+export function withPending(entries: Entry[], pending: OutboxItem<DayLogPayload>[], before: Record<string, number>): Shown[] {
   const sent: Shown[] = entries.map((e, i) => ({ ...e, key: `row-${i}`, waiting: null }));
   for (const p of pending) {
-    const landed = p.attempts > 0 ? sent.findIndex((e) => sameEntry(e, p.payload)) : -1;
+    const copies = entries.filter((e) => sameEntry(e, p.payload)).length;
+    const landed = copies > (before[p.id] ?? copies) ? sent.findIndex((e) => sameEntry(e, p.payload)) : -1;
     if (landed >= 0) sent.splice(landed, 1);
   }
   return [...sent, ...pending.map((p) => ({ ...p.payload, key: p.id, waiting: { id: p.id, error: p.error } }))];

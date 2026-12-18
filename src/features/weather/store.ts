@@ -2,22 +2,24 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import { useEffect, useSyncExternalStore } from 'react';
 import { AppState, Linking } from 'react-native';
-import { addPlace, cleanPlaces, makePlace, Place, removePlace, round2 } from './logic';
+import { addPlace, cleanPlaces, Forecast, makePlace, Place, placeId, removePlace, round2, Seen } from './logic';
 
-const keys = { places: 'pb.weather.places', here: 'pb.weather.here' };
+const keys = { places: 'pb.weather.places', here: 'pb.weather.here', seen: 'pb.weather.seen' };
 
 export type Access = 'checking' | 'undetermined' | 'granted' | 'denied' | 'blocked';
 
 export type Here = { lat: number; lon: number; name: string };
 
-export type WeatherState = { loaded: boolean; places: Place[]; here: Here | null; access: Access; locating: boolean; failed: boolean };
+export type WeatherState = { loaded: boolean; places: Place[]; here: Here | null; seen: Record<string, Seen>; access: Access; locating: boolean; failed: boolean };
 
-let state: WeatherState = { loaded: false, places: [], here: null, access: 'checking', locating: false, failed: false };
+let state: WeatherState = { loaded: false, places: [], here: null, seen: {}, access: 'checking', locating: false, failed: false };
 const listeners = new Set<() => void>();
 const change = (next: Partial<WeatherState>) => {
   state = { ...state, ...next };
   listeners.forEach((l) => l());
 };
+
+export const current = () => state;
 
 const subscribe = (l: () => void) => {
   listeners.add(l);
@@ -39,6 +41,26 @@ const cleanHere = (raw: any): Here | null =>
   raw && typeof raw.lat === 'number' && typeof raw.lon === 'number' && Number.isFinite(raw.lat) && Number.isFinite(raw.lon)
     ? { lat: round2(raw.lat), lon: round2(raw.lon), name: typeof raw.name === 'string' && raw.name ? raw.name : 'Here' }
     : null;
+
+const putSeen = (seen: Record<string, Seen>) => {
+  change({ seen });
+  AsyncStorage.setItem(keys.seen, JSON.stringify(seen)).catch(() => {});
+};
+
+export function keepSeen(places: Place[], list: (Forecast | null)[]) {
+  const at = Date.now();
+  const rows = places.flatMap((p, i): [string, Seen][] => {
+    const forecast = list[i];
+    const row = forecast ? { forecast, at, name: p.name, spot: placeId(p.lat, p.lon) } : state.seen[p.id];
+    return row ? [[p.id, row]] : [];
+  });
+  putSeen(Object.fromEntries(rows));
+}
+
+function nameSeen() {
+  const { here, seen } = state;
+  if (here && seen.here?.spot === placeId(here.lat, here.lon) && seen.here.name !== here.name) putSeen({ ...seen, here: { ...seen.here, name: here.name } });
+}
 
 const accessOf = (r: Location.LocationPermissionResponse): Access => (r.granted ? 'granted' : r.canAskAgain ? (r.status === 'undetermined' ? 'undetermined' : 'denied') : 'blocked');
 
@@ -72,6 +94,7 @@ async function applyFix(latitude: number, longitude: number) {
   const lon = round2(longitude);
   if (state.here && state.here.lat === lat && state.here.lon === lon && state.here.name !== 'Here') return;
   const here: Here = { lat, lon, name: state.here && state.here.lat === lat && state.here.lon === lon ? state.here.name : 'Here' };
+  nameSeen();
   change({ here, failed: false });
   AsyncStorage.setItem(keys.here, JSON.stringify(here)).catch(() => {});
   const name = await nameFor(lat, lon, here);
@@ -118,8 +141,8 @@ let started: Promise<void> | null = null;
 
 export function start(): Promise<void> {
   started ??= (async () => {
-    const [places, here] = await Promise.all([readJson(keys.places), readJson(keys.here)]);
-    change({ loaded: true, places: cleanPlaces(places), here: cleanHere(here) });
+    const [places, here, seen] = await Promise.all([readJson(keys.places), readJson(keys.here), readJson(keys.seen)]);
+    change({ loaded: true, places: cleanPlaces(places), here: cleanHere(here), seen: (seen ?? {}) as Record<string, Seen> });
     try {
       const access = accessOf(await Location.getForegroundPermissionsAsync());
       change({ access });
@@ -171,5 +194,5 @@ export function useWeatherState(): WeatherState {
     });
     return () => sub.remove();
   }, []);
-  return useSyncExternalStore(subscribe, () => state, () => state);
+  return useSyncExternalStore(subscribe, current, current);
 }
