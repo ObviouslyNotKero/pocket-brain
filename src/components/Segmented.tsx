@@ -14,7 +14,7 @@ export function Segmented<T extends string>({ label, options, value, onChange }:
             accessibilityRole="radio"
             accessibilityState={{ checked: selected }}
             onPress={() => onChange(o.value)}
-            style={({ pressed }) => ({ flex: 1, minHeight: 44, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: selected ? colors.capsule : 'transparent', opacity: pressed ? 0.7 : 1 })}
+            style={({ pressed }) => ({ flex: 1, minHeight: 44, paddingHorizontal: 8, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: selected ? colors.capsule : 'transparent', opacity: pressed ? 0.7 : 1 })}
           >
             <Text style={{ fontFamily: fonts.semibold, fontSize: 14, textAlign: 'center', color: selected ? colors.text : colors.dim }}>{o.label}</Text>
           </Pressable>

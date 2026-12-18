@@ -16,13 +16,14 @@ type Props = {
   onMenu: () => void;
 };
 
-const cell = { color: colors.text, fontFamily: fonts.semibold, fontSize: 17, textAlign: 'center' as const, paddingVertical: 8, minHeight: 44, borderRadius: radius.icon };
+const cell = { color: colors.text, fontFamily: fonts.semibold, fontSize: 17, textAlign: 'center' as const, paddingHorizontal: 0, paddingVertical: 8, minHeight: 44, borderRadius: radius.icon };
 
 const typeColor: Record<SetType, string> = { normal: colors.text, warmup: colors.warn, failure: colors.danger, dropset: hues.calendar };
 
 function Field({ label, value, hint, onChange, done }: { label: string; value: string; hint?: number; onChange: (v: string) => void; done: boolean }) {
   return (
     <TextInput
+      maxFontSizeMultiplier={1.2}
       accessibilityLabel={label}
       value={value}
       onChangeText={onChange}
@@ -30,7 +31,7 @@ function Field({ label, value, hint, onChange, done }: { label: string; value: s
       placeholderTextColor={colors.faint}
       keyboardType="decimal-pad"
       selectTextOnFocus
-      style={[cell, { flex: 1, minWidth: 0, marginHorizontal: 4, backgroundColor: done ? 'transparent' : colors.raised }]}
+      style={[cell, { flex: 1, minWidth: 0, marginHorizontal: 3, backgroundColor: done ? 'transparent' : colors.raised }]}
     />
   );
 }
@@ -55,10 +56,10 @@ export function ExerciseCard({ ex, onSet, onTick, onCycle, onRemoveSet, onAddSet
       {ex.note ? <Text style={[type.dim, { marginTop: 6, paddingHorizontal: 4 }]}>{ex.note}</Text> : null}
       {tip ? <Text style={[type.dim, { color: colors.warn, marginTop: 6, paddingHorizontal: 4 }]}>{tip}</Text> : null}
       <View style={[ui.row, { marginTop: 10, marginBottom: 4 }]}>
-        <Text style={[type.label, { width: 44, textAlign: 'center' }]}>Set</Text>
-        <Text style={[type.label, { flex: 1.4, textAlign: 'center' }]}>Last time</Text>
+        <Text maxFontSizeMultiplier={1.2} style={[type.label, { width: 44, textAlign: 'center' }]}>Set</Text>
+        <Text maxFontSizeMultiplier={1.2} style={[type.label, { flex: 1.4, textAlign: 'center' }]}>Last time</Text>
         {heads.map((h) => (
-          <Text key={h} style={[type.label, { flex: 1, textAlign: 'center' }]}>
+          <Text key={h} maxFontSizeMultiplier={1.2} style={[type.label, { flex: 1, textAlign: 'center' }]}>
             {h}
           </Text>
         ))}
@@ -77,9 +78,9 @@ export function ExerciseCard({ ex, onSet, onTick, onCycle, onRemoveSet, onAddSet
               onLongPress={() => onRemoveSet(i)}
               style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
             >
-              <Text style={[type.strong, { color: typeColor[s.type] }]}>{label}</Text>
+              <Text maxFontSizeMultiplier={1.2} style={[type.strong, { color: typeColor[s.type] }]}>{label}</Text>
             </Pressable>
-            <Text style={[type.dim, { flex: 1.4, textAlign: 'center' }]} numberOfLines={1}>
+            <Text maxFontSizeMultiplier={1.2} style={[type.dim, { flex: 1.4, textAlign: 'center', fontVariant: ['tabular-nums'] }]} numberOfLines={2}>
               {prev ? fmtSet(prev, ex.kind) : '-'}
             </Text>
             {ex.kind === 'time' ? (
@@ -99,8 +100,7 @@ export function ExerciseCard({ ex, onSet, onTick, onCycle, onRemoveSet, onAddSet
               accessibilityLabel={`Set ${label} done`}
               accessibilityState={{ checked: s.done }}
               onPress={() => onTick(i)}
-              hitSlop={6}
-              style={{ width: 40, height: 40, marginHorizontal: 4, borderRadius: radius.icon, alignItems: 'center', justifyContent: 'center', backgroundColor: s.done ? colors.accent : colors.raised }}
+              style={{ width: 44, height: 44, marginHorizontal: 2, borderRadius: radius.icon, alignItems: 'center', justifyContent: 'center', backgroundColor: s.done ? colors.accent : colors.raised }}
             >
               <Check size={18} color={s.done ? colors.accentInk : colors.dim} strokeWidth={3} />
             </Pressable>

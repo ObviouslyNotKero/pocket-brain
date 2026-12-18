@@ -1,6 +1,6 @@
 import { X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, Text, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../state';
 import { colors, space, type, ui } from '../theme';
@@ -51,9 +51,11 @@ export function Picker({ visible, title, onClose, onPick }: Props) {
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <View style={[ui.screen, { paddingTop: insets.top + 12, paddingHorizontal: 16 }]}>
+      <KeyboardAvoidingView behavior="padding" style={[ui.screen, { paddingTop: insets.top + space.m, paddingHorizontal: space.l }]}>
         <View style={[ui.row, { justifyContent: 'space-between', marginBottom: 12 }]}>
-          <Text style={type.h2}>{title}</Text>
+          <Text accessibilityRole="header" style={[type.h2, { flex: 1 }]}>
+            {title}
+          </Text>
           <IconButton icon={X} label="Close" onPress={onClose} filled />
         </View>
         <Input value={q} onChangeText={setQ} placeholder="Search exercises" autoFocus style={{ marginBottom: space.m }} />
@@ -79,6 +81,7 @@ export function Picker({ visible, title, onClose, onPick }: Props) {
           keyExtractor={(n) => n}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+          ListEmptyComponent={q.trim() ? undefined : <Text style={type.dim}>Type a name to add your first exercise.</Text>}
           renderItem={({ item }) => (
             <Pressable accessibilityRole="button" onPress={() => pick(item)} style={({ pressed }) => ({ minHeight: 56, justifyContent: 'center', paddingVertical: space.s, borderBottomWidth: 1, borderColor: colors.line, opacity: pressed ? 0.7 : 1 })}>
               <Text style={type.body}>{item}</Text>
@@ -86,7 +89,7 @@ export function Picker({ visible, title, onClose, onPick }: Props) {
             </Pressable>
           )}
         />
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

@@ -1,6 +1,8 @@
+import { useRouter } from 'expo-router';
 import { Dumbbell } from 'lucide-react-native';
 import { Fragment, useState } from 'react';
 import { Text, View } from 'react-native';
+import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Bars } from '../components/Charts';
 import { Screen } from '../components/Screen';
@@ -21,8 +23,8 @@ function Detail({ name, points, pr }: { name: string; points: Point[]; pr?: Pr }
       <Text style={type.strong}>{name}</Text>
       <View style={[ui.row, { alignItems: 'flex-end', gap: space.m, marginBottom: space.l }]}>
         <Text style={type.display}>
-          {fmtKg(last.value)}
-          <Text style={type.dim}> kg</Text>
+          {`${fmtKg(last.value)} `}
+          <Text style={type.dim}>kg</Text>
         </Text>
         {points.length > 1 ? (
           <View style={{ paddingBottom: space.m }}>
@@ -57,7 +59,8 @@ function Detail({ name, points, pr }: { name: string; points: Point[]; pr?: Pr }
 }
 
 export function Progress() {
-  const { brain } = useApp();
+  const { account, brain, signIn } = useApp();
+  const router = useRouter();
   const names = Object.keys(brain.series)
     .filter((n) => brain.series[n].length > 0)
     .sort((a, b) => (brain.last[b]?.date ?? '').localeCompare(brain.last[a]?.date ?? ''));
@@ -66,7 +69,12 @@ export function Progress() {
 
   return (
     <Screen title="Progress" subtitle="Best estimated one-rep max per session, last 24 sessions">
-      {names.length === 0 ? <Text style={type.dim}>Sign in and load your history to see progress.</Text> : null}
+      {names.length === 0 ? (
+        <Card>
+          <Text style={[type.dim, { marginBottom: space.m }]}>{account ? 'Finish a workout with weight and reps to see your progress here.' : 'Sign in with Google to load your history, or finish a workout to start one.'}</Text>
+          <Button title={account ? 'Go to Gym' : 'Sign in'} kind="ghost" onPress={account ? () => router.navigate('/gym') : signIn} />
+        </Card>
+      ) : null}
       {rows.map((row) => {
         const shown = row.find((n) => n === open);
         return (
