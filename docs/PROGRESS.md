@@ -4,7 +4,8 @@ The single source of truth for who is doing what. Update it after every feature.
 
 ## Unfinished
 
-- In progress: test of the food, day log and journal flows (`fix/flow-qa`), ring screen (`feat/ring`).
+- In progress: test of the food, day log and journal flows (`fix/flow-qa`).
+- Ring: built against Ultrahuman's documented response and never tried with a real token, so real units, date ranges and rate limits are unknown.
 - On web the workout clock is cut to "1:…" at 1.5 times text size. Android should shrink it to fit; not yet seen on a phone.
 - A debrief that shares most of its lines with one being retried, and lands between attempts, is taken as the retried one and skipped.
 - In `src/state.tsx`: `saveAsRoutine` reads "52,5" as 52, `syncRoutines` has no lock, `refresh` can use an old list of finished workouts, and a tick made just before the app is killed can be lost.
@@ -22,7 +23,7 @@ The single source of truth for who is doing what. Update it after every feature.
 | 5 | Day log | `feat/daylog`, `style/log` | done |
 | 6 | Food | `feat/macros`, `style/food` | done |
 | 7 | Debriefs | `feat/debrief`, `style/log` | done |
-| 8 | Ring | `feat/ring` | in progress |
+| 8 | Ring | `feat/ring` | done, untested with a real token |
 | 9 | Design system from the references | `feat/design` | done |
 | 10 | Independent review of features 1 to 4 | `fix/qa-merged` | done |
 | 11 | Google scopes and setup checklist | `docs/google-access` | done |
@@ -43,6 +44,7 @@ The single source of truth for who is doing what. Update it after every feature.
 - **One outbox** for every new write. Gym workouts keep their own queue, which already worked and has its own sheet format.
 - **Gym sync fix.** If the connection dropped between writing `sessions` and `sets`, the retry skipped the sets. Both tabs are now checked on their own.
 - **Style source.** `design/STYLE.md` comes from five reference images that stay on the owner's machine, out of git.
+- **Android backup covers only app preferences.** The secure-storage plugin leaves the ring token out of backups, and the app's main local data, with unsent entries and the cache, stays out too. A restore can therefore never resend entries that were already sent. The Sheet and Docs remain the full record.
 - **Ring data stays on the phone.** The API token goes in secure storage and nothing from the ring is written to Google.
 
 ## Open questions
