@@ -4,7 +4,8 @@ The single source of truth for who is doing what. Update it after every feature.
 
 ## Unfinished
 
-- In progress: design check of every screen (`fix/design-qa`), test of the food, day log and journal flows (`fix/flow-qa`). Next: ring screen (`feat/ring`), whose unfinished work is saved on its branch.
+- In progress: test of the food, day log and journal flows (`fix/flow-qa`), ring screen (`feat/ring`).
+- On web the workout clock is cut to "1:…" at 1.5 times text size. Android should shrink it to fit; not yet seen on a phone.
 - A debrief that shares most of its lines with one being retried, and lands between attempts, is taken as the retried one and skipped.
 - In `src/state.tsx`: `saveAsRoutine` reads "52,5" as 52, `syncRoutines` has no lock, `refresh` can use an old list of finished workouts, and a tick made just before the app is killed can be lost.
 - The rest timer cannot alert in the background.
@@ -22,11 +23,12 @@ The single source of truth for who is doing what. Update it after every feature.
 | 6 | Food | `feat/macros`, `style/food` | done |
 | 7 | Debriefs | `feat/debrief`, `style/log` | done |
 | 8 | Ring | `feat/ring` | in progress |
-| 9 | Design system from the references | `feat/design` | done, screen check in progress |
+| 9 | Design system from the references | `feat/design` | done |
 | 10 | Independent review of features 1 to 4 | `fix/qa-merged` | done |
 | 11 | Google scopes and setup checklist | `docs/google-access` | done |
 | 12 | Gym logic and sheet sync review | `fix/gym` | done |
 | 13 | Revoked Google access and account changes | `fix/access` | done |
+| 15 | Check of every screen against the references: tab bar fade, wrapping chips, 320 wide, contrast | `fix/design-qa` | done |
 | 14 | Leftover data bugs: retry counts everywhere, weather offline, removing refused ticks | `fix/followups` | done |
 
 "Done" means built, reviewed, tested against the fake Google and merged. Nothing here has run on a phone or against a real Google account yet.
