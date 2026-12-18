@@ -9,6 +9,7 @@ import { CaptureCard } from '../features/capture/Card';
 import { DayLogCard } from '../features/daylog/Card';
 import { DebriefCard } from '../features/debrief/Card';
 import { MacrosCard } from '../features/macros/Card';
+import { RingCard } from '../features/ring/Card';
 import { TasksCard } from '../features/tasks/Card';
 import { WeatherCard } from '../features/weather/Card';
 import { outbox } from '../lib/queue';
@@ -36,6 +37,7 @@ export function Today() {
     >
       <CaptureCard />
       <WeekHero />
+      <RingCard />
       <WeatherCard />
       <CalendarCard />
       <TasksCard />
