@@ -8,6 +8,8 @@ import { Tick } from '../logic';
 import { sendTask } from '../send';
 import { FailedTicks } from '../TaskRow';
 
+jest.mock('lucide-react-native', () => ({}));
+
 const settings = { links: { hub: demoIds.hub } } as Settings;
 const tick = (text: string): Tick => ({ text, kind: 'todo', done: true, mode: 'strike', copies: 1 });
 

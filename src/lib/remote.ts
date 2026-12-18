@@ -20,7 +20,7 @@ let swept: Promise<void> | null = null;
 export const peek = (key: string): Remote<any> => entries.get(key) ?? blank;
 
 const set = (key: string, change: Partial<Remote<any>>) => {
-  entries.set(key, { ...get(key), ...change });
+  entries.set(key, { ...peek(key), ...change });
   listeners.forEach((l) => l());
 };
 
