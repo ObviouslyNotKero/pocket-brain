@@ -255,7 +255,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       putBrain(b);
       await syncRoutines();
-      setMessage(`Loaded ${Object.keys(b.last).length} exercises from your sheet`);
+      const n = Object.keys(b.last).length;
+      setMessage(`Loaded ${n} ${n === 1 ? 'exercise' : 'exercises'} from your sheet`);
     } catch (e) {
       setMessage(`Couldn't load history: ${describe(e)}`);
     } finally {
