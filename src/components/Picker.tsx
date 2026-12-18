@@ -81,7 +81,7 @@ export function Picker({ visible, title, onClose, onPick }: Props) {
           keyExtractor={(n) => n}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-          ListEmptyComponent={q.trim() ? null : <Text style={type.dim}>Type a name to add your first exercise.</Text>}
+          ListEmptyComponent={q.trim() ? undefined : <Text style={type.dim}>Type a name to add your first exercise.</Text>}
           renderItem={({ item }) => (
             <Pressable accessibilityRole="button" onPress={() => pick(item)} style={({ pressed }) => ({ minHeight: 56, justifyContent: 'center', paddingVertical: space.s, borderBottomWidth: 1, borderColor: colors.line, opacity: pressed ? 0.7 : 1 })}>
               <Text style={type.body}>{item}</Text>
