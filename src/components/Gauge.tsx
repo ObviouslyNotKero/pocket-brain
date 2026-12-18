@@ -1,7 +1,7 @@
 import { ReactNode, useId } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
-import { colors, tint } from '../theme';
+import { colors, space, tint } from '../theme';
 import { arcPath, gaugeArcs } from './shapes';
 
 type Props = {
@@ -15,7 +15,8 @@ type Props = {
 
 const sweep = 204;
 
-export function Gauge({ value, label, segments = [1], hue = colors.accent, size = 300, children }: Props) {
+export function Gauge({ value, label, segments = [1], hue = colors.accent, size: wanted = 300, children }: Props) {
+  const size = Math.min(wanted, useWindowDimensions().width - space.l * 2);
   const glow = `glow${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const thick = size * 0.075;
   const r = (size - thick) / 2;
