@@ -336,3 +336,25 @@ export const nextRoutine = (routines: Routine[], finished: FinishedWorkout[]): R
   const at = last ? routines.findIndex((r) => r.title === last.title) : -1;
   return routines[(at + 1) % routines.length] ?? null;
 };
+
+export const routineOf = (w: Workout): Routine => ({
+  id: w.routineId ?? w.id,
+  title: w.title,
+  exercises: w.exercises.map((e) => ({
+    name: e.name,
+    kind: e.kind,
+    repMin: e.repMin,
+    repMax: e.repMax,
+    rest: e.rest,
+    superset: e.superset,
+    step: e.step,
+    note: e.note,
+    sets: e.sets.map((s) => ({
+      type: s.type,
+      weight: num(s.weight) || s.hintWeight,
+      reps: num(s.reps) || s.hintReps,
+      seconds: num(s.seconds) || s.hintSeconds,
+      meters: num(s.meters) || s.hintMeters,
+    })),
+  })),
+});
