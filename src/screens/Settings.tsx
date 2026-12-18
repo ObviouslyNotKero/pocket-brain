@@ -7,6 +7,7 @@ import { Card, Waiting } from '../components/Card';
 import { Input } from '../components/Input';
 import { Screen } from '../components/Screen';
 import { Segmented } from '../components/Segmented';
+import { RingSettings } from '../features/ring/Settings';
 import { docIdFrom, sheetIdFrom } from '../links';
 import { linkInfo } from '../source';
 import { useApp } from '../state';
@@ -150,6 +151,8 @@ export function SettingsScreen() {
           {app.account && s.sheetId ? <Button title="Reload history" kind="ghost" onPress={app.refresh} style={{ marginTop: space.m }} /> : null}
         </View>
       </LinkCard>
+
+      <RingSettings />
 
       <Card title="Weather places" icon={CloudSun} hue={hues.weather} onPress={() => router.push('/weather')} action={<ChevronRight size={20} color={colors.dim} />} />
     </Screen>

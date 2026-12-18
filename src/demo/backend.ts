@@ -2,6 +2,7 @@ export type DemoPara = { text: string; heading?: number; bullet?: boolean; struc
 type ParaProps = { heading: number; list: boolean; level?: number; indent?: boolean };
 type Unit = { c: string; strike: boolean; para?: ParaProps; chip?: string; table?: boolean };
 type Doc = { title: string; units: Unit[]; more?: Unit[][]; revision: number };
+export type DemoRing = { days: Record<string, unknown>; status: number };
 export type DemoEvent = { calendar: string; id: string; summary: string; location?: string; start: object; end: object };
 
 const json = (body: unknown, status = 200) =>
@@ -190,13 +191,14 @@ export class DemoBackend {
   books = new Map<string, Book>();
   calendars: { id: string; summary: string; selected?: boolean; primary?: boolean; backgroundColor?: string }[] = [];
   events: DemoEvent[] = [];
+  ring: DemoRing = { days: {}, status: 200 };
   offline = false;
   loseNextReply = false;
   deliverTwice = false;
   beforeWrite: (() => void) | null = null;
 
   owns(url: string) {
-    return /^https:\/\/(docs|sheets|www)\.googleapis\.com\//.test(url);
+    return /^https:\/\/((docs|sheets|www)\.googleapis|partner\.ultrahuman)\.com\//.test(url);
   }
 
   addDoc(id: string, title: string, paras: DemoPara[], ...more: DemoPara[][]) {
@@ -240,6 +242,7 @@ export class DemoBackend {
   private route(url: URL, body: any): Response {
     if (url.hostname.startsWith('docs')) return this.docRoute(decodeURIComponent(url.pathname), body);
     if (url.hostname.startsWith('sheets')) return this.sheetRoute(decodeURIComponent(url.pathname), url.searchParams, body);
+    if (url.hostname.startsWith('partner')) return this.ringRoute(url.searchParams);
     return this.calendarRoute(url.pathname, url.searchParams);
   }
 
@@ -285,6 +288,19 @@ export class DemoBackend {
     if (action === 'append') at.rows.push(...body.values.map((v: unknown[]) => [...v]));
     else for (const row of at.rows.slice(at.r0, at.r1 + 1)) row.fill('', at.c0, at.c1 + 1);
     return json({});
+  }
+
+  private ringRoute(q: URLSearchParams): Response {
+    if (this.ring.status !== 200) return json({ error: 'demo' }, this.ring.status);
+    const from = Number(q.get('start_epoch')) * 1000;
+    const to = Number(q.get('end_epoch')) * 1000;
+    const metrics = Object.fromEntries(
+      Object.entries(this.ring.days).filter(([date]) => {
+        const at = Date.parse(`${date}T00:00:00`);
+        return at >= from && at <= to;
+      }),
+    );
+    return json({ data: { metrics }, error: null, status: 200 });
   }
 
   private calendarRoute(path: string, q: URLSearchParams): Response {

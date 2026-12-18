@@ -11,6 +11,15 @@ const at = (offset: number, h: number, m = 0) => {
   return { dateTime: d.toISOString() };
 };
 
+const ringDay = (recovery: number, sleepMins: number, score: number, hrv: number, pulse: number, temp: number, steps: number) => [
+  { type: 'sleep', object: { score, details: { quick_metrics: [{ type: 'total_sleep', value: sleepMins * 60 }] } } },
+  { type: 'recovery_index', object: { value: recovery } },
+  { type: 'avg_sleep_hrv', object: { value: hrv } },
+  { type: 'sleep_rhr', object: { value: pulse } },
+  { type: 'temp', object: { values: [{ value: temp - 0.2 }, { value: temp + 0.2 }] } },
+  { type: 'steps', object: { total: steps } },
+];
+
 export function seed(demo: DemoBackend): DemoBackend {
   demo.addDoc(demoIds.hub, 'My hub', [
     { text: 'My hub', heading: 1 },
@@ -123,6 +132,18 @@ export function seed(demo: DemoBackend): DemoBackend {
     { calendar: 'work@example.com', id: 'e2', summary: 'Team standup', start: at(0, 9, 30), end: at(0, 10) },
     { calendar: 'demo@example.com', id: 'e3', summary: 'Dinner with friends', location: 'Harbour Grill', start: at(0, 19), end: at(0, 21) },
   ];
+  demo.ring = {
+    status: 200,
+    days: {
+      [ymd(day(-6))]: ringDay(64, 412, 70, 48, 60, 34.4, 7200),
+      [ymd(day(-5))]: ringDay(71, 455, 79, 52, 58, 34.6, 9100),
+      [ymd(day(-4))]: ringDay(58, 372, 62, 44, 62, 34.9, 5400),
+      [ymd(day(-3))]: ringDay(66, 430, 74, 50, 59, 34.5, 8300),
+      [ymd(day(-2))]: ringDay(74, 468, 82, 54, 57, 34.3, 10400),
+      [ymd(day(-1))]: ringDay(69, 441, 76, 51, 59, 34.6, 6900),
+      [ymd(day(0))]: ringDay(82, 492, 88, 60, 55, 34.5, 3200),
+    },
+  };
   return demo;
 }
 
