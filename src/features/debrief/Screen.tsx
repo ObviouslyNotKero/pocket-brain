@@ -1,16 +1,18 @@
 import * as Haptics from 'expo-haptics';
-import { BookOpen, Plus } from 'lucide-react-native';
+import { BookOpen, Moon, Plus } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import { Button, Chip } from '../../components/Button';
+import { Button } from '../../components/Button';
 import { Card, Problem, Waiting } from '../../components/Card';
 import { Screen } from '../../components/Screen';
+import { Segmented } from '../../components/Segmented';
+import { Section } from '../../components/Tiles';
 import { addDays, ymd } from '../../dates';
 import { describe } from '../../lib/api';
 import { outbox } from '../../lib/queue';
 import { ConnectPrompt } from '../../source';
 import { useApp } from '../../state';
-import { hues, space, type, ui } from '../../theme';
+import { colors, hues, space, type } from '../../theme';
 import { useNow } from '../../useNow';
 import { EntryBody, EntryCard } from './EntryCard';
 import { DebriefForm } from './Form';
@@ -106,28 +108,26 @@ export function DebriefScreen() {
   const listed = journal.entries.filter((e) => !shownOnTop.includes(e));
   const list = keyed(listed.filter((e) => !filter || e.kind === filter));
   const known = !!remote.data || journal.entries.length > 0;
-  const toggle = (kind: Kind) => {
-    setFilter(filter === kind ? null : kind);
+  const pickFilter = (kind: Kind | 'all') => {
+    setFilter(kind === 'all' ? null : kind);
     setLimit(page);
   };
 
   return (
     <Screen title="Journal" tab refreshing={refreshing} onRefresh={ready ? refresh : undefined}>
       {ready ? null : (
-        <Card title="Journal" icon={BookOpen} hue={hues.journal}>
+        <Card title="Connect your journal" icon={BookOpen} hue={hues.journal}>
           <ConnectPrompt source={source} link="journal" what="read your briefs and fill the evening debrief" />
         </Card>
       )}
       {ready && draft && showForm ? <DebriefForm draft={draft} day={day} days={days} now={now} saving={saving} onDay={pickDay} onChange={change} onSave={save} /> : null}
       {shownOnTop.length > 0 ? (
-        <Card title="Evening debrief" icon={BookOpen} hue={hues.journal}>
-          <View style={[ui.wrap, { marginBottom: space.l }]}>
-            {days.map((d) => (
-              <Chip key={d} label={dayName(d, now)} selected={d === day} onPress={() => pickDay(d)} />
-            ))}
+        <Card title="Evening debrief" icon={Moon} hue={hues.journal}>
+          <View style={{ marginBottom: space.l }}>
+            <Segmented label="Day" options={days.map((d) => ({ value: d, label: dayName(d, now) }))} value={day} onChange={pickDay} />
           </View>
           {shownOnTop.map((entry, i) => (
-            <View key={i} style={{ marginBottom: space.l }}>
+            <View key={i} style={[{ marginBottom: space.l }, i > 0 ? { paddingTop: space.l, borderTopWidth: 1, borderColor: colors.line } : null]}>
               <EntryBody entry={entry} />
               <Waiting count={entry.waiting ? 1 : 0} error={error} />
             </View>
@@ -137,18 +137,24 @@ export function DebriefScreen() {
       ) : null}
       {known ? <MoodStrip moods={journal.moods} now={now} /> : null}
       {ready || known ? (
-        <View style={[ui.between, { marginVertical: space.s }]}>
-          <Text style={type.h2}>Entries</Text>
-          <View style={[ui.row, { gap: space.s }]}>
-            <Chip label="Morning" selected={filter === 'morning'} onPress={() => toggle('morning')} />
-            <Chip label="Evening" selected={filter === 'evening'} onPress={() => toggle('evening')} />
-          </View>
-        </View>
+        <>
+          <Section title="Entries" />
+          <Segmented<Kind | 'all'>
+            label="Show"
+            options={[
+              { value: 'all', label: 'All' },
+              { value: 'morning', label: 'Morning' },
+              { value: 'evening', label: 'Evening' },
+            ]}
+            value={filter ?? 'all'}
+            onChange={pickFilter}
+          />
+        </>
       ) : null}
       <Problem text={remote.error} />
       {!known && remote.loading ? <Text style={type.dim}>Loading your journal...</Text> : null}
-      {known && list.length === 0 ? <Text style={type.dim}>{shownOnTop.length > 0 && filter !== 'morning' ? 'Earlier entries show up here.' : emptyText[filter ?? 'all']}</Text> : null}
-      <View style={{ marginTop: space.s }}>
+      {known && list.length === 0 ? <Text style={[type.dim, { marginTop: space.m }]}>{shownOnTop.length > 0 && filter !== 'morning' ? 'Earlier entries show up here.' : emptyText[filter ?? 'all']}</Text> : null}
+      <View style={{ marginTop: space.m }}>
         {list.slice(0, limit).map(({ key, entry }, i) => (
           <EntryCard key={key} entry={entry} now={now} newest={i === 0} error={error} />
         ))}

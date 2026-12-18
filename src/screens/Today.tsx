@@ -6,6 +6,7 @@ import { Screen } from '../components/Screen';
 import { dayLabel } from '../dates';
 import { CalendarCard } from '../features/calendar/Card';
 import { CaptureCard } from '../features/capture/Card';
+import { DayLogCard } from '../features/daylog/Card';
 import { DebriefCard } from '../features/debrief/Card';
 import { MacrosCard } from '../features/macros/Card';
 import { TasksCard } from '../features/tasks/Card';
@@ -40,6 +41,7 @@ export function Today() {
       <TasksCard />
       <WorkoutCard />
       <MacrosCard />
+      <DayLogCard />
       <DebriefCard />
     </Screen>
   );

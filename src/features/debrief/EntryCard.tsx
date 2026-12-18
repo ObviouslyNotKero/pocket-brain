@@ -2,6 +2,7 @@ import { ChevronDown, ChevronUp, Moon, Sunrise } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Card, Waiting } from '../../components/Card';
+import { IconTile } from '../../components/Tiles';
 import { colors, hues, space, type, ui } from '../../theme';
 import { dayName, Entry } from './logic';
 
@@ -30,7 +31,7 @@ export function EntryBody({ entry }: { entry: Entry }) {
 export function EntryCard({ entry, now, newest, error }: { entry: Entry; now: Date; newest: boolean; error?: string | null }) {
   const [picked, setPicked] = useState<boolean | null>(null);
   const open = picked ?? newest;
-  const { name, icon: Icon } = kinds[entry.kind];
+  const { name, icon } = kinds[entry.kind];
   const Chevron = open ? ChevronUp : ChevronDown;
   const title = entry.date ? dayName(entry.date, now) : entry.title;
   return (
@@ -42,7 +43,7 @@ export function EntryCard({ entry, now, newest, error }: { entry: Entry; now: Da
         onPress={() => setPicked(!open)}
         style={({ pressed }) => [ui.row, { gap: space.m, minHeight: 44, opacity: pressed ? 0.7 : 1 }]}
       >
-        <Icon size={20} color={hues.journal} />
+        <IconTile icon={icon} hue={hues.journal} />
         <View style={{ flex: 1 }}>
           <Text style={type.strong}>{title}</Text>
           <Text style={type.dim} numberOfLines={1}>
