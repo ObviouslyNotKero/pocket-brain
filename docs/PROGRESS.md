@@ -4,7 +4,8 @@ The single source of truth for who is doing what. Update it after every feature.
 
 ## Unfinished
 
-- Next, in this order: design check of every screen (`fix/design-qa`), leftover data bugs (`fix/followups`), test of the food, day log and journal flows (`fix/flow-qa`), ring screen (`feat/ring`). The first, second and fourth have unfinished work saved on their branches.
+- In progress: design check of every screen (`fix/design-qa`), test of the food, day log and journal flows (`fix/flow-qa`). Next: ring screen (`feat/ring`), whose unfinished work is saved on its branch.
+- A debrief that shares most of its lines with one being retried, and lands between attempts, is taken as the retried one and skipped.
 - In `src/state.tsx`: `saveAsRoutine` reads "52,5" as 52, `syncRoutines` has no lock, `refresh` can use an old list of finished workouts, and a tick made just before the app is killed can be lost.
 - The rest timer cannot alert in the background.
 
@@ -26,6 +27,7 @@ The single source of truth for who is doing what. Update it after every feature.
 | 11 | Google scopes and setup checklist | `docs/google-access` | done |
 | 12 | Gym logic and sheet sync review | `fix/gym` | done |
 | 13 | Revoked Google access and account changes | `fix/access` | done |
+| 14 | Leftover data bugs: retry counts everywhere, weather offline, removing refused ticks | `fix/followups` | done |
 
 "Done" means built, reviewed, tested against the fake Google and merged. Nothing here has run on a phone or against a real Google account yet.
 
