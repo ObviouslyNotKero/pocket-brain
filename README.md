@@ -12,6 +12,16 @@ One page with your calendar, tasks, weather, workout, food and a quick capture b
 
 The weather where you are and in up to 8 saved cities, from [Open-Meteo](https://open-meteo.com), which is free and needs no key. The app sends it your location rounded to about 1 km, and only after you tap "Use my location".
 
+### Ring
+
+Your sleep, recovery, HRV, resting heart rate, skin temperature and steps from an Ultrahuman ring, for the last 7 days. The phone asks Ultrahuman directly.
+
+1. Sign in at [vision.ultrahuman.com/developer-docs](https://vision.ultrahuman.com/developer-docs) with the email of your ring account
+2. Read the API terms and create a personal API token
+3. Paste it under "Ultrahuman ring" in Settings and tap "Save token"
+
+The token is encrypted on your phone and only goes to Ultrahuman. Never put it in the code, an `.env` file or your sheet. "Remove token" deletes it and the saved ring data from the phone. If the token leaks, delete it in the portal too.
+
 ### Tasks
 
 Link a Google Doc in Settings. The app reads the bullets under any heading with To-dos, Tasks, Reminders or Goals in it.
