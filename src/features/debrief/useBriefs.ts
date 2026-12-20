@@ -1,10 +1,12 @@
 import { getDoc } from '../../lib/docs';
-import { useRemote } from '../../lib/remote';
+import { trimStored, useRemote } from '../../lib/remote';
 import { readyId, useSource } from '../../source';
 import { parseBriefs } from './briefs';
 import { Entry } from './logic';
 
 export const briefsKey = (id: string) => `briefs:${id}`;
+
+trimStored<Entry[]>('briefs', (list) => [...list].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 60));
 
 export function useBriefs() {
   const source = useSource('briefs');

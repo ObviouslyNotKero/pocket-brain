@@ -5,7 +5,7 @@ import { demo, seed } from '../../../demo/data';
 import { demoIds } from '../../../demo/ids';
 import { getDoc, parseDoc } from '../../../lib/docs';
 import { createOutbox, OutboxItem } from '../../../lib/outbox';
-import { refreshRemote } from '../../../lib/remote';
+import { peek, refreshRemote } from '../../../lib/remote';
 import { Settings } from '../../../types';
 import { debriefRequests } from '../insert';
 import { absorb, canSave, cardState, dayIn, debriefDay, Debrief, emptyDraft, emptyJournal, Journal, moodStrip, parseJournal, toDebrief, undoFor, withPending } from '../logic';
@@ -497,4 +497,14 @@ test('a debrief still waiting to send can be undone, and not once sending has st
 test('only a waiting debrief that matches the entry can be undone', () => {
   const waiting = item(debrief());
   expect(undoFor([waiting], withPending(emptyJournal, [debrief({ win: 'other' })]).entries[0])).toBeNull();
+});
+
+test('the phone keeps the newest 120 journal entries and 60 moods while the screen keeps them all', async () => {
+  const days = Array.from({ length: 200 }, (_, i) => ymd(addDays(new Date(2026, 0, 1), i))).reverse();
+  const full: Journal = { entries: days.map((date) => ({ date, kind: 'evening', title: date, fields: [], lines: [] })), moods: days.map((date) => ({ date, mood: 5 })) };
+  await refreshRemote(journalKey('long'), async () => full);
+  expect(peek(journalKey('long')).data).toEqual(full);
+  const stored: Journal = JSON.parse((await AsyncStorage.getItem(`pb.remote.${journalKey('long')}`))!).data;
+  expect(stored.entries.map((e) => e.date)).toEqual(days.slice(0, 120));
+  expect([stored.entries[119].date, stored.moods.length, stored.moods[0].date, stored.moods[59].date]).toEqual(['2026-03-22', 60, '2026-07-19', '2026-05-21']);
 });
