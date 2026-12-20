@@ -43,7 +43,9 @@
     "web": "expo start --web",
     "test": "jest",
     "lint": "expo lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "scan": "bash scripts/scan-personal.sh",
+    "prepare": "node -e \"try { require('fs').existsSync('.git') && require('child_process').execSync('git config core.hooksPath .githooks', { stdio: 'ignore' }) } catch {}\""
   },
   "private": true,
   "overrides": {

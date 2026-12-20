@@ -45,3 +45,6 @@ design/refs/
 
 # parallel work
 .worktrees/
+
+# personal words for the scan, never committed
+.personal-words

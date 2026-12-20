@@ -10,6 +10,10 @@ import { FailedTicks } from '../TaskRow';
 
 jest.mock('lucide-react-native', () => ({}));
 
+afterEach(() => {
+  jest.useRealTimers();
+});
+
 const settings = { links: { hub: demoIds.hub } } as Settings;
 const tick = (text: string): Tick => ({ text, kind: 'todo', done: true, mode: 'strike', copies: 1 });
 
@@ -17,6 +21,7 @@ type Props = { label?: string; onPress?: () => void; children?: ReactNode };
 const all = (node: ReactNode): ReactElement<Props>[] => Children.toArray(node).flatMap((x) => (isValidElement<Props>(x) ? [x, ...all(x.props.children)] : []));
 
 test('a tick Google refuses can be removed where the failure is shown', async () => {
+  jest.useFakeTimers();
   seed(demo);
   let n = 0;
   const box = createOutbox({ load: async () => [], save: async () => {}, newId: () => `t${(n += 1)}`, now: () => 0 });

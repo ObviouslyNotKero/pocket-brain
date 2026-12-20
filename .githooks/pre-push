@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+run() {
+  echo "pre-push: $*"
+  "$@" || { echo "pre-push: \"$*\" failed, so the push is blocked."; exit 1; }
+}
+
+run bash scripts/scan-personal.sh
+run npx jest
+run npx tsc --noEmit
+run npx expo lint
