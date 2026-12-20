@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { Settings } from 'lucide-react-native';
 import { useState } from 'react';
+import { View } from 'react-native';
 import { IconButton } from '../components/Button';
 import { Screen } from '../components/Screen';
 import { dayLabel } from '../dates';
@@ -13,6 +14,7 @@ import { RingCard } from '../features/ring/Card';
 import { TasksCard } from '../features/tasks/Card';
 import { WeatherCard } from '../features/weather/Card';
 import { outbox } from '../lib/queue';
+import { space } from '../theme';
 import { refreshAll } from '../lib/remote';
 import { WeekHero } from './WeekHero';
 import { WorkoutCard } from './WorkoutCard';
@@ -42,8 +44,14 @@ export function Today() {
       <CalendarCard />
       <TasksCard />
       <WorkoutCard />
-      <MacrosCard />
-      <DayLogCard />
+      <View style={{ flexDirection: 'row', gap: space.m }}>
+        <View style={{ flex: 1 }}>
+          <MacrosCard />
+        </View>
+        <View style={{ flex: 1 }}>
+          <DayLogCard />
+        </View>
+      </View>
       <DebriefCard />
     </Screen>
   );
