@@ -4,14 +4,17 @@ The single source of truth for who is doing what. Update it after every feature.
 
 ## Unfinished
 
-- Nothing is in progress. Every feature is merged. Nothing has run on a phone or against a real Google account yet.
-- Journal has no undo for a debrief that is still waiting to send.
+- 20 Dec work is on the `integration` branch, not yet on `main` or pushed: safety net, sync fixes, briefs, debrief undo and retry fix, EAS Update and the rest alert. It needs one preview build and the phone checks in `docs/PLAN.md`.
+- Nothing has run on a phone or against a real Google account yet.
+- EAS Update is set up but not done until a published test update reaches the installed APK (checklist in the README).
 - Not yet tested by hand: day log entries across midnight and with custom times, the morning check-in, and food search, quantity and editing.
 - Ring: built against Ultrahuman's documented response and never tried with a real token, so real units, date ranges and rate limits are unknown.
 - On web the workout clock is cut to "1:…" at 1.5 times text size. Android should shrink it to fit; not yet seen on a phone.
-- A debrief that shares most of its lines with one being retried, and lands between attempts, is taken as the retried one and skipped.
-- In `src/state.tsx`: `syncRoutines` has no lock, and `refresh` can use an old list of finished workouts.
-- The rest timer cannot alert in the background.
+- The Today card still reads morning briefs from the journal only, not the Briefs doc.
+- Undo on a waiting debrief clears it rather than putting the text back in the form.
+- A debrief tried on an older build and still waiting when the new APK arrives could be written twice once.
+- Coming back to the app after a rest alert fired gives one extra in-app buzz.
+- A stale refresh can clear the loading spinner of a newer one (cosmetic).
 
 ## Status
 
@@ -34,6 +37,11 @@ The single source of truth for who is doing what. Update it after every feature.
 | 16 | Hands-on test of saving food, day log and journal entries | `fix/flow-qa` | done |
 | 15 | Check of every screen against the references: tab bar fade, wrapping chips, 320 wide, contrast | `fix/design-qa` | done |
 | 14 | Leftover data bugs: retry counts everywhere, weather offline, removing refused ticks | `fix/followups` | done |
+| 17 | Safety net: Jest exits, personal-data scan, pre-push hook | `fix/safety` | merged to integration |
+| 18 | Sync: one routine sync, workout sync and refresh at a time, results dropped after a sheet or account change | `fix/sync` | merged to integration |
+| 19 | Briefs doc on the journal screen, debrief undo, App ref line for retries | `feat/briefs` | merged to integration |
+| 20 | EAS Update with a fingerprint runtime and a preview channel | `feat/updates` | merged to integration, needs the update check |
+| 21 | Rest timer notification in the background | `feat/rest-alert` | merged to integration, needs a build |
 
 "Done" means built, reviewed, tested against the fake Google and merged. Nothing here has run on a phone or against a real Google account yet.
 
@@ -49,6 +57,12 @@ The single source of truth for who is doing what. Update it after every feature.
 - **Style source.** `design/STYLE.md` comes from five reference images that stay on the owner's machine, out of git.
 - **Android backup covers only app preferences.** The secure-storage plugin leaves the ring token out of backups, and the app's main local data, with unsent entries and the cache, stays out too. A restore can therefore never resend entries that were already sent. The Sheet and Docs remain the full record.
 - **Ring data stays on the phone.** The API token goes in secure storage and nothing from the ring is written to Google.
+
+- **Sync runs one at a time.** Routine sync, workout sync and refresh each run again when called while busy. A routine saved during a sync stays waiting until it lands. Results from a sync that started before a sheet or account change are dropped.
+- **Debrief retries use an App ref line.** Each debrief written to the journal ends with an `App ref` line. A retry skips only when its own ref is already in the doc.
+- **A link saved on the phone wins over the build setting**, so a wrong link can be fixed in Settings without a new build.
+- **EAS Update uses the fingerprint runtime version**, so an old APK never gets JavaScript that needs newer native code. The app never reloads itself; updates apply on the next cold start.
+- **The personal-data scan prevents accidental leaks only.** `EXPO_PUBLIC_` values are built into the APK; access depends on the files staying private.
 
 ## Open questions
 

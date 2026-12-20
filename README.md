@@ -37,11 +37,17 @@ Link a Google Doc in Settings. The app reads the bullets under any heading with 
 
 The box on Today adds a dated bullet to the Quick capture section of the same doc. It works offline and sends when you are back online. If the doc has no such heading, the app adds one at the end.
 
+### Journal and morning briefs
+
+Link a journal doc to read evening debriefs and add one with a short form. A debrief still waiting to send has an Undo button. Each debrief the app writes ends with an `App ref` line, which the app hides; it lets a retry tell its own entry apart from a similar one.
+
+Link a Briefs doc to show each day's morning brief above that day's debrief. Each brief starts with a heading whose text begins "Morning brief" followed by a date, such as "Morning brief · Sun 20 Dec 2026", "Morning brief - 2026-12-20" or "Morning brief 20 Dec 2026". Paragraphs, bullets and sub-headings below it belong to that brief until the next such heading. A heading without a date and text before the first brief are ignored.
+
 ### Gym
 
 - Routines with warm-ups, supersets, rep ranges and notes
 - Each set shows what you did last time and empty boxes fill in from last time when you tick the set
-- Rest timer after each ticked set (skipped inside a superset until its last exercise), with vibration when it ends
+- Rest timer after each ticked set (skipped inside a superset until its last exercise), with vibration when it ends and a notification when the app is in the background or the screen is off. The app asks for notification permission the first time a rest starts
 - Tap a set number to mark it as a warm-up, failure or drop set; hold it to delete the set
 - Add, replace, reorder or remove exercises, change rest time and save the workout back as a routine
 - PRs on finish (heaviest weight and best estimated one-rep max) and a chart per exercise
@@ -76,7 +82,9 @@ None of these live in the code. Set them as EAS environment variables for the `p
 
 - `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`: the web client ID from your Google Cloud project (required for sign-in)
 - `EXPO_PUBLIC_SHEET_ID`: your sheet's ID, so a fresh install starts with it (optional, you can paste the link in the app instead)
-- `EXPO_PUBLIC_HUB_DOC_ID`, `EXPO_PUBLIC_JOURNAL_DOC_ID`, `EXPO_PUBLIC_DAY_LOG_SHEET_ID` and `EXPO_PUBLIC_MACRO_SHEET_ID`: the same for the other links in Settings (optional)
+- `EXPO_PUBLIC_HUB_DOC_ID`, `EXPO_PUBLIC_JOURNAL_DOC_ID`, `EXPO_PUBLIC_BRIEFS_DOC_ID`, `EXPO_PUBLIC_DAY_LOG_SHEET_ID` and `EXPO_PUBLIC_MACRO_SHEET_ID`: the same for the other links in Settings (optional). A link pasted in Settings wins over these
+
+These values are built into the APK, so anyone with the APK can read them. They are not secrets: access depends on the files staying private to your Google account. Never put secrets or tokens in `EXPO_PUBLIC_` values.
 - `ANDROID_PACKAGE`: your own Android package name, such as `com.yourname.pocketbrain` (optional, it must match your Android OAuth client)
 
 ```sh
@@ -118,6 +126,26 @@ The APK lands in `android/app/build/outputs/apk/release/`. This build is signed 
 ```sh
 keytool -list -v -keystore android/app/debug.keystore -alias androiddebugkey -storepass android -keypass android
 ```
+
+## App updates (EAS Update)
+
+The preview build checks for JavaScript updates on the `preview` channel when it opens and when it comes back to the foreground, downloads them in the background and applies them on the next cold start. It never reloads during a workout. Settings shows the running update or "built-in".
+
+The feature is not done until this check passes:
+
+1. Build one preview APK and install it. Settings should say "built-in · preview channel"
+2. Make a visible JavaScript-only change, such as a screen title
+3. Run `npx eas-cli@latest update --channel preview --environment preview --message "test"`
+4. Close the app fully and reopen it. Wait a minute, then close and reopen it again. The change should show and Settings should show the update
+5. If it does not show, check that the update's runtime version matches the build's
+
+Native changes (new native packages, an SDK upgrade, app.json plugins, icons, permissions) still need a new build. The fingerprint runtime version stops old APKs from getting updates they cannot run.
+
+## Before you push
+
+Run `npm run scan` to check the repo for personal data. It fails on email addresses, Google file and client IDs and any word listed in `.personal-words`. Put one word or phrase per line in `.personal-words` at the repo root; lines starting with # are skipped. Git ignores this file, so it never leaves your machine.
+
+`npm install` sets up a pre-push hook that runs the scan, the tests, tsc and lint and blocks the push if any fail. The scan only stops accidental leaks. It is not a security control.
 
 ## Code
 
