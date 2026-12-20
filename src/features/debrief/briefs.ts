@@ -10,6 +10,8 @@ const dayLine = /^===\s*(\d{4}-\d{2}-\d{2})\s*===$/;
 const pageLine = /^page:\s*(.*)$/i;
 const itemLine = /^[-*•]\s+(.*)$/;
 
+export const weatherOf = (day: BriefDay | undefined): BriefSection | null => day?.sections.find((s) => s.known && s.label === 'Weather') ?? null;
+
 export const webLink = (text: string): string | null => (/^https?:\/\/\S+$/i.test(text.trim()) ? text.trim() : null);
 
 const realDay = (text: string): string | null => {

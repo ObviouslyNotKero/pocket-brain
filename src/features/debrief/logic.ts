@@ -261,10 +261,12 @@ export const eveningsOn = (journal: Journal, date: string) => journal.entries.fi
 
 export type CardState = { show: 'evening' } | { show: 'morning'; brief: Entry } | null;
 
-export function cardState(journal: Journal, now: Date): CardState {
+export function cardState(journal: Journal | null, now: Date, briefs: Entry[] | null = null): CardState {
   const hour = now.getHours();
-  if (hour >= 18 || hour < 4) return eveningsOn(journal, debriefDay(now)).length === 0 ? { show: 'evening' } : null;
-  const brief = hour < 12 ? journal.entries.find((e) => e.kind === 'morning' && e.date === ymd(now)) : undefined;
+  if (hour >= 18 || hour < 4) return journal && eveningsOn(journal, debriefDay(now)).length === 0 ? { show: 'evening' } : null;
+  if (hour >= 12) return null;
+  const today = (e: Entry) => e.kind === 'morning' && e.date === ymd(now);
+  const brief = briefs?.find(today) ?? journal?.entries.find(today);
   return brief ? { show: 'morning', brief } : null;
 }
 

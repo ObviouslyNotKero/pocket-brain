@@ -10,7 +10,7 @@ The single source of truth for who is doing what. Update it after every feature.
 - Not yet tested by hand: day log entries across midnight and with custom times, the morning check-in, and food search, quantity and editing.
 - Ring: built against Ultrahuman's documented response and never tried with a real token, so real units, date ranges and rate limits are unknown.
 - On web the workout clock is cut to "1:…" at 1.5 times text size. Android should shrink it to fit; not yet seen on a phone.
-- The Today card still reads morning briefs from the journal only, not the Briefs doc. The Briefs reader stays off until a Briefs doc link or `EXPO_PUBLIC_BRIEFS_DOC_ID` is set.
+- The Briefs reader stays off until a Briefs doc link or `EXPO_PUBLIC_BRIEFS_DOC_ID` is set. Without it, the Today card falls back to briefs in the journal.
 - Undo on a waiting debrief clears it rather than putting the text back in the form.
 - A debrief tried on an older build and still waiting when the new APK arrives could be written twice once.
 - Coming back to the app after a rest alert fired gives one extra in-app buzz.
@@ -46,6 +46,7 @@ The single source of truth for who is doing what. Update it after every feature.
 | 21 | Rest timer notification in the background | `feat/rest-alert` | merged to integration, needs a build |
 | 22 | Fixes from the independent review: routine saved during a pull, workout sent during a refresh, send retry, push scan, old debrief retries | `fix/sync-review`, `fix/scan-pushed`, `fix/debrief-legacy` | merged to integration |
 | 23 | Morning briefs as cards: dated days with labelled sections, a Weather card, list cards and an Open full brief button | `integration` | done, needs the Briefs doc link on the phone |
+| 24 | Today brief card reads today's brief from the Briefs doc, with its Weather card and a link to the full brief in Journal | `integration` | done, needs the Briefs doc link on the phone |
 
 "Done" means built, reviewed, tested against the fake Google and merged. Nothing here has run on a phone or against a real Google account yet.
 

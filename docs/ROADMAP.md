@@ -39,7 +39,7 @@ Each is done when its logic has tests, typecheck and lint pass, and the screen f
 
 ## Later
 
-- **Today weather from the brief.** The Today screen can reuse today's Weather card from the morning brief (`WeatherCard` in `src/features/debrief/BriefCards.tsx`). Not built yet.
+- **Today weather from the brief.** The Today brief card already shows the brief's Weather card in the morning (`WeatherCard` in `src/features/debrief/BriefCards.tsx`). Still open: whether it should replace the separate Weather card on Today.
 
 ## Not doing
 

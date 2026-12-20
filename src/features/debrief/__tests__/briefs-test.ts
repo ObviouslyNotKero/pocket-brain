@@ -2,8 +2,8 @@ import { addDays, ymd } from '../../../dates';
 import { demo, seed } from '../../../demo/data';
 import { demoIds } from '../../../demo/ids';
 import { DocModel, getDoc, Para } from '../../../lib/docs';
-import { parseBriefs, webLink, withBriefs } from '../briefs';
-import { Entry, Kind } from '../logic';
+import { parseBriefs, weatherOf, webLink, withBriefs } from '../briefs';
+import { cardState, emptyJournal, Entry, Kind } from '../logic';
 
 type Row = { text: string; heading?: number; bullet?: boolean };
 
@@ -156,4 +156,31 @@ test('the demo Briefs doc reads into three days of briefs', async () => {
   const briefs = parseBriefs(await getDoc(demoIds.briefs));
   expect(briefs.map((b) => b.date)).toEqual([0, -1, -2].map((n) => ymd(addDays(today, n))));
   expect(briefs.every((b) => (b.brief?.sections.length ?? 0) > 1 && b.brief?.page)).toBe(true);
+});
+
+const at = (h: number) => new Date(2026, 11, 18, h);
+const fromDoc = parseBriefs(docOf(lines('=== 2026-12-18 ===\n## Weather\nRain from 3 PM\n## Calendar\n- Dentist\nPage: https://example.com/b\n=== 2026-12-17 ===\n## Notes\nOld')));
+const journalBrief = entry('2026-12-18', 'morning', 'journal brief');
+
+test('the Today card shows today\'s brief from the Briefs doc in the morning', () => {
+  const state = cardState({ ...emptyJournal, entries: [journalBrief] }, at(8), fromDoc);
+  expect(state).toEqual({ show: 'morning', brief: fromDoc[0] });
+});
+
+test('the Today card falls back to the journal brief when the Briefs doc has nothing for today', () => {
+  const older = fromDoc.filter((e) => e.date !== '2026-12-18');
+  expect(cardState({ ...emptyJournal, entries: [journalBrief] }, at(8), older)).toEqual({ show: 'morning', brief: journalBrief });
+});
+
+test('with only the Briefs doc linked the morning shows its brief and the evening asks for nothing', () => {
+  expect(cardState(null, at(8), fromDoc)).toEqual({ show: 'morning', brief: fromDoc[0] });
+  expect(cardState(null, at(19), fromDoc)).toBeNull();
+  expect(cardState(null, at(14), fromDoc)).toBeNull();
+  expect(cardState(null, at(8), null)).toBeNull();
+});
+
+test('the weather section of a brief is found by its label', () => {
+  expect(weatherOf(fromDoc[0].brief)?.lines).toEqual([{ kind: 'text', text: 'Rain from 3 PM' }]);
+  expect(weatherOf(fromDoc[1].brief)).toBeNull();
+  expect(weatherOf(undefined)).toBeNull();
 });

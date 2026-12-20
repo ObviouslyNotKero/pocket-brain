@@ -1,5 +1,5 @@
 import { Apple, Briefcase, CalendarDays, CloudSun, CornerDownRight, Dumbbell, ExternalLink, FileText, ListTodo, LucideIcon, Mail, StickyNote, Sunrise, Target } from 'lucide-react-native';
-import { useState } from 'react';
+import { ReactNode, useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
@@ -45,7 +45,7 @@ function Row({ line, hue }: { line: BriefLine; hue: string }) {
   );
 }
 
-export function WeatherCard({ section }: { section: BriefSection }) {
+export function WeatherCard({ section, footer }: { section: BriefSection; footer?: ReactNode }) {
   const [first, ...rest] = section.lines;
   return (
     <Card title="Weather" icon={CloudSun} hue={hues.weather}>
@@ -59,6 +59,7 @@ export function WeatherCard({ section }: { section: BriefSection }) {
           {line.text}
         </Text>
       ))}
+      {footer}
     </Card>
   );
 }
