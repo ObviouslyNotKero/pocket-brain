@@ -14,10 +14,12 @@ import { ConnectPrompt } from '../../source';
 import { useApp } from '../../state';
 import { colors, hues, space, type } from '../../theme';
 import { useNow } from '../../useNow';
+import { withBriefs } from './briefs';
 import { EntryBody, EntryCard } from './EntryCard';
 import { DebriefForm } from './Form';
 import { canSave, dayName, debriefDay, Entry, eveningsOn, hasDebrief, isTouched, Kind, toDebrief } from './logic';
 import { MoodStrip } from './MoodStrip';
+import { useBriefs } from './useBriefs';
 import { useDraft } from './useDraft';
 import { useJournal } from './useJournal';
 
@@ -27,6 +29,7 @@ const settle = 1000;
 const emptyText = {
   morning: 'No morning briefs yet. The app looks for headings with "morning" or "brief" in them, such as "Morning brief, Thu 17 Dec".',
   evening: 'No evening debriefs yet. The app looks for headings that start with a date, such as "Thu 17 Dec", usually under a heading called "Entries".',
+  linkedMorning: 'No morning briefs yet. Each brief in your Briefs doc starts with a heading like "Morning brief 20 Dec 2026".',
   all: 'Nothing here yet. The app looks for headings that start with a date, such as "Thu 17 Dec", and headings with "morning" or "brief" in them.',
 };
 
@@ -45,6 +48,7 @@ function keyed(entries: Entry[]): { key: string; entry: Entry }[] {
 
 export function DebriefScreen() {
   const { source, remote, pending, journal } = useJournal();
+  const briefs = useBriefs();
   const { setMessage } = useApp();
   const { draft, change, clear } = useDraft();
   const now = new Date(useNow());
@@ -78,7 +82,7 @@ export function DebriefScreen() {
   const refresh = async () => {
     setRefreshing(true);
     await outbox.flush();
-    await remote.refresh();
+    await Promise.all([remote.refresh(), briefs.remote.refresh()]);
     setRefreshing(false);
   };
 
@@ -109,9 +113,11 @@ export function DebriefScreen() {
   };
 
   const shownOnTop = ready && !showForm ? existing : [];
-  const listed = journal.entries.filter((e) => !shownOnTop.includes(e));
+  const entries = withBriefs(journal.entries, briefs.list);
+  const listed = entries.filter((e) => !shownOnTop.includes(e));
   const list = keyed(listed.filter((e) => !filter || e.kind === filter));
-  const known = !!remote.data || journal.entries.length > 0;
+  const known = !!remote.data || entries.length > 0;
+  const empty = filter === 'morning' && briefs.list ? emptyText.linkedMorning : emptyText[filter ?? 'all'];
   const pickFilter = (kind: Kind | 'all') => {
     setFilter(kind === 'all' ? null : kind);
     setLimit(page);
@@ -156,8 +162,9 @@ export function DebriefScreen() {
         </>
       ) : null}
       <Problem text={remote.error} />
+      <Problem text={briefs.remote.error && `Briefs doc, ${briefs.remote.error}`} />
       {!known && remote.loading ? <Text style={type.dim}>Loading your journal...</Text> : null}
-      {known && list.length === 0 ? <Text style={[type.dim, { marginTop: space.m }]}>{shownOnTop.length > 0 && filter !== 'morning' ? 'Earlier entries show up here.' : emptyText[filter ?? 'all']}</Text> : null}
+      {known && list.length === 0 ? <Text style={[type.dim, { marginTop: space.m }]}>{shownOnTop.length > 0 && filter !== 'morning' ? 'Earlier entries show up here.' : empty}</Text> : null}
       <View style={{ marginTop: space.m }}>
         {list.slice(0, limit).map(({ key, entry }, i) => (
           <EntryCard key={key} entry={entry} now={now} newest={i === 0} error={error} />

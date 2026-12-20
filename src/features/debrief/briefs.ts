@@ -21,3 +21,12 @@ export function parseBriefs(doc: DocModel, now: Date): Entry[] {
     .map((b): Entry => ({ date: b.date, kind: 'morning', title: b.title, fields: fieldsOf(b.body), lines: b.body.map((l) => l.text) }))
     .sort((a, b) => b.date.localeCompare(a.date));
 }
+
+const dayThenKind = (a: Entry, b: Entry) => b.date.localeCompare(a.date) || (a.kind === b.kind ? 0 : a.kind === 'morning' ? -1 : 1);
+
+export function withBriefs(entries: Entry[], briefs: Entry[] | null): Entry[] {
+  if (!briefs) return entries;
+  const covered = new Set(briefs.map((b) => b.date));
+  const kept = entries.filter((e) => e.kind !== 'morning' || !covered.has(e.date));
+  return [...briefs, ...kept].sort(dayThenKind);
+}

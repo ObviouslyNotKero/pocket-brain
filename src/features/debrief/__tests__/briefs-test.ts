@@ -1,5 +1,9 @@
-import { DocModel, Para } from '../../../lib/docs';
-import { parseBriefs } from '../briefs';
+import { addDays, ymd } from '../../../dates';
+import { demo, seed } from '../../../demo/data';
+import { demoIds } from '../../../demo/ids';
+import { DocModel, getDoc, Para } from '../../../lib/docs';
+import { parseBriefs, withBriefs } from '../briefs';
+import { Entry, Kind } from '../logic';
 
 type Row = { text: string; heading?: number; bullet?: boolean };
 
@@ -77,4 +81,31 @@ test('a brief reads into a morning entry with its heading as the title and label
 
 test('a date without a year takes the nearest past year', () => {
   expect(parseBriefs(docOf([{ text: 'Morning brief · Sun 20 Dec', heading: 2 }, { text: 'Today.' }]), now).map((b) => b.date)).toEqual(['2026-12-20']);
+});
+
+const entry = (date: string, kind: Kind, text = `${kind} ${date}`): Entry => ({ date, kind, title: text, fields: [{ label: '', text }], lines: [text] });
+
+test('with no Briefs doc the journal entries are shown as they are', () => {
+  const journal = [entry('2026-12-19', 'evening'), entry('2026-12-19', 'morning'), entry('', 'evening')];
+  expect(withBriefs(journal, null)).toBe(journal);
+});
+
+test('each day shows its morning brief and then its evening debrief, newest day first', () => {
+  const journal = [entry('2026-12-19', 'evening'), entry('2026-12-17', 'evening'), entry('', 'evening', 'undated')];
+  const briefs = [entry('2026-12-20', 'morning'), entry('2026-12-19', 'morning'), entry('2026-12-18', 'morning')];
+  expect(withBriefs(journal, briefs).map((e) => e.title)).toEqual(['morning 2026-12-20', 'morning 2026-12-19', 'evening 2026-12-19', 'morning 2026-12-18', 'evening 2026-12-17', 'undated']);
+});
+
+test('a brief in the Briefs doc replaces a journal brief for the same day and leaves other days alone', () => {
+  const journal = [entry('2026-12-19', 'morning', 'journal 19'), entry('2026-12-18', 'morning', 'journal 18')];
+  const briefs = [entry('2026-12-19', 'morning', 'briefs 19')];
+  expect(withBriefs(journal, briefs).map((e) => e.title)).toEqual(['briefs 19', 'journal 18']);
+});
+
+test('the demo Briefs doc reads into three days of briefs', async () => {
+  seed(demo);
+  const today = new Date();
+  const briefs = parseBriefs(await getDoc(demoIds.briefs), today);
+  expect(briefs.map((b) => b.date)).toEqual([0, -1, -2].map((n) => ymd(addDays(today, n))));
+  expect(briefs.every((b) => b.lines.length > 1)).toBe(true);
 });
