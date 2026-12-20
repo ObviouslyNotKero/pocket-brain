@@ -19,7 +19,8 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.obviouslynotkero.pocketbrain",
       "permissions": [
-        "android.permission.VIBRATE"
+        "android.permission.VIBRATE",
+        "android.permission.USE_EXACT_ALARM"
       ]
     },
     "web": {
@@ -48,6 +49,13 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "Pocket brain uses your location to show the weather where you are."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "enableRemoteNotifications": false
         }
       ]
     ],
