@@ -68,7 +68,7 @@ function Detail({ f, now }: { f: Forecast; now: Date }) {
     <View>
       <Now caption={differsFromDevice(f, now) ? `${sky.label}, ${localClock(f, now)} there` : sky.label} f={f} />
       {hours.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: space.l, marginHorizontal: -space.l }} contentContainerStyle={{ gap: space.s, paddingHorizontal: space.l }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: space.m, marginHorizontal: -space.m }} contentContainerStyle={{ gap: space.s, paddingHorizontal: space.m }}>
           {hours.map((h) => (
             <View key={h.time} style={[ui.tile, { alignItems: 'center', minWidth: 64 }]}>
               <Text style={type.label}>{hourLabel(h)}</Text>

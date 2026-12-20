@@ -23,7 +23,7 @@ const quarters = [1, 1, 1, 1];
 function CalorieGauge({ value, eaten }: { value: Standing; eaten: number }) {
   const color = value.state === 'over' ? { color: colors.danger } : null;
   return (
-    <View style={{ marginTop: space.s, marginBottom: space.xxl }}>
+    <View style={{ marginTop: space.s, marginBottom: space.l }}>
       <Gauge value={value.share ?? 0} segments={quarters} hue={standingHue(value)} label={`Calories, ${value.text}`}>
         <View aria-hidden style={{ width: '100%', alignItems: 'center' }}>
           {value.number ? (
@@ -120,7 +120,7 @@ export function MacrosScreen() {
       {data ? (
         <>
           <CalorieGauge value={kcal} eaten={eaten.kcal} />
-          <Card style={{ gap: space.l }}>
+          <Card style={{ gap: space.m }}>
             {(['protein_g', 'carbs_g', 'fat_g'] as const).map((m) => (
               <MacroRow key={m} macro={m} value={standing(m, eaten[m], targets[m])} />
             ))}

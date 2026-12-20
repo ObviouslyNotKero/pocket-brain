@@ -1,6 +1,7 @@
 import { arcPath, curve, gaugeArcs, plot } from '../components/shapes';
 import { compact, dayWords, recentDays } from '../logic';
-import { colors, hues, look, tint } from '../theme';
+import { TextStyle } from 'react-native';
+import { colors, hues, look, looks, motion, palette, space, tint, touch, type } from '../theme';
 
 const light = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -59,4 +60,42 @@ test('the OLED look keeps the page and cards pure black so the screen switches t
   expect(look).toBe('oled');
   expect(colors.bg).toBe('#000000');
   expect(colors.card).toBe('#000000');
+});
+
+const brightest = (hex: string) => Math.max(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
+
+test.each(Object.keys(looks) as (keyof typeof looks)[])('the %s look keeps every pair readable', (name) => {
+  const p = palette(name);
+  const text = [p.text, p.dim, p.faint, p.accent, p.danger, p.warn, p.good];
+  const below = (min: number, pairs: string[][]) => pairs.filter(([a, b]) => contrast(a, b) < min).map((x) => x.join(' on '));
+  expect(below(4.5, [p.bg, p.raised].flatMap((back) => text.map((front) => [front, back])))).toEqual([]);
+  expect(below(4.5, [[p.accentInk, p.accent], [p.text, p.selected]])).toEqual([]);
+  expect(below(3, [[p.selected, p.bg], [p.selected, p.raised]])).toEqual([]);
+});
+
+test.each(Object.keys(looks) as (keyof typeof looks)[])('the %s look has no surface in the band that smears on OLED', (name) => {
+  const p = palette(name);
+  expect(p.bg).toBe('#000000');
+  expect([p.raised, p.hairline, p.chart, p.selected].filter((c) => brightest(c) <= 0x10)).toEqual([]);
+});
+
+test('dim and faint are two clear steps apart', () => {
+  expect(contrast(colors.dim, colors.bg) - contrast(colors.faint, colors.bg)).toBeGreaterThan(2);
+});
+
+test('area hues are gone: each one is a neutral text colour', () => {
+  expect(new Set(Object.values(hues))).toEqual(new Set([colors.dim]));
+});
+
+test('type uses three weights and clear size steps', () => {
+  const styles: TextStyle[] = Object.values(type);
+  expect(new Set(styles.map((s) => s.fontFamily))).toEqual(new Set(['Manrope_400Regular', 'Manrope_600SemiBold', 'Manrope_700Bold']));
+  expect([...new Set(styles.map((s) => s.fontSize))].sort((a, b) => Number(a) - Number(b))).toEqual([12, 14, 16, 20, 28, 56]);
+  expect(styles.every((s) => s.fontWeight == null)).toBe(true);
+});
+
+test('spacing, touch and motion follow the scale', () => {
+  expect(Object.values(space)).toEqual([4, 8, 16, 24, 32, 48]);
+  expect(touch).toBe(48);
+  expect(Object.values(motion.duration).every((ms) => ms <= 250)).toBe(true);
 });

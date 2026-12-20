@@ -16,7 +16,7 @@ type Props = {
 const ink: Record<Kind, string> = { primary: colors.accentInk, ghost: colors.text, danger: colors.danger };
 
 const styles = StyleSheet.create({
-  box: { flexDirection: 'row', gap: space.s, borderRadius: radius.pill, paddingHorizontal: space.xl, paddingVertical: space.s, alignItems: 'center', justifyContent: 'center', minHeight: 44 },
+  box: { flexDirection: 'row', gap: space.s, borderRadius: radius.pill, paddingHorizontal: space.l, paddingVertical: space.s, alignItems: 'center', justifyContent: 'center', minHeight: 44 },
   primary: { backgroundColor: colors.accent, minHeight: 52 },
   ghost: { backgroundColor: colors.raised },
   danger: { backgroundColor: colors.dangerDim },

@@ -18,7 +18,7 @@ export function Toast() {
     <Pressable
       accessibilityLiveRegion="polite"
       onPress={() => setMessage(null)}
-      style={{ position: 'absolute', left: space.l, right: space.l, bottom: insets.bottom + tabBarSpace, backgroundColor: colors.raised, borderRadius: radius.card, paddingVertical: 14, paddingHorizontal: space.xl, borderWidth: 1, borderColor: colors.line }}
+      style={{ position: 'absolute', left: space.m, right: space.m, bottom: insets.bottom + tabBarSpace, backgroundColor: colors.raised, borderRadius: radius.card, paddingVertical: 14, paddingHorizontal: space.l, borderWidth: 1, borderColor: colors.line }}
     >
       <Text style={[type.body, { fontSize: 14, lineHeight: 20 }]}>{text}</Text>
     </Pressable>

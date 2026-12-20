@@ -10,11 +10,11 @@ export function Sheet({ title, items, visible, onClose }: Props) {
   const insets = useSafeAreaInsets();
   return (
     <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <View style={{ flex: 1, paddingTop: insets.top + space.xxxl, justifyContent: 'flex-end' }}>
+      <View style={{ flex: 1, paddingTop: insets.top + space.xl, justifyContent: 'flex-end' }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close menu" style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} onPress={onClose} />
         <ScrollView
           style={{ flexGrow: 0, flexShrink: 1, backgroundColor: colors.card, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card, borderWidth: 1, borderBottomWidth: 0, borderColor: colors.edge }}
-          contentContainerStyle={{ padding: space.m, paddingBottom: insets.bottom + space.l }}
+          contentContainerStyle={{ padding: space.m, paddingBottom: insets.bottom + space.m }}
         >
           {title ? <Text style={[type.dim, { textAlign: 'center', marginVertical: space.s }]}>{title}</Text> : null}
           {items.map((it) => (

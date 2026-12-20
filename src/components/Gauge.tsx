@@ -16,7 +16,7 @@ type Props = {
 const sweep = 204;
 
 export function Gauge({ value, label, segments = [1], hue = colors.accent, size: wanted = 300, children }: Props) {
-  const size = Math.min(wanted, useWindowDimensions().width - space.l * 2);
+  const size = Math.min(wanted, useWindowDimensions().width - space.m * 2);
   const glow = `glow${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const thick = size * 0.075;
   const r = (size - thick) / 2;

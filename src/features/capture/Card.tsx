@@ -42,7 +42,7 @@ export function CaptureCard() {
           placeholder="Capture a thought"
           returnKeyType="send"
           submitBehavior="submit"
-          style={{ flex: 1, minHeight: 52, borderRadius: radius.pill, paddingHorizontal: space.xl }}
+          style={{ flex: 1, minHeight: 52, borderRadius: radius.pill, paddingHorizontal: space.l }}
         />
         <IconButton
           icon={ArrowUp}
@@ -54,7 +54,7 @@ export function CaptureCard() {
         />
       </View>
       {pending.map((p) => (
-        <View key={p.id} style={[ui.row, { marginTop: space.s, paddingLeft: space.xl }]}>
+        <View key={p.id} style={[ui.row, { marginTop: space.s, paddingLeft: space.l }]}>
           <Text style={[type.dim, { flex: 1 }]} numberOfLines={2}>
             {p.payload.line}
           </Text>

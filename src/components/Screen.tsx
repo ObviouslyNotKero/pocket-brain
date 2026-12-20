@@ -28,11 +28,11 @@ export function Screen({ title, aside, subtitle, tab, action, refreshing, onRefr
       <ScrollView
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: insets.top + space.m, paddingHorizontal: space.l, paddingBottom: insets.bottom + (tab ? tabBarSpace : space.xxxl) }}
+        contentContainerStyle={{ paddingTop: insets.top + space.m, paddingHorizontal: space.m, paddingBottom: insets.bottom + (tab ? tabBarSpace : space.xl) }}
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.dim} colors={[colors.ink]} progressBackgroundColor={colors.accent} progressViewOffset={insets.top} /> : undefined}
       >
         {tab ? null : <IconButton icon={ChevronLeft} label="Back" onPress={back} filled style={{ marginBottom: space.s }} />}
-        <View style={[ui.row, { marginBottom: space.l, gap: space.m, minHeight: 44 }]}>
+        <View style={[ui.row, { marginBottom: space.m, gap: space.m, minHeight: 44 }]}>
           <View style={{ flex: 1 }}>
             <Text accessibilityRole="header" style={type.h1}>
               {aside ? `${title}, ` : title}

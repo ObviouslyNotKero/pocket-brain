@@ -146,11 +146,11 @@ export function DebriefScreen() {
       {ready && draft && showForm ? <DebriefForm draft={draft} day={day} days={days} now={now} saving={saving} onDay={pickDay} onChange={change} onSave={save} /> : null}
       {shownOnTop.length > 0 ? (
         <Card title="Evening debrief" icon={Moon} hue={hues.journal}>
-          <View style={{ marginBottom: space.l }}>
+          <View style={{ marginBottom: space.m }}>
             <Segmented label="Day" options={days.map((d) => ({ value: d, label: dayName(d, now) }))} value={day} onChange={pickDay} />
           </View>
           {shownOnTop.map((entry, i) => (
-            <View key={i} style={[{ marginBottom: space.l }, i > 0 ? { paddingTop: space.l, borderTopWidth: 1, borderColor: colors.line } : null]}>
+            <View key={i} style={[{ marginBottom: space.m }, i > 0 ? { paddingTop: space.m, borderTopWidth: 1, borderColor: colors.line } : null]}>
               <EntryBody entry={entry} />
               <Waiting count={entry.waiting ? 1 : 0} error={error} />
               <UndoButton onUndo={undoOf(entry)} />

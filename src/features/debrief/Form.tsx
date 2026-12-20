@@ -82,7 +82,7 @@ export function DebriefForm({ draft, day, days, now, saving, onDay, onChange, on
   const ready = canSave(draft);
   return (
     <Card title="Evening debrief" icon={Moon} hue={hues.journal}>
-      <View style={{ marginBottom: space.l }}>
+      <View style={{ marginBottom: space.m }}>
         <Segmented label="Day" options={days.map((d) => ({ value: d, label: dayName(d, now) }))} value={day} onChange={onDay} />
       </View>
       {fields.map((f) => (

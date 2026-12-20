@@ -175,21 +175,21 @@ export function Workout() {
 
   return (
     <KeyboardAvoidingView style={ui.screen} behavior="padding">
-      <View style={[ui.row, { gap: space.s, paddingTop: insets.top + space.s, paddingHorizontal: space.l, paddingBottom: space.s }]}>
+      <View style={[ui.row, { gap: space.s, paddingTop: insets.top + space.s, paddingHorizontal: space.m, paddingBottom: space.s }]}>
         <IconButton icon={ChevronDown} label="Minimise workout" filled onPress={back} />
         <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit style={[type.num, { flex: 1, textAlign: 'center' }]}>{fmtClock((now - w.startedAt) / 1000)}</Text>
         <IconButton icon={Ellipsis} label="Workout options" filled onPress={topMenu} />
         <Button title="Finish" onPress={finish} style={{ minHeight: 44 }} />
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.l, paddingBottom: insets.bottom + (rest ? 180 : space.xxxl) }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.m, paddingBottom: insets.bottom + (rest ? 180 : space.xl) }}>
         <TextInput
           accessibilityLabel="Workout name"
           value={w.title}
           onChangeText={(t) => app.edit((x) => ({ ...x, title: t }))}
-          style={[type.h1, { minWidth: 0, marginBottom: space.l, paddingHorizontal: space.m, paddingVertical: space.s, borderRadius: radius.tile, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.faint }]}
+          style={[type.h1, { minWidth: 0, marginBottom: space.m, paddingHorizontal: space.m, paddingVertical: space.s, borderRadius: radius.tile, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.faint }]}
         />
         <ProgressBar value={setCount ? doneCount / setCount : 0} label="Sets done" />
-        <Text style={[type.dim, { marginTop: space.m, marginBottom: space.l }]}>
+        <Text style={[type.dim, { marginTop: space.m, marginBottom: space.m }]}>
           {setCount === 0 ? 'Add an exercise to start logging sets.' : `${doneCount} of ${setCount} sets done. Tap a set number to mark it as a warm-up, failure or drop set. Hold it to delete.`}
         </Text>
         {w.exercises.map((ex, ei) => (

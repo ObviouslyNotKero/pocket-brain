@@ -57,7 +57,7 @@ export function WorkoutCard({ pick }: { pick?: boolean }) {
       <Card>
         <Tag text="In progress" />
         <Text style={[type.h1, { marginTop: space.s }]}>{active.title}</Text>
-        <View style={[ui.wrap, { marginVertical: space.l }]}>
+        <View style={[ui.wrap, { marginVertical: space.m }]}>
           <Fact icon={Timer} text={fmtClock((now - active.startedAt) / 1000)} />
           <Fact icon={Layers} text={`${all.filter((s) => s.done).length} of ${count(all.length, 'set')}`} />
         </View>
@@ -106,7 +106,7 @@ export function WorkoutCard({ pick }: { pick?: boolean }) {
       <Text style={[type.dim, { marginTop: space.s }]} numberOfLines={2}>
         {exerciseNames(next)}
       </Text>
-      <View style={[ui.wrap, { marginVertical: space.l }]}>
+      <View style={[ui.wrap, { marginVertical: space.m }]}>
         <Fact icon={Dumbbell} text={count(next.exercises.length, 'exercise')} />
         <Fact icon={Layers} text={count(workSets(next), 'set')} />
       </View>
