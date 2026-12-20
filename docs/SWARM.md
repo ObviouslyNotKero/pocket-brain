@@ -18,7 +18,7 @@ Unslop the app and make it look great, then cut its storage on the phone. Five r
 ## Where things are
 
 - Main working copy: `/home/claude/pocket-brain` (branch `design/unslop`). The `node_modules` there is a symlink; web exports must run in a worktree with real files.
-- Agent worktrees: `/home/claude/swarm/<name>`, one branch each, `node_modules` hardlinked with `cp -al /home/claude/obviouslynotkero/pocket-brain/node_modules`.
+- Agent worktrees: `/home/claude/swarm/<name>`, one branch each (`swarm/<name>`), made with `/home/claude/swarm/mkwt.sh <name>`; `node_modules` hardlinked from `/home/claude/swarm/size-config/node_modules`.
 - Baseline worktree: `/home/claude/swarm/base` (detached at the start of `design/unslop`).
 - Skills, cloned from GitHub and followed by hand: `/home/claude/plugins-src` (gstack, pstack, Matt Pocock, Karpathy, Expo).
 - Reference frames from the owner's planner video: `/home/claude/ref` (outside the repo; never commit them). The Drive "Pocket brain style" folder is empty and `design/refs` is not in this copy.
@@ -32,9 +32,9 @@ Unslop the app and make it look great, then cut its storage on the phone. Five r
 | --- | --- | --- |
 | 0 | Branch, screenshot script, before shots, this file | done |
 | 1 | Research: slop tells, great apps, Android and Material 3, audit of the current app, copy audit, storage baseline, UX laws | done |
-| 2 | Design system: STYLE.md, tokens, shared components | in progress |
-| 3 | Restyle every screen, one agent per area | not started |
-| 4 | Storage and speed: size, on-device data, Settings storage line, safe clear cache | 4a in progress (data layer and build config, no screens); 4b (Settings line and Clear cache button) after round 3 |
+| 2 | Design system: STYLE.md, tokens, shared components | done |
+| 3 | Restyle every screen, one agent per area | in progress (8 agents) |
+| 4 | Storage and speed: size, on-device data, Settings storage line, safe clear cache | 4a done (cache caps, pruning, no-store header, storageUsed and clearCache, tree shaking, arm64 only, R8, dark system UI, predictive back, embedded fonts); 4b (Settings line and Clear cache button, after numbers) after round 3 |
 | 5 | Independent review and fixes | not started |
 
 ## Plugins and where they are used
@@ -70,6 +70,11 @@ Made by the lead from the research and the owner's direction. Behaviour stays th
 
 ## Left
 
+- Round 3 (running), round 4b, round 5.
+- Owner questions so far: cap phone-only workouts? smaller offline day log and macros copies? haptics switch in Settings? Today order by time of day? clean the calorie example from pushed history?
+
+## Old left list
+
 - Rounds 2, 3, 4 (4a running), 5.
 
 ## Log
@@ -79,3 +84,5 @@ Made by the lead from the research and the owner's direction. Behaviour stays th
 - 20 Dec 23:55: slop, Android, audit and copy research done.
 - 21 Dec 00:10: great apps, storage and UX laws research done. Hit the 5-hour usage limit; stopped.
 - 21 Dec 03:52: resumed. Round 2, round 4a and the research compile started.
+- 21 Dec 05:00: research doc, round 4a (data and size) and round 2 merged. Bundle 4.75 MB to 2.74 MB (Android Hermes, source maps on); 12-month storage about 3.3 MB to 1.2 MB. 457 tests pass. Worktree node_modules now hardlinked from /home/claude/swarm/size-config/node_modules (has the new packages).
+- 21 Dec 05:05: round 3 started with 8 agents.
