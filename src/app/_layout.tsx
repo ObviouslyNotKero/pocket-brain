@@ -1,7 +1,3 @@
-import { Manrope_500Medium } from '@expo-google-fonts/manrope/500Medium';
-import { Manrope_600SemiBold } from '@expo-google-fonts/manrope/600SemiBold';
-import { Manrope_700Bold } from '@expo-google-fonts/manrope/700Bold';
-import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -9,6 +5,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Toast } from '../components/Toast';
+import { useAppFonts } from '../fonts';
 import { useUpdateCheck } from '../lib/updates';
 import { AppProvider, useApp } from '../state';
 import { useSync } from '../sync';
@@ -18,8 +15,8 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function Root() {
   const { ready, active } = useApp();
-  const [loaded, failed] = useFonts({ Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold });
-  const show = ready && (loaded || !!failed);
+  const fontsReady = useAppFonts();
+  const show = ready && fontsReady;
   useSync();
   useUpdateCheck(!!active);
   useEffect(() => {
