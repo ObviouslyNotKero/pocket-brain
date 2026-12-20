@@ -31,7 +31,7 @@ Unslop the app and make it look great, then cut its storage on the phone. Five r
 | Round | What | Status |
 | --- | --- | --- |
 | 0 | Branch, screenshot script, before shots, this file | done |
-| 1 | Research: slop tells, great apps, Android and Material 3, audit of the current app, copy audit, storage baseline, UX laws | done (compiling into docs/design-research.md) |
+| 1 | Research: slop tells, great apps, Android and Material 3, audit of the current app, copy audit, storage baseline, UX laws | done |
 | 2 | Design system: STYLE.md, tokens, shared components | in progress |
 | 3 | Restyle every screen, one agent per area | not started |
 | 4 | Storage and speed: size, on-device data, Settings storage line, safe clear cache | 4a in progress (data layer and build config, no screens); 4b (Settings line and Clear cache button) after round 3 |
@@ -59,15 +59,17 @@ Made by the lead from the research and the owner's direction. Behaviour stays th
 - Rows and sections by default. A card only for one tap target, a form that saves together or one Today module.
 - Spacing rhythm 8, 16, 32. Touch targets at least 48 dp. Motion under 250 ms with standard easing; respect reduced motion. Haptics through one helper with four meanings.
 - Copy from docs/design-research.md (copy audit and glossary).
+- Today leads with the day (what is next). Week progress stays visible above the fold as a compact row of day discs with the count, and may be Today's one live element; the big gauge is no longer the hero.
+- Meal form: drop the "Needed" and "Optional" placeholders; the calories label says it is required and validation explains the rest. The form stays always open.
 
 ## Done
 
 - Round 0: branch made, screenshot script added, before shots of 11 screens taken.
-- Round 1: seven research reports in `/home/claude/swarm/research/` (slop.md, great-apps.md, android.md, audit.md, copy.md, storage.md, ux-laws.md).
+- Round 1: seven research reports in `/home/claude/swarm/research/` (slop.md, great-apps.md, android.md, audit.md, copy.md, storage.md, ux-laws.md), compiled into docs/design-research.md; storage baseline in docs/storage.md.
+- docs/PLAN.md had the owner's calorie target as an example; replaced with a generic one (it stays in the pushed history of `integration`; cleaning that needs a history rewrite and the owner's OK).
 
 ## Left
 
-- Compile docs/design-research.md and the storage baseline in docs/storage.md.
 - Rounds 2, 3, 4 (4a running), 5.
 
 ## Log
