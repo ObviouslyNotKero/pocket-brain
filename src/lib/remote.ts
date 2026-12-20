@@ -21,6 +21,9 @@ const storageKey = (key: string) => `${prefix}${key}`;
 const familyOf = (key: string) => key.split(/[.:]/)[0];
 const trims = new Map<string, (data: any) => unknown>();
 let swept: Promise<void> | null = null;
+let epoch = 0;
+let wiping: Promise<void> = Promise.resolve();
+const stamp = (key: string) => `${epoch}.${versions.get(key) ?? 0}`;
 export const peek = (key: string): Remote<any> => entries.get(key) ?? blank;
 
 const set = (key: string, change: Partial<Remote<any>>) => {
@@ -59,20 +62,28 @@ export function trimStored<T>(family: string, trim: (data: T) => T) {
 }
 
 const keep = (key: string) => {
+  const turn = epoch;
   const { data, at } = peek(key);
   const trim = trims.get(familyOf(key));
   const raw = JSON.stringify({ data: trim && data != null ? trim(data) : data, at });
-  const saved = utf8Bytes(raw) > maxStoredBytes ? AsyncStorage.removeItem(storageKey(key)) : AsyncStorage.setItem(storageKey(key), raw);
-  saved.catch(() => {});
+  const tooBig = utf8Bytes(raw) > maxStoredBytes;
+  wiping
+    .then(() => {
+      if (turn !== epoch) return;
+      return tooBig ? AsyncStorage.removeItem(storageKey(key)) : AsyncStorage.setItem(storageKey(key), raw);
+    })
+    .catch(() => {});
   swept ??= sweep().catch(() => {});
 };
 
 const hydrate = (key: string) => {
   let p = hydrated.get(key);
   if (!p) {
-    p = AsyncStorage.getItem(storageKey(key))
+    const turn = epoch;
+    p = wiping
+      .then(() => AsyncStorage.getItem(storageKey(key)))
       .then((raw) => {
-        if (raw && peek(key).at == null) set(key, JSON.parse(raw));
+        if (raw && turn === epoch && peek(key).at == null) set(key, JSON.parse(raw));
       })
       .catch(() => {});
     hydrated.set(key, p);
@@ -88,9 +99,9 @@ export function refreshRemote(key: string, fetcher: () => Promise<unknown>): Pro
     set(key, { loading: true });
     try {
       for (let tries = 0; tries < 3; tries += 1) {
-        const before = versions.get(key) ?? 0;
+        const before = stamp(key);
         const data = await fetcher();
-        if ((versions.get(key) ?? 0) !== before) continue;
+        if (stamp(key) !== before) continue;
         set(key, { data, at: Date.now(), loading: false, error: null });
         keep(key);
         return;
@@ -114,6 +125,16 @@ export async function mutateRemote<T>(key: string, fn: (data: T) => T) {
   }
   const open = [...mounted].find((m) => m.key === key);
   if (error && open) refreshRemote(key, open.run);
+}
+
+export function forgetRemote(wipe: () => Promise<void>): Promise<void> {
+  epoch += 1;
+  entries.clear();
+  hydrated.clear();
+  listeners.forEach((l) => l());
+  const run = wiping.then(wipe);
+  wiping = run.catch(() => {});
+  return run;
 }
 
 export const refreshAll = () => Promise.all([...mounted].map(({ key, run }) => refreshRemote(key, run)));
