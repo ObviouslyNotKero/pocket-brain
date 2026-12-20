@@ -1,20 +1,43 @@
 import { StyleSheet } from 'react-native';
 
+const looks = {
+  oled: {
+    card: '#000000',
+    edge: '#1E2850',
+    highlight: '#5470CC',
+    raised: '#10152C',
+    capsule: '#2E3A72',
+    line: '#1A2244',
+    bar: '#34407A',
+    accent: '#AFC1FF',
+    accentDim: '#121A40',
+    shine: 0.4,
+  },
+  glow: {
+    card: '#080B14',
+    edge: '#161C33',
+    highlight: '#34457F',
+    raised: '#131931',
+    capsule: '#2C3666',
+    line: '#1A2140',
+    bar: '#323B68',
+    accent: '#9DAFEB',
+    accentDim: '#141B3D',
+    shine: 0.26,
+  },
+};
+
+export const look: keyof typeof looks = 'oled';
+const { shine, ...palette } = looks[look];
+export const shineStrength = shine;
+
 export const colors = {
   bg: '#000000',
-  card: '#151517',
-  edge: '#242427',
-  raised: '#232327',
-  capsule: '#48484B',
-  line: '#2C2C31',
-  text: '#FFFFFF',
-  dim: '#A1A1A8',
-  faint: '#909098',
-  mono: '#D3D3D5',
-  bar: '#4A4A4E',
-  accent: '#AEF341',
-  accentInk: '#10130A',
-  accentDim: '#1C2610',
+  text: '#F2F4FA',
+  dim: '#A6AECB',
+  faint: '#929BBB',
+  mono: '#CCD6F7',
+  accentInk: '#0A0F24',
   white: '#FFFFFF',
   ink: '#0A0A0A',
   good: '#45C486',
@@ -23,12 +46,13 @@ export const colors = {
   danger: '#FF6A4D',
   dangerDim: '#34160F',
   scrim: '#000000B3',
+  ...palette,
 };
 
 export const hues = {
-  gym: '#D3D3D5',
+  gym: '#CCD6F7',
   food: '#FF7A3D',
-  tasks: '#AEF341',
+  tasks: palette.accent,
   calendar: '#A98BFF',
   weather: '#36B6FD',
   dayLog: '#EECF2F',
@@ -69,6 +93,6 @@ export const ui = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
-  card: { backgroundColor: colors.card, borderRadius: radius.card, borderWidth: 1, borderColor: colors.edge, padding: space.l, marginBottom: space.m },
+  card: { backgroundColor: colors.card, borderRadius: radius.card, borderWidth: 1, borderColor: colors.edge, borderTopColor: colors.highlight, padding: space.l, marginBottom: space.m },
   tile: { backgroundColor: colors.raised, borderRadius: radius.tile, padding: space.m },
 });

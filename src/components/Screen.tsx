@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, RefreshControl, ScrollView, Text, View } from 're
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, space, tabBarSpace, type, ui } from '../theme';
 import { IconButton } from './Button';
+import { Shine } from './Shine';
 
 type Props = {
   title: string;
@@ -23,8 +24,9 @@ export function Screen({ title, aside, subtitle, tab, action, refreshing, onRefr
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
     <KeyboardAvoidingView style={ui.screen} behavior="padding">
+      <Shine />
       <ScrollView
-        style={ui.screen}
+        style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingTop: insets.top + space.m, paddingHorizontal: space.l, paddingBottom: insets.bottom + (tab ? tabBarSpace : space.xxxl) }}
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.dim} colors={[colors.ink]} progressBackgroundColor={colors.accent} progressViewOffset={insets.top} /> : undefined}

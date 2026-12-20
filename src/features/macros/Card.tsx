@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { Apple } from 'lucide-react-native';
-import { Text, View } from 'react-native';
+import { StyleProp, Text, View, ViewStyle } from 'react-native';
 import { Card, Problem, Waiting } from '../../components/Card';
 import { ymd } from '../../dates';
 import { ConnectPrompt } from '../../source';
@@ -10,7 +10,7 @@ import { Amount, AmountBar } from './Amount';
 import { useMacros } from './data';
 import { dayEntries, macroInfo, standing, totalOf } from './logic';
 
-export function MacrosCard() {
+export function MacrosCard({ style }: { style?: StyleProp<ViewStyle> }) {
   const router = useRouter();
   const now = useNow();
   const { source, remote, pending } = useMacros();
@@ -20,7 +20,7 @@ export function MacrosCard() {
   const protein = standing('protein_g', eaten.protein_g, data?.targets.protein_g ?? null);
 
   return (
-    <Card title="Food" icon={Apple} hue={hues.food} onOpen={() => router.push('/food')}>
+    <Card title="Food" icon={Apple} hue={hues.food} style={style} onOpen={() => router.push('/food')}>
       {source.status !== 'ready' ? (
         <ConnectPrompt source={source} link="macros" what="see what is left today" />
       ) : data ? (

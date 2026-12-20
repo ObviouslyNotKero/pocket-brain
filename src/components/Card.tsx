@@ -18,8 +18,8 @@ type Props = {
 export function Card({ title, icon, hue = colors.dim, action, onPress, onOpen, style, children }: Props) {
   const row = title ? (
     <View style={[ui.row, { gap: space.m, marginBottom: children ? space.m : 0, minHeight: 32 }]}>
-      {icon ? <IconTile icon={icon} hue={hue} /> : null}
-      <Text accessibilityRole={onOpen || onPress ? undefined : 'header'} style={[type.h2, { flex: 1 }]}>{title}</Text>
+      {icon ? <IconTile icon={icon} hue={hue} size={28} /> : null}
+      <Text accessibilityRole={onOpen || onPress ? undefined : 'header'} style={[type.strong, { flex: 1, color: colors.dim }]}>{title}</Text>
       {action}
       {onOpen ? <ChevronRight size={20} color={colors.dim} /> : null}
     </View>

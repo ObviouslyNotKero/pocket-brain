@@ -1,6 +1,6 @@
 # Style
 
-The look comes from five reference images. They belong to other people, so they stay on the owner's machine in `design/refs` and out of git. `src/theme.ts` is the code version of this file. Change both together.
+The look comes from six references. They belong to other people, so they stay on the owner's machine in `design/refs` and out of git. Reference 6 (20 Dec 2026) sets the current direction: black with shines of soft blue. Where it disagrees with references 1 to 5, reference 6 wins. `src/theme.ts` is the code version of this file. Change both together.
 
 Hex codes marked "sampled" were read from the image pixels. JPEG compression moves them by a few steps. Codes marked "by eye" are estimates. Sizes are estimated from the phone width in each image.
 
@@ -66,6 +66,35 @@ Hex codes marked "sampled" were read from the image pixels. JPEG compression mov
 - **Charts**: week rows of square cells, one colour against its own dark tint.
 - **Motion**: a still image, so it cannot be seen.
 
+### 6. Navy planner dashboard (current direction)
+
+- **Palette**: near-black navy page `#040A1B`, navy panels `#141835` to `#1B2246`, soft periwinkle `#9DAFEB` for filled bars and active parts, deeper glow blue `#6B80CD` for the main circle (sampled from a video of a screen, so blue room light moves them a little).
+- **Type**: bold numbers with a small unit, small spaced capital labels with a tiny icon ("WATER", "SLEEP"), monospace for meta text such as "7 night avg 7.4h".
+- **Spacing**: dense bento grid of small widgets, 12 to 16 between them.
+- **Radius**: about 20 on panels, pills for buttons and chips.
+- **Cards**: translucent navy panels with a lighter top edge, a label row with an icon tile on the left and a meta line on the right, then one big number or a short list.
+- **Buttons**: soft blue pill for the main action, round +/- steppers next to a number.
+- **Charts**: dot progress, short day bars, a radar and a heat grid, all in the soft blue on navy.
+- **Motion**: cards drag in the week view; the main circle glows.
+
+## Current direction (20 Dec 2026)
+
+Reference 6 replaces the grey and lime of the first direction below. The owner's words set the base: black with shines of blue. Each other choice follows published guidance or an anti-slop checklist (supercharge.design "60+ signs of AI slop", Impeccable's anti-patterns, Anthropic's frontend-design skill):
+
+- **Two looks, one switch.** `look` in `src/theme.ts` picks the palette. `oled` (current, 20 Dec) keeps the page and cards at exactly `#000000` so an OLED screen switches those pixels off; cards show only by their blue edges, with a brighter accent `#AFC1FF` and a stronger glow. `glow` is the previous look, with near-black cards `#080B14`, the sampled accent `#9DAFEB` and a softer glow. The table below lists the `oled` values; `glow` values are in `theme.ts`.
+- **Black, lit by blue.** The page is black. Blue shows only as light: a soft glow at the top of each screen (`Shine`), the `highlight` top edge on cards and the glow in the week gauge. Nowhere else, so it stays special. The checklists warn that glow on dark is a default when used everywhere; here it is used in those three places only.
+- **One soft blue accent.** `#AFC1FF` in the `oled` look, a brighter step from `#9DAFEB` sampled from reference 6, for the main button, today, done and links. Material desaturates the main colour in dark themes so text on it stays readable. Tasks take the accent hue. Area hues stay because they tell areas apart.
+- **Text is not pure white.** `text` is a cool off-white, since pure white on pure black reads harsh.
+- **Contrast.** Apple and WCAG ask for at least 4.5 to 1 for text; `theme-test.ts` checks every text colour on every surface.
+- **Labels are quiet, data is loud.** A card title is a short sentence-case label in `dim`, so the number or list is what the eye lands on first (Nielsen Norman Group's visual hierarchy). No tracked capitals and no monospace for ordinary text: the checklists name both as tells.
+- **Containers earn their place.** Cards group related things (Nielsen Norman Group's common region). No cards inside cards. Radius changes with role: card 26, tile 16, icon 10, cell 7.
+- **Grids only with real content.** Food and the day log sit side by side on Today at equal height because both carry a number. Everything else stays full width.
+- **No decoration that says nothing.** Charts, dots and badges show real data or state. No sparkle icons, no arrow on every button, no gradient text, no bounce.
+- **Navigation stays at the bottom.** Reference 6 has tabs across the top, but Android and Material put three to five main destinations in a bottom bar that is easy to reach on a phone.
+- **Glass edge, no blur.** Cards get a lighter top edge instead of a real blur, which is costly on Android and can hurt contrast.
+
+The rest of this file is the first direction. Its spacing, shapes, parts and rules still apply unless a line above changes them.
+
 ## One direction
 
 The references disagree on the main colour: white, lime, purple or yellow. The lifting app wins, because it is the closest to what this app does and its grey base lets the other four live on top. So screens are black, grey and white. Colour comes in through the readiness dashboard's icon tiles, one hue per area. Lime from the dial is the only accent. Purple and yellow become the hues of the calendar and the day log.
@@ -73,7 +102,7 @@ The references disagree on the main colour: white, lime, purple or yellow. The l
 | Rule | From |
 | --- | --- |
 | Black screen, charcoal cards, hairline edge, no shadows | 1, 2 |
-| One white pill per screen, with a black icon badge | 2, 5 |
+| One soft blue pill per screen, with a navy icon badge | 6 |
 | Today is a white ring with a lime number, done is a lime tick on the edge | 3 |
 | Area colour only in icons, icon tiles and the last or chosen point of a chart | 1 |
 | Gym stays grey and white | 2 |
@@ -90,20 +119,21 @@ Left out on purpose: the yellow and purple buttons, the purple card wash, spaced
 
 | Token | Value | Use | From |
 | --- | --- | --- | --- |
-| `bg` | `#000000` | Screen | 2 |
-| `card` | `#151517` | Cards | 2 |
-| `edge` | `#242427` | Card hairline | 1 |
-| `raised` | `#232327` | Inputs, chips, inner tiles, day discs, gauge off | 2, 3 |
-| `capsule` | `#48484B` | Selected tab or segment | 2 |
-| `line` | `#2C2C31` | Dividers | 1 |
-| `bar` | `#4A4A4E` | Chart bars, lines and empty cell outlines | 2 |
-| `mono` | `#D3D3D5` | Filled cells, chart highlight | 2 |
-| `text` | `#FFFFFF` | Main text | 1, 2 |
-| `dim` | `#A1A1A8` | Units, captions | 1, lightened for contrast |
-| `faint` | `#909098` | Placeholders | 5, lightened for contrast |
-| `accent` | `#AEF341` | Today, now, done, links | 3 |
-| `accentInk` | `#10130A` | Text on a hue | 3 |
-| `accentDim` | `#1C2610` | Row that is done | 3, 5 |
+| `bg` | `#000000` | Screen | 6 |
+| `card` | `#000000` | Cards, pure black for OLED | 6 |
+| `edge` | `#1E2850` | Card hairline | 6 |
+| `highlight` | `#5470CC` | Top edge of a card, where the blue light catches | 6 |
+| `raised` | `#10152C` | Inputs, chips, inner tiles, day discs, gauge off | 6 |
+| `capsule` | `#2E3A72` | Selected tab or segment | 6 |
+| `line` | `#1A2244` | Dividers | 6 |
+| `bar` | `#34407A` | Chart bars, lines and empty cell outlines | 6 |
+| `mono` | `#CCD6F7` | Filled cells, chart highlight | 6 |
+| `text` | `#F2F4FA` | Main text, a cool off-white | 6 |
+| `dim` | `#A6AECB` | Units, captions, labels | 6, lightened for contrast |
+| `faint` | `#929BBB` | Placeholders | 6, lightened for contrast |
+| `accent` | `#AFC1FF` | Main button, today, now, done, links | 6 |
+| `accentInk` | `#0A0F24` | Text on a hue or on the main button | 6 |
+| `accentDim` | `#121A40` | Row that is done | 6 |
 | `good` | `#45C486` | Growth, saved | 2 |
 | `warn` | `#FFD60A` | Waiting, nudges, records | 1 |
 | `danger` | `#FF6A4D` | Errors, over target, delete | 1, lightened for contrast |
@@ -111,9 +141,9 @@ Left out on purpose: the yellow and purple buttons, the purple card wash, spaced
 
 | Area | Hue | From |
 | --- | --- | --- |
-| Gym | `#D3D3D5` | 2 |
+| Gym | `#CCD6F7` | 6 |
 | Food | `#FF7A3D` | 1, the energy flame, lightened |
-| Tasks | `#AEF341` | 3, the ticks |
+| Tasks | the accent | 6 |
 | Calendar | `#A98BFF` | 4, the agenda, lightened |
 | Weather | `#36B6FD` | 1 |
 | Day log | `#EECF2F` | 5 |
@@ -150,11 +180,12 @@ Numbers that change or line up use tabular figures. Sentence case everywhere, no
 
 The number is the reference a part comes from.
 
-- **Card** (1, 2): `card` fill, `edge` hairline. The title row is an icon tile, the title and an optional action.
+- **Card** (6): `card` fill, `edge` hairline with a `highlight` top edge. The label row is a small icon tile, a short `dim` label and an optional action.
+- **Shine** (6): `Shine`, a soft blue glow at the top of every screen, fixed while the page scrolls.
 - **Icon tile** (1): `IconTile`, the icon in its hue on the same hue at 18%.
 - **Metric tile** (1): `MetricTile`, title, small line chart, number, icon tile. Two per row.
 - **Stat tile** (2): `StatTile`, grey icon, number, caption, centred. Three per row.
-- **Primary button** (2): white pill, 52 high, icon in a black badge. One per screen.
+- **Primary button** (6): soft blue `accent` pill, 52 high, icon in a navy badge. One per screen.
 - **Ghost button** (4): `raised` pill, white text, 44 high.
 - **Danger button**: `dangerDim` pill, `danger` text.
 - **Chip** (2, 4): `raised` pill you can tap. Selected is white with black text. A long label wraps inside it.
