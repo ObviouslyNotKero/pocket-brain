@@ -330,3 +330,65 @@ test('a workout finished while another is being sent reaches the sheet with no f
   expect(sentTitles()).toEqual(['First workout', 'Second workout']);
   expect(app.finished.map((f) => f.synced)).toEqual([true, true]);
 });
+
+const otherSheet = 'demo-other-sheet-00000000';
+const addOtherSheet = () =>
+  demo.addBook(otherSheet, {
+    sessions: [demo.rows(demoIds.gym, 'sessions')[0]],
+    sets: [demo.rows(demoIds.gym, 'sets')[0], ['2026-01-01', 'demo-x', 'Deadlift (Barbell)', 1, 'normal', 100, 5, '', '', '', '', 'demo']],
+    prs: [demo.rows(demoIds.gym, 'prs')[0]],
+    routines: [routineHeader, ['Other one', 'Deadlift (Barbell)', 'weight', '100x5']],
+  });
+const onSheet = (id: string, match: (url: string) => boolean) => (url: string) => decodeURIComponent(url).includes(id) && match(url);
+const moveSheet = () => run(() => app.setSettings({ ...app.settings, sheetId: otherSheet }));
+
+test('changing the sheet during a held pull keeps only the new sheet in the history', async () => {
+  addOtherSheet();
+  await open();
+  const release = hold(onSheet(demoIds.gym, pulling));
+  await run(() => void app.refresh());
+  await moveSheet();
+  await release();
+  await settle();
+  expect(Object.keys(app.brain.last)).toEqual(['Deadlift (Barbell)']);
+  expect(app.brain.pulledAt).toBeTruthy();
+});
+
+test('changing the sheet during a held routine push keeps the routine waiting for the new sheet', async () => {
+  addOtherSheet();
+  demo.books.get(demoIds.gym)!.set('routines', [routineHeader]);
+  await open();
+  const release = hold(onSheet(demoIds.gym, (url) => url.includes('values:batchUpdate')));
+  await run(() => app.saveAsRoutine(routineFrom('r-one', 'First one')));
+  await moveSheet();
+  await release();
+  await settle();
+  expect(JSON.stringify(demo.rows(otherSheet, 'routines'))).toContain('First one');
+  expect(await store.loadRoutinesDirty()).toBe(false);
+});
+
+test('changing the sheet during a held send does not mark the workout sent and sends it to the new sheet', async () => {
+  addOtherSheet();
+  await AsyncStorage.setItem('pb.settings', JSON.stringify({ writeToSheet: true }));
+  await open();
+  const release = hold(onSheet(demoIds.gym, (url) => decodeURIComponent(url).includes('sessions!A1:append')));
+  await finishNamed('First workout');
+  await moveSheet();
+  await release();
+  await settle();
+  expect(demo.rows(otherSheet, 'sessions').map((r) => r[4])).toContain('First workout');
+  expect(app.finished.map((f) => f.synced)).toEqual([true]);
+});
+
+test('switching accounts during a held pull keeps only what the new account loaded', async () => {
+  await open();
+  const release = hold(pulling);
+  await run(() => void app.refresh());
+  demo.rows(demoIds.gym, 'sets').push(['2026-01-01', 'demo-x', 'Deadlift (Barbell)', 1, 'normal', 100, 5, '', '', '', '', 'demo']);
+  await run(() => app.signOut());
+  mockGoogle.next = 'second@example.com';
+  await run(() => app.signIn());
+  await release();
+  await settle();
+  expect(app.brain.last['Deadlift (Barbell)']).toBeDefined();
+});
