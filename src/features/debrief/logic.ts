@@ -224,6 +224,8 @@ function matches(entries: Entry[], d: Debrief, enough: (shared: number, all: num
 
 export const hasDebrief = (entries: Entry[], d: Debrief): boolean => matches(entries, d, (shared, all) => shared === all) > 0;
 
+export const copiesOf = (entries: Entry[], d: Debrief): number => matches(entries, d, (shared, all) => shared * 2 > all);
+
 export const refLine = (id: string) => `App ref: ${id.slice(0, 8)}`;
 const isRef = (text: string) => /^App ref: \S{1,8}$/.test(text);
 
