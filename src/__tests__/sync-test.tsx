@@ -338,6 +338,27 @@ test('a workout sent to the sheet while the history is being pulled stays in the
 });
 
 const wait = (ms: number) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
+
+test('a workout finished and sent while the history is being pulled stays in the rebuilt history', async () => {
+  await AsyncStorage.setItem('pb.settings', JSON.stringify({ writeToSheet: true }));
+  await open();
+  await settle();
+  const release = hold(pulling);
+  await run(() => void app.refresh());
+  await run(() => app.start(null));
+  await act(async () => {
+    app.edit((w) => ({ ...w, exercises: [{ id: 'e', name: 'Bench Press (Barbell)', kind: 'weight', rest: 60, sets: [{ id: 's', type: 'normal', weight: '80', reps: '5', seconds: '', meters: '', done: true }] }] }));
+  });
+  await run(() => app.finish());
+  await wait(700);
+  expect(app.finished.map((f) => f.synced)).toEqual([true]);
+  await release();
+  await settle();
+  expect(app.brain.last['Bench Press (Barbell)']?.sets[0].weight).toBe(80);
+  expect(app.brain.prs['Bench Press (Barbell)']?.weight).toBe(80);
+  expect(app.brain.series['Bench Press (Barbell)'].filter((p) => p.date === app.finished[0].date)).toHaveLength(1);
+});
+
 const finishNamed = async (title: string) => {
   await run(() => app.start(null));
   await act(async () => app.edit((w) => ({ ...w, title })));

@@ -294,13 +294,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return;
     }
     const op = contextOf(generation.current, latest.current);
-    const unsent = new Set(list.filter((x) => !x.synced).map((x) => x.id));
+    const sent = new Set(list.filter((x) => x.synced).map((x) => x.id));
     setBusy('Loading your history');
     try {
       await ensureTabs(s.sheetId);
       let b = await pull(s.sheetId);
       if (!live(op)) return;
-      for (const f of latest.current.finished.filter((x) => !x.synced || unsent.has(x.id)).sort((a, z) => a.startedAt - z.startedAt)) {
+      for (const f of latest.current.finished.filter((x) => !sent.has(x.id)).sort((a, z) => a.startedAt - z.startedAt)) {
         b = absorbWorkout(b, f, Object.fromEntries(f.prRecords.map((p) => [p.exercise, p])));
       }
       putBrain(b);
