@@ -111,7 +111,7 @@ const scoreIn = (text: string): number | null => {
   return n >= 1 && n <= 10 ? n : null;
 };
 
-function fieldsOf(lines: { text: string; heading: boolean }[]): Field[] {
+export function fieldsOf(lines: { text: string; heading: boolean }[]): Field[] {
   const fields: Field[] = [];
   let open: Field | null = null;
   for (const { text, heading } of lines) {
