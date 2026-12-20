@@ -79,7 +79,7 @@ const display: TextStyle = { color: colors.text, fontFamily: fonts.bold, fontSiz
 const title: TextStyle = { color: colors.text, fontFamily: fonts.bold, fontSize: 28, lineHeight: 34, letterSpacing: -0.4 };
 const metric: TextStyle = { color: colors.text, fontFamily: fonts.bold, fontSize: 28, lineHeight: 32, letterSpacing: -0.4, fontVariant: figures };
 const heading: TextStyle = { color: colors.text, fontFamily: fonts.semibold, fontSize: 20, lineHeight: 26, letterSpacing: -0.2 };
-const caption: TextStyle = { color: colors.dim, fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 };
+const caption: TextStyle = { color: colors.dim, fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, letterSpacing: 0 };
 
 export const type = StyleSheet.create({
   display,
@@ -93,6 +93,7 @@ export const type = StyleSheet.create({
   label: { color: colors.dim, fontFamily: fonts.semibold, fontSize: 14, lineHeight: 18 },
   small: { color: colors.dim, fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16 },
   link: { color: colors.accent, fontFamily: fonts.semibold, fontSize: 14, lineHeight: 20 },
+  unit: { color: colors.dim, fontFamily: fonts.semibold, fontSize: 28, lineHeight: 34, letterSpacing: -0.4 },
   hero: display,
   h1: title,
   num: metric,
