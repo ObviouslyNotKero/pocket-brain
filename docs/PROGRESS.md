@@ -4,13 +4,13 @@ The single source of truth for who is doing what. Update it after every feature.
 
 ## Unfinished
 
-- 20 Dec work is on the `integration` branch, not yet on `main` or pushed: safety net, sync fixes, briefs, debrief undo and retry fix, EAS Update and the rest alert. It needs one preview build and the phone checks in `docs/PLAN.md`.
+- 20 Dec work is on the `integration` branch on GitHub, not yet on `main`: safety net, sync fixes, briefs, debrief undo and retry fix, EAS Update and the rest alert. It needs one preview build and the phone checks in `docs/PLAN.md`.
 - Nothing has run on a phone or against a real Google account yet.
 - EAS Update is set up but not done until a published test update reaches the installed APK (checklist in the README).
 - Not yet tested by hand: day log entries across midnight and with custom times, the morning check-in, and food search, quantity and editing.
 - Ring: built against Ultrahuman's documented response and never tried with a real token, so real units, date ranges and rate limits are unknown.
 - On web the workout clock is cut to "1:…" at 1.5 times text size. Android should shrink it to fit; not yet seen on a phone.
-- The Today card still reads morning briefs from the journal only, not the Briefs doc.
+- The Today card still reads morning briefs from the journal only, not the Briefs doc. The Briefs reader stays off until a Briefs doc link or `EXPO_PUBLIC_BRIEFS_DOC_ID` is set.
 - Undo on a waiting debrief clears it rather than putting the text back in the form.
 - A debrief tried on an older build and still waiting when the new APK arrives could be written twice once.
 - Coming back to the app after a rest alert fired gives one extra in-app buzz.
