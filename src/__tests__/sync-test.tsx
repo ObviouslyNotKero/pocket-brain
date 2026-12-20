@@ -6,10 +6,11 @@ import { Access, allAccess as mockAccess } from '../access';
 import { demo, seed } from '../demo/data';
 import { demoIds } from '../demo/ids';
 import { outbox } from '../lib/queue';
+import { routineHeader } from '../routineSheet';
 import { AppProvider, useApp } from '../state';
 import { useSync } from '../sync';
 import { store } from '../storage';
-import { FinishedWorkout } from '../types';
+import { FinishedWorkout, Workout } from '../types';
 
 const mockGoogle = {
   email: 'first@example.com' as string | null,
@@ -227,4 +228,167 @@ test('a tick reaches the phone when the app is sent to the background before the
   await act(async () => wake.forEach((l) => l('background')));
   await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
   expect((await store.loadActive())?.title).toBe('Ticked just now');
+});
+
+const hold = (match: (url: string, body: string) => boolean, when: 'request' | 'reply' = 'reply') => {
+  let open = () => {};
+  const gate = new Promise<void>((r) => (open = r));
+  const real = demo.handle.bind(demo);
+  const spy = jest.spyOn(demo, 'handle').mockImplementation(async (url, init) => {
+    if (!match(url, String(init?.body ?? ''))) return real(url, init);
+    spy.mockRestore();
+    if (when === 'request') await gate;
+    const res = await real(url, init);
+    await gate;
+    return res;
+  });
+  return () => run(open);
+};
+
+const routineRows = () => JSON.stringify(demo.rows(demoIds.gym, 'routines'));
+const routineFrom = (id: string, title: string): Workout => ({
+  id, title, startedAt: 1, notes: '',
+  exercises: [{ id: 'e', name: 'Squat', kind: 'weight', rest: 60, sets: [{ id: 's', type: 'normal', weight: '50', reps: '5', seconds: '', meters: '', done: true }] }],
+});
+
+test('a routine saved while another routine push is held open still reaches the sheet', async () => {
+  demo.books.get(demoIds.gym)!.set('routines', [routineHeader]);
+  await open();
+  const release = hold((url, body) => url.includes('values:batchUpdate') && body.includes('routines!'), 'request');
+  await run(() => app.saveAsRoutine(routineFrom('r-one', 'First one')));
+  await run(() => app.saveAsRoutine(routineFrom('r-two', 'Second one')));
+  expect(routineRows().includes('Second one')).toBe(false);
+  expect(await store.loadRoutinesDirty()).toBe(true);
+  await release();
+  await settle();
+  expect([routineRows().includes('First one'), routineRows().includes('Second one')]).toEqual([true, true]);
+  expect(await store.loadRoutinesDirty()).toBe(false);
+});
+
+test('a routine saved while the routines are being pulled is not replaced by the older sheet list', async () => {
+  demo.books.get(demoIds.gym)!.set('routines', [routineHeader, ['Sheet one', 'Squat', 'weight', '50x5']]);
+  const release = hold((url, body) => url.includes('routines') && body === '');
+  await open();
+  await run(() => app.saveAsRoutine(routineFrom('r-one', 'First one')));
+  await release();
+  await settle();
+  expect(app.routines.some((r) => r.title === 'First one')).toBe(true);
+  expect(routineRows().includes('First one')).toBe(true);
+});
+
+const pulling = (url: string) => decodeURIComponent(url).includes('sessions!A1:ZZ');
+
+test('a workout finished while the history is being pulled keeps its last-time sets and PRs', async () => {
+  await open();
+  const release = hold(pulling);
+  await run(() => void app.refresh());
+  await run(() => app.start(null));
+  await act(async () => {
+    app.edit((w) => ({ ...w, exercises: [{ id: 'e', name: 'Bench Press (Barbell)', kind: 'weight', rest: 60, sets: [{ id: 's', type: 'normal', weight: '80', reps: '5', seconds: '', meters: '', done: true }] }] }));
+  });
+  await run(() => app.finish());
+  await release();
+  await settle();
+  expect(app.brain.last['Bench Press (Barbell)']?.sets[0].weight).toBe(80);
+  expect(app.brain.prs['Bench Press (Barbell)']?.weight).toBe(80);
+});
+
+test('a workout sent to the sheet while the history is being pulled stays in the rebuilt history', async () => {
+  const rowed: FinishedWorkout = {
+    ...workout,
+    sets: [{ exercise: 'Seated Row (Cable)', setNo: 1, type: 'normal', weight: 40, reps: 10, meters: null, seconds: null, e1rm: 53.3 }],
+  };
+  await AsyncStorage.setItem('pb.finished', JSON.stringify([rowed]));
+  await open();
+  const release = hold(pulling);
+  await run(() => void app.refresh());
+  await run(() => app.setSettings({ ...app.settings, writeToSheet: true }));
+  expect(sessions()).toBe(1);
+  await release();
+  await settle();
+  expect(app.finished[0].synced).toBe(true);
+  expect(app.brain.last['Seated Row (Cable)']?.sets[0].weight).toBe(40);
+});
+
+const wait = (ms: number) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
+const finishNamed = async (title: string) => {
+  await run(() => app.start(null));
+  await act(async () => app.edit((w) => ({ ...w, title })));
+  await run(() => app.finish());
+  await wait(600);
+};
+const sentTitles = () => demo.rows(demoIds.gym, 'sessions').map((r) => r[4]).filter((t) => String(t).endsWith('workout'));
+
+test('a workout finished while another is being sent reaches the sheet with no further action', async () => {
+  await AsyncStorage.setItem('pb.settings', JSON.stringify({ writeToSheet: true }));
+  await open();
+  const release = hold((url) => decodeURIComponent(url).includes('sessions!A1:append'));
+  await finishNamed('First workout');
+  await finishNamed('Second workout');
+  await release();
+  await settle();
+  expect(sentTitles()).toEqual(['First workout', 'Second workout']);
+  expect(app.finished.map((f) => f.synced)).toEqual([true, true]);
+});
+
+const otherSheet = 'demo-other-sheet-00000000';
+const addOtherSheet = () =>
+  demo.addBook(otherSheet, {
+    sessions: [demo.rows(demoIds.gym, 'sessions')[0]],
+    sets: [demo.rows(demoIds.gym, 'sets')[0], ['2026-01-01', 'demo-x', 'Deadlift (Barbell)', 1, 'normal', 100, 5, '', '', '', '', 'demo']],
+    prs: [demo.rows(demoIds.gym, 'prs')[0]],
+    routines: [routineHeader, ['Other one', 'Deadlift (Barbell)', 'weight', '100x5']],
+  });
+const onSheet = (id: string, match: (url: string) => boolean) => (url: string) => decodeURIComponent(url).includes(id) && match(url);
+const moveSheet = () => run(() => app.setSettings({ ...app.settings, sheetId: otherSheet }));
+
+test('changing the sheet during a held pull keeps only the new sheet in the history', async () => {
+  addOtherSheet();
+  await open();
+  const release = hold(onSheet(demoIds.gym, pulling));
+  await run(() => void app.refresh());
+  await moveSheet();
+  await release();
+  await settle();
+  expect(Object.keys(app.brain.last)).toEqual(['Deadlift (Barbell)']);
+  expect(app.brain.pulledAt).toBeTruthy();
+});
+
+test('changing the sheet during a held routine push keeps the routine waiting for the new sheet', async () => {
+  addOtherSheet();
+  demo.books.get(demoIds.gym)!.set('routines', [routineHeader]);
+  await open();
+  const release = hold(onSheet(demoIds.gym, (url) => url.includes('values:batchUpdate')));
+  await run(() => app.saveAsRoutine(routineFrom('r-one', 'First one')));
+  await moveSheet();
+  await release();
+  await settle();
+  expect(JSON.stringify(demo.rows(otherSheet, 'routines'))).toContain('First one');
+  expect(await store.loadRoutinesDirty()).toBe(false);
+});
+
+test('changing the sheet during a held send does not mark the workout sent and sends it to the new sheet', async () => {
+  addOtherSheet();
+  await AsyncStorage.setItem('pb.settings', JSON.stringify({ writeToSheet: true }));
+  await open();
+  const release = hold(onSheet(demoIds.gym, (url) => decodeURIComponent(url).includes('sessions!A1:append')));
+  await finishNamed('First workout');
+  await moveSheet();
+  await release();
+  await settle();
+  expect(demo.rows(otherSheet, 'sessions').map((r) => r[4])).toContain('First workout');
+  expect(app.finished.map((f) => f.synced)).toEqual([true]);
+});
+
+test('switching accounts during a held pull keeps only what the new account loaded', async () => {
+  await open();
+  const release = hold(pulling);
+  await run(() => void app.refresh());
+  demo.rows(demoIds.gym, 'sets').push(['2026-01-01', 'demo-x', 'Deadlift (Barbell)', 1, 'normal', 100, 5, '', '', '', '', 'demo']);
+  await run(() => app.signOut());
+  mockGoogle.next = 'second@example.com';
+  await run(() => app.signIn());
+  await release();
+  await settle();
+  expect(app.brain.last['Deadlift (Barbell)']).toBeDefined();
 });
