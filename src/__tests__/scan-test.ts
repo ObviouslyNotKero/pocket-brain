@@ -1,5 +1,5 @@
 type Run = { status: number | null; stdout: string; stderr: string };
-type Options = { cwd: string; env: Record<string, string | undefined>; encoding?: 'utf8' };
+type Options = { cwd: string; env: Record<string, string | undefined>; encoding?: 'utf8'; input?: string };
 type Fs = {
   mkdirSync: (path: string, options: { recursive: true }) => void;
   mkdtempSync: (prefix: string) => string;
@@ -33,11 +33,28 @@ const repo = (files: Record<string, string>, untracked: Record<string, string> =
   return dir;
 };
 
-const scan = (dir: string) => {
+const scan = (dir: string, args: string[] = [], input = '') => {
   const script = join(dirname(expect.getState().testPath ?? ''), '..', '..', 'scripts', 'scan-personal.sh');
-  const run = spawnSync('bash', [script], { cwd: dir, env, encoding: 'utf8' });
+  const run = spawnSync('bash', [script, ...args], { cwd: dir, env, encoding: 'utf8', input });
   return { code: run.status, out: `${run.stdout}${run.stderr}` };
 };
+
+const git = (dir: string, args: string[]) =>
+  spawnSync('git', ['-c', 'user.name=Test', '-c', `user.email=${['test', 'example.com'].join('@')}`, ...args], { cwd: dir, env, encoding: 'utf8' }).stdout.trim();
+
+const commit = (dir: string, files: Record<string, string>) => {
+  Object.entries(files).forEach(([name, text]) => {
+    mkdirSync(dirname(join(dir, name)), { recursive: true });
+    writeFileSync(join(dir, name), text);
+  });
+  git(dir, ['add', '-A']);
+  git(dir, ['commit', '-q', '--allow-empty', '-m', 'change']);
+  return git(dir, ['rev-parse', 'HEAD']);
+};
+
+const zero = '0'.repeat(40);
+const pushed = (dir: string, refs: { local: string; remote: string }[]) =>
+  scan(dir, ['--pushed'], refs.map(({ local, remote }) => `refs/heads/main ${local} refs/heads/main ${remote}\n`).join(''));
 
 const email = ['someone', 'company.org'].join('@');
 
@@ -96,4 +113,68 @@ test('lock files, node_modules and assets are skipped', () => {
     'assets/notes.txt': `${email}\n`,
   });
   expect(scan(dir).code).toBe(0);
+});
+
+test('an email added in one pushed commit and removed in a later one fails with its file and commit', () => {
+  const dir = repo({});
+  const base = commit(dir, { 'docs/notes.md': 'first line\n' });
+  const added = commit(dir, { 'docs/notes.md': `first line\nmail ${email} here\n` });
+  const head = commit(dir, { 'docs/notes.md': 'first line\n' });
+  const { code, out } = pushed(dir, [{ local: head, remote: base }]);
+  expect(code).toBe(1);
+  expect(out).toContain('docs/notes.md:2');
+  expect(out).toContain(added.slice(0, 7));
+});
+
+test('a clean push range passes even when uncommitted files hold personal data', () => {
+  const dir = repo({});
+  const base = commit(dir, { 'src/app.ts': 'export const a = 1;\n' });
+  const head = commit(dir, { 'src/app.ts': 'export const a = 2;\n' });
+  writeFileSync(join(dir, 'docs.md'), `${email}\n`);
+  git(dir, ['add', 'docs.md']);
+  expect(pushed(dir, [{ local: head, remote: base }]).code).toBe(0);
+});
+
+test('a new branch with no remote scans all its commits', () => {
+  const dir = repo({});
+  commit(dir, { 'docs/notes.md': `${email}\n` });
+  const head = commit(dir, { 'docs/notes.md': 'clean\n' });
+  const { code, out } = pushed(dir, [{ local: head, remote: zero }]);
+  expect(code).toBe(1);
+  expect(out).toContain('docs/notes.md:1');
+});
+
+test('a new branch skips commits already on a remote branch', () => {
+  const dir = repo({});
+  const old = commit(dir, { 'docs/notes.md': `${email}\n` });
+  git(dir, ['update-ref', 'refs/remotes/origin/main', old]);
+  const head = commit(dir, { 'docs/notes.md': 'clean\n' });
+  expect(pushed(dir, [{ local: head, remote: zero }]).code).toBe(0);
+});
+
+test('a deleted ref is not scanned', () => {
+  const dir = repo({});
+  const old = commit(dir, { 'docs/notes.md': `${email}\n` });
+  expect(pushed(dir, [{ local: zero, remote: old }]).code).toBe(0);
+});
+
+test('lock files, node_modules and assets are skipped in pushed commits', () => {
+  const dir = repo({});
+  const id = `1${'aB3_'.repeat(10)}xYz`;
+  const head = commit(dir, {
+    'package-lock.json': `{ "author": "${email}", "integrity": "${id}" }\n`,
+    'node_modules/pkg/index.js': `module.exports = '${email}';\n`,
+    'assets/notes.txt': `${email}\n`,
+  });
+  expect(pushed(dir, [{ local: head, remote: zero }]).code).toBe(0);
+});
+
+test('without --pushed the scan checks the tracked files and ignores refs on stdin', () => {
+  const dir = repo({});
+  const base = commit(dir, { 'src/app.ts': 'export const a = 1;\n' });
+  writeFileSync(join(dir, 'docs.md'), `${email}\n`);
+  git(dir, ['add', 'docs.md']);
+  const { code, out } = scan(dir, [], `refs/heads/main ${base} refs/heads/main ${base}\n`);
+  expect(code).toBe(1);
+  expect(out).toContain('docs.md:1');
 });
