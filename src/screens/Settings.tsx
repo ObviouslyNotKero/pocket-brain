@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Apple, BookOpen, CalendarDays, Check, ChevronRight, Clock3, CloudSun, Dumbbell, ListTodo, LucideIcon, UserRound } from 'lucide-react-native';
+import { Apple, BookOpen, CalendarDays, Check, ChevronRight, Clock3, CloudSun, Dumbbell, ListTodo, LucideIcon, Sunrise, UserRound } from 'lucide-react-native';
 import { ReactNode, useState } from 'react';
 import { Alert, Switch, Text, View } from 'react-native';
 import { Button } from '../components/Button';
@@ -14,8 +14,8 @@ import { useApp } from '../state';
 import { colors, hues, space, type, ui } from '../theme';
 import { LinkKey } from '../types';
 
-const hueOf: Record<LinkKey, string> = { hub: hues.tasks, dayLog: hues.dayLog, macros: hues.food, journal: hues.journal };
-const iconOf: Record<LinkKey, LucideIcon> = { hub: ListTodo, dayLog: Clock3, macros: Apple, journal: BookOpen };
+const hueOf: Record<LinkKey, string> = { hub: hues.tasks, dayLog: hues.dayLog, macros: hues.food, journal: hues.journal, briefs: hues.journal };
+const iconOf: Record<LinkKey, LucideIcon> = { hub: ListTodo, dayLog: Clock3, macros: Apple, journal: BookOpen, briefs: Sunrise };
 
 function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
   return (

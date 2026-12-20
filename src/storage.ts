@@ -102,6 +102,7 @@ export const store = {
       links: {
         hub: saved.links?.hub || config.links.hub,
         journal: saved.links?.journal || config.links.journal,
+        briefs: saved.links?.briefs || config.links.briefs,
         dayLog: saved.links?.dayLog || config.links.dayLog,
         macros: saved.links?.macros || config.links.macros,
       },
