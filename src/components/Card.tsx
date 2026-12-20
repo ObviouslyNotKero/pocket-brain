@@ -6,6 +6,7 @@ import { IconTile } from './Tiles';
 
 type Props = {
   title?: string;
+  meta?: string;
   icon?: LucideIcon;
   hue?: string;
   action?: ReactNode;
@@ -15,11 +16,12 @@ type Props = {
   children?: ReactNode;
 };
 
-export function Card({ title, icon, hue = colors.dim, action, onPress, onOpen, style, children }: Props) {
+export function Card({ title, meta, icon, hue = colors.dim, action, onPress, onOpen, style, children }: Props) {
   const row = title ? (
     <View style={[ui.row, { gap: space.m, marginBottom: children ? space.m : 0, minHeight: 32 }]}>
-      {icon ? <IconTile icon={icon} hue={hue} /> : null}
-      <Text accessibilityRole={onOpen || onPress ? undefined : 'header'} style={[type.h2, { flex: 1 }]}>{title}</Text>
+      {icon ? <IconTile icon={icon} hue={hue} size={28} /> : null}
+      <Text accessibilityRole={onOpen || onPress ? undefined : 'header'} style={[type.overline, { flex: 1 }]}>{title}</Text>
+      {meta ? <Text style={type.meta}>{meta}</Text> : null}
       {action}
       {onOpen ? <ChevronRight size={20} color={colors.dim} /> : null}
     </View>

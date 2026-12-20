@@ -1,20 +1,21 @@
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 
 export const colors = {
-  bg: '#000000',
-  card: '#151517',
-  edge: '#242427',
-  raised: '#232327',
-  capsule: '#48484B',
-  line: '#2C2C31',
+  bg: '#040A1B',
+  card: '#11162E',
+  edge: '#262E55',
+  highlight: '#3B477E',
+  raised: '#1C2346',
+  capsule: '#3B4576',
+  line: '#262D50',
   text: '#FFFFFF',
-  dim: '#A1A1A8',
-  faint: '#909098',
-  mono: '#D3D3D5',
-  bar: '#4A4A4E',
-  accent: '#AEF341',
-  accentInk: '#10130A',
-  accentDim: '#1C2610',
+  dim: '#A6AECB',
+  faint: '#929BBB',
+  mono: '#CCD6F7',
+  bar: '#3C4470',
+  accent: '#9DAFEB',
+  accentInk: '#0A0F24',
+  accentDim: '#1B2350',
   white: '#FFFFFF',
   ink: '#0A0A0A',
   good: '#45C486',
@@ -22,13 +23,13 @@ export const colors = {
   warn: '#FFD60A',
   danger: '#FF6A4D',
   dangerDim: '#34160F',
-  scrim: '#000000B3',
+  scrim: '#040A1BB3',
 };
 
 export const hues = {
-  gym: '#D3D3D5',
+  gym: '#CCD6F7',
   food: '#FF7A3D',
-  tasks: '#AEF341',
+  tasks: '#9DAFEB',
   calendar: '#A98BFF',
   weather: '#36B6FD',
   dayLog: '#EECF2F',
@@ -45,6 +46,7 @@ export const fonts = {
   medium: 'Manrope_500Medium',
   semibold: 'Manrope_600SemiBold',
   bold: 'Manrope_700Bold',
+  mono: Platform.select({ ios: 'Menlo', default: 'monospace' }),
 };
 
 export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 20, xxl: 24, xxxl: 32 };
@@ -61,6 +63,8 @@ export const type = StyleSheet.create({
   strong: { color: colors.text, fontFamily: fonts.semibold, fontSize: 16, lineHeight: 23 },
   dim: { color: colors.dim, fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, letterSpacing: 0 },
   label: { color: colors.dim, fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16 },
+  overline: { color: colors.dim, fontFamily: fonts.bold, fontSize: 12, lineHeight: 16, letterSpacing: 1.4, textTransform: 'uppercase' },
+  meta: { color: colors.dim, fontFamily: fonts.mono, fontSize: 12, lineHeight: 16 },
   link: { color: colors.accent, fontFamily: fonts.semibold, fontSize: 14, lineHeight: 20 },
 });
 
@@ -69,6 +73,6 @@ export const ui = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
-  card: { backgroundColor: colors.card, borderRadius: radius.card, borderWidth: 1, borderColor: colors.edge, padding: space.l, marginBottom: space.m },
+  card: { backgroundColor: colors.card, borderRadius: radius.card, borderWidth: 1, borderColor: colors.edge, borderTopColor: colors.highlight, padding: space.l, marginBottom: space.m },
   tile: { backgroundColor: colors.raised, borderRadius: radius.tile, padding: space.m },
 });

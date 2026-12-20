@@ -13,15 +13,15 @@ type Props = {
   disabled?: boolean;
 };
 
-const ink: Record<Kind, string> = { primary: colors.ink, ghost: colors.text, danger: colors.danger };
+const ink: Record<Kind, string> = { primary: colors.accentInk, ghost: colors.text, danger: colors.danger };
 
 const styles = StyleSheet.create({
   box: { flexDirection: 'row', gap: space.s, borderRadius: radius.pill, paddingHorizontal: space.xl, paddingVertical: space.s, alignItems: 'center', justifyContent: 'center', minHeight: 44 },
-  primary: { backgroundColor: colors.white, minHeight: 52 },
+  primary: { backgroundColor: colors.accent, minHeight: 52 },
   ghost: { backgroundColor: colors.raised },
   danger: { backgroundColor: colors.dangerDim },
   text: { fontFamily: fonts.semibold, fontSize: 16, flexShrink: 1, textAlign: 'center' },
-  badge: { width: 24, height: 24, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
+  badge: { width: 24, height: 24, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentInk },
 });
 
 export function Button({ title, onPress, kind = 'primary', icon: Icon, style, disabled }: Props) {
@@ -35,7 +35,7 @@ export function Button({ title, onPress, kind = 'primary', icon: Icon, style, di
     >
       {Icon && kind === 'primary' ? (
         <View style={styles.badge}>
-          <Icon size={14} color={colors.white} strokeWidth={3} />
+          <Icon size={14} color={colors.accent} strokeWidth={3} />
         </View>
       ) : Icon ? (
         <Icon size={18} color={ink[kind]} />
