@@ -46,10 +46,10 @@ export function Today() {
       <WorkoutCard />
       <View style={{ flexDirection: 'row', gap: space.m }}>
         <View style={{ flex: 1 }}>
-          <MacrosCard />
+          <MacrosCard style={{ flex: 1 }} />
         </View>
         <View style={{ flex: 1 }}>
-          <DayLogCard />
+          <DayLogCard style={{ flex: 1 }} />
         </View>
       </View>
       <DebriefCard />

@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { Clock3 } from 'lucide-react-native';
-import { Text, View } from 'react-native';
+import { StyleProp, Text, View, ViewStyle } from 'react-native';
 import { Card, Problem, Stat, Waiting } from '../../components/Card';
 import { Bars } from '../../components/Charts';
 import { fromYmd, weekdays, ymd } from '../../dates';
@@ -11,7 +11,7 @@ import { useNow } from '../../useNow';
 import { fmtMins, fmtRange, onDay, totalMins } from './logic';
 import { useDayLog } from './useDayLog';
 
-export function DayLogCard() {
+export function DayLogCard({ style }: { style?: StyleProp<ViewStyle> }) {
   const router = useRouter();
   const now = useNow();
   const { source, entries, waiting, loaded, loading, error } = useDayLog();
@@ -21,7 +21,7 @@ export function DayLogCard() {
   const showWeek = loaded && !error && week.slice(0, -1).some((d) => d.mins > 0);
 
   return (
-    <Card title="Day log" icon={Clock3} hue={hues.dayLog} onOpen={() => router.push('/log')}>
+    <Card title="Day log" icon={Clock3} hue={hues.dayLog} style={style} onOpen={() => router.push('/log')}>
       {source.status !== 'ready' ? (
         <ConnectPrompt source={source} link="dayLog" what="log your day" />
       ) : last ? (
