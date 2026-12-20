@@ -78,7 +78,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const latest = useRef({ brain, finished, settings, account, routines });
   const syncing = useRef(false);
   const syncAgain = useRef(false);
-  const routineSync = useRef({ running: false, again: false, saves: 0 });
+  const routineSync = useRef({ running: false, again: false, saves: 0, pending: false });
   const generation = useRef(0);
   useLayoutEffect(() => {
     latest.current = { brain, finished, settings, account, routines };
@@ -153,6 +153,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     syncing.current = true;
     let sent = 0;
     let shown = false;
+    let failed: unknown = null;
+    let failures = 0;
     try {
       do {
         syncAgain.current = false;
@@ -165,19 +167,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
           shown = true;
           setBusy('Sending to your sheet');
         }
-        for (const f of waiting) {
-          if (current()) await push(s.sheetId, f);
-          if (!current()) {
-            syncAgain.current = true;
-            break;
+        failed = null;
+        try {
+          for (const f of waiting) {
+            if (current()) await push(s.sheetId, f);
+            if (!current()) {
+              syncAgain.current = true;
+              break;
+            }
+            putFinished(latest.current.finished.map((x) => (x.id === f.id ? { ...x, synced: true } : x)));
+            sent += 1;
           }
-          putFinished(latest.current.finished.map((x) => (x.id === f.id ? { ...x, synced: true } : x)));
-          sent += 1;
+        } catch (e) {
+          failed = e;
+          failures += 1;
         }
-      } while (syncAgain.current);
-      if (sent > 0) setMessage(sent === 1 ? 'Sent to your sheet' : `Sent ${sent} workouts to your sheet`);
-    } catch (e) {
-      setMessage(`Couldn't send yet: ${describe(e)}. It's saved on your phone and will try again.`);
+      } while (syncAgain.current && failures < 2);
+      if (failed) setMessage(`Couldn't send yet: ${describe(failed)}. It's saved on your phone and will try again.`);
+      else if (sent > 0) setMessage(sent === 1 ? 'Sent to your sheet' : `Sent ${sent} workouts to your sheet`);
     } finally {
       syncing.current = false;
       if (shown) setBusy(null);
@@ -224,6 +231,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     latest.current.routines = list;
     store.saveRoutines(list);
     routineSync.current.saves += 1;
+    routineSync.current.pending = true;
     setMessage(`Saved ${r.title}`);
     sendRoutines();
   };
@@ -254,10 +262,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
           return same;
         };
         try {
-          if (await store.loadRoutinesDirty()) {
+          if (lock.pending || (await store.loadRoutinesDirty())) {
             if (!(await routinesMine(acc.email))) continue;
             await pushRoutines(s.sheetId, list);
-            if (current()) await store.saveRoutinesDirty(false);
+            if (current()) {
+              lock.pending = false;
+              await store.saveRoutinesDirty(false);
+            }
             continue;
           }
           const fresh = await pullRoutines(s.sheetId, list);
@@ -290,13 +301,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return;
     }
     const op = contextOf(generation.current, latest.current);
-    const unsent = new Set(list.filter((x) => !x.synced).map((x) => x.id));
+    const sent = new Set(list.filter((x) => x.synced).map((x) => x.id));
     setBusy('Loading your history');
     try {
       await ensureTabs(s.sheetId);
       let b = await pull(s.sheetId);
       if (!live(op)) return;
-      for (const f of latest.current.finished.filter((x) => !x.synced || unsent.has(x.id)).sort((a, z) => a.startedAt - z.startedAt)) {
+      for (const f of latest.current.finished.filter((x) => !sent.has(x.id)).sort((a, z) => a.startedAt - z.startedAt)) {
         b = absorbWorkout(b, f, Object.fromEntries(f.prRecords.map((p) => [p.exercise, p])));
       }
       putBrain(b);

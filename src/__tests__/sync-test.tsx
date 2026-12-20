@@ -106,6 +106,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await act(async () => root?.unmount());
   for (const x of [...outbox.items()]) await outbox.remove(x.id);
+  jest.restoreAllMocks();
 });
 
 const resume = () => run(() => wake.forEach((l) => l('active')));
@@ -276,6 +277,33 @@ test('a routine saved while the routines are being pulled is not replaced by the
   expect(routineRows().includes('First one')).toBe(true);
 });
 
+test('a routine saved during a pull is kept when its waiting flag is stored after the pull returns', async () => {
+  demo.books.get(demoIds.gym)!.set('routines', [routineHeader, ['Sheet one', 'Squat', 'weight', '50x5']]);
+  const release = hold((url, body) => url.includes('routines') && body === '');
+  await open();
+  let openDirty = () => {};
+  const dirtyGate = new Promise<void>((r) => (openDirty = r));
+  const realDirty = store.saveRoutinesDirty;
+  const spy = jest.spyOn(store, 'saveRoutinesDirty').mockImplementation(async (v) => {
+    if (v) {
+      spy.mockRestore();
+      await dirtyGate;
+    }
+    return realDirty(v);
+  });
+  await act(async () => {
+    app.saveAsRoutine(routineFrom('r-one', 'First one'));
+  });
+  await release();
+  await settle();
+  openDirty();
+  await settle();
+  await settle();
+  expect(app.routines.some((r) => r.title === 'First one')).toBe(true);
+  expect(routineRows().includes('First one')).toBe(true);
+  expect(await store.loadRoutinesDirty()).toBe(false);
+});
+
 const pulling = (url: string) => decodeURIComponent(url).includes('sessions!A1:ZZ');
 
 test('a workout finished while the history is being pulled keeps its last-time sets and PRs', async () => {
@@ -311,6 +339,27 @@ test('a workout sent to the sheet while the history is being pulled stays in the
 });
 
 const wait = (ms: number) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
+
+test('a workout finished and sent while the history is being pulled stays in the rebuilt history', async () => {
+  await AsyncStorage.setItem('pb.settings', JSON.stringify({ writeToSheet: true }));
+  await open();
+  await settle();
+  const release = hold(pulling);
+  await run(() => void app.refresh());
+  await run(() => app.start(null));
+  await act(async () => {
+    app.edit((w) => ({ ...w, exercises: [{ id: 'e', name: 'Bench Press (Barbell)', kind: 'weight', rest: 60, sets: [{ id: 's', type: 'normal', weight: '80', reps: '5', seconds: '', meters: '', done: true }] }] }));
+  });
+  await run(() => app.finish());
+  await wait(700);
+  expect(app.finished.map((f) => f.synced)).toEqual([true]);
+  await release();
+  await settle();
+  expect(app.brain.last['Bench Press (Barbell)']?.sets[0].weight).toBe(80);
+  expect(app.brain.prs['Bench Press (Barbell)']?.weight).toBe(80);
+  expect(app.brain.series['Bench Press (Barbell)'].filter((p) => p.date === app.finished[0].date)).toHaveLength(1);
+});
+
 const finishNamed = async (title: string) => {
   await run(() => app.start(null));
   await act(async () => app.edit((w) => ({ ...w, title })));
@@ -329,6 +378,46 @@ test('a workout finished while another is being sent reaches the sheet with no f
   await settle();
   expect(sentTitles()).toEqual(['First workout', 'Second workout']);
   expect(app.finished.map((f) => f.synced)).toEqual([true, true]);
+});
+
+const failSends = (times: number) => {
+  let open = () => {};
+  const gate = new Promise<void>((r) => (open = r));
+  const real = demo.handle.bind(demo);
+  let tries = 0;
+  jest.spyOn(demo, 'handle').mockImplementation(async (url, init) => {
+    if (!decodeURIComponent(url).includes('sessions!A1:append') || tries >= times) return real(url, init);
+    tries += 1;
+    await gate;
+    throw new Error('Network request failed');
+  });
+  return { release: () => run(open), tries: () => tries };
+};
+
+test('a workout finished while a failing send is held open still reaches the sheet', async () => {
+  await AsyncStorage.setItem('pb.settings', JSON.stringify({ writeToSheet: true }));
+  await open();
+  const sends = failSends(1);
+  await finishNamed('First workout');
+  await finishNamed('Second workout');
+  await sends.release();
+  await settle();
+  expect(sentTitles()).toEqual(['First workout', 'Second workout']);
+  expect(app.finished.map((f) => f.synced)).toEqual([true, true]);
+});
+
+test('a send that keeps failing is tried once more for a pass asked for meanwhile and then waits', async () => {
+  await AsyncStorage.setItem('pb.settings', JSON.stringify({ writeToSheet: true }));
+  await open();
+  const sends = failSends(10);
+  await finishNamed('First workout');
+  await finishNamed('Second workout');
+  await sends.release();
+  await settle();
+  expect(sends.tries()).toBe(2);
+  expect(sentTitles()).toEqual([]);
+  expect(app.finished.map((f) => f.synced)).toEqual([false, false]);
+  expect(app.message).toContain('saved on your phone');
 });
 
 const otherSheet = 'demo-other-sheet-00000000';
