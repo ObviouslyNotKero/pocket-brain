@@ -19,7 +19,7 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false,
+      "predictiveBackGestureEnabled": true,
       "package": "com.obviouslynotkero.pocketbrain",
       "permissions": [
         "android.permission.VIBRATE",
@@ -34,6 +34,7 @@
     "plugins": [
       "expo-router",
       "expo-font",
+      "expo-system-ui",
       [
         "expo-secure-store",
         {
