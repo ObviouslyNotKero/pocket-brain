@@ -434,6 +434,24 @@ test('a different entry that shares most lines and lands between attempts does n
   expect(lines()).toContain(entryLines[0]);
 });
 
+const olderBuildTried = (copiesBefore: number) => AsyncStorage.setItem('pb.tally', JSON.stringify({ x: { [id]: copiesBefore } }));
+const oldFormat = (n: number) => [{ text: 'Entries', heading: 2 }, ...Array.from({ length: n }, () => [{ text: label(0), heading: 3 }, ...entryLines.map((text) => ({ text }))]).flat()];
+
+test('an entry an older build wrote without a ref line is not written again on the retry', async () => {
+  await olderBuildTried(0);
+  put(oldFormat(1));
+  await send(debrief(), 1);
+  expect(lines().filter((l) => l === label(0))).toHaveLength(1);
+  expect(lines()).not.toContain(ref);
+});
+
+test('an older build retry that never landed still writes beside an identical earlier entry', async () => {
+  await olderBuildTried(1);
+  put(oldFormat(1));
+  await send(debrief(), 1);
+  expect(lines().filter((l) => l === label(0))).toHaveLength(2);
+});
+
 test('the ref line stays in the doc and out of the entry the app shows', async () => {
   await send();
   expect(lines()).toContain(ref);
