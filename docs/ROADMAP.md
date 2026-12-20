@@ -6,7 +6,7 @@ A second brain in Google Drive is easy to read on a laptop and slow to use on a 
 
 ## Who it is for
 
-One person with their own Google Docs and Sheets who wants to see today and add to it in a few seconds. Anyone can use the app by pasting their own links.
+The owner, who keeps a second brain in Google Docs and Sheets and wants to see today and add to it in a few seconds. The app is built for one person. The code is public with nothing personal in it, so anyone can fork it and build it with their own settings.
 
 ## What good looks like
 
@@ -18,7 +18,7 @@ One person with their own Google Docs and Sheets who wants to see today and add 
 ## Rules
 
 - No server. The phone talks to Google and a keyless weather API.
-- Nothing personal in the repo. Every source is a link in Settings or an `EXPO_PUBLIC_` variable.
+- Nothing personal in the repo. Every source is a link in Settings or an `EXPO_PUBLIC_` variable. These values end up inside the APK, so they are not secrets; access depends on the files staying private to the owner's Google account.
 - A Google permission is asked for only when a feature that needs it is turned on.
 - Writes go through one outbox on the phone. Every send checks whether a retry already landed.
 - The app never rewrites text it did not create, apart from ticking a task.

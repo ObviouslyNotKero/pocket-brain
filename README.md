@@ -1,6 +1,8 @@
 # Pocket brain
 
-An Android app for a second brain that lives in your own Google Docs and Sheets. There is no server: the app talks straight to Google with your account.
+A personal Android app for a second brain that lives in Google Docs and Sheets. There is no server: the app talks straight to Google with the owner's account.
+
+It is built for one person. The code is public with nothing personal in it. To use it yourself, fork it and set your own values as described under "Settings that are yours".
 
 ## What it does
 
