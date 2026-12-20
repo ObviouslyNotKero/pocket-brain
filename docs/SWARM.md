@@ -62,6 +62,12 @@ Made by the lead from the research and the owner's direction. Behaviour stays th
 - Today leads with the day (what is next). Week progress stays visible above the fold as a compact row of day discs with the count, and may be Today's one live element; the big gauge is no longer the hero.
 - Meal form: drop the "Needed" and "Optional" placeholders; the calories label says it is required and validation explains the rest. The form stays always open.
 
+## How to resume round 3 after a stop
+
+1. `git -C /home/claude/pocket-brain log --oneline design/unslop..swarm/r3-<area>` for each area (today, gym, food, daylog, journal, settings, nav, more) shows what each agent committed.
+2. Merge finished areas into `design/unslop` one at a time and run jest, tsc, lint, expo-doctor and the scan after each.
+3. Start a fresh agent for any unfinished area with /home/claude/swarm/ROUND3.md and its own section of the ownership list; it continues on the same branch and worktree.
+
 ## Done
 
 - Round 0: branch made, screenshot script added, before shots of 11 screens taken.
