@@ -276,6 +276,33 @@ test('a routine saved while the routines are being pulled is not replaced by the
   expect(routineRows().includes('First one')).toBe(true);
 });
 
+test('a routine saved during a pull is kept when its waiting flag is stored after the pull returns', async () => {
+  demo.books.get(demoIds.gym)!.set('routines', [routineHeader, ['Sheet one', 'Squat', 'weight', '50x5']]);
+  const release = hold((url, body) => url.includes('routines') && body === '');
+  await open();
+  let openDirty = () => {};
+  const dirtyGate = new Promise<void>((r) => (openDirty = r));
+  const realDirty = store.saveRoutinesDirty;
+  const spy = jest.spyOn(store, 'saveRoutinesDirty').mockImplementation(async (v) => {
+    if (v) {
+      spy.mockRestore();
+      await dirtyGate;
+    }
+    return realDirty(v);
+  });
+  await act(async () => {
+    app.saveAsRoutine(routineFrom('r-one', 'First one'));
+  });
+  await release();
+  await settle();
+  openDirty();
+  await settle();
+  await settle();
+  expect(app.routines.some((r) => r.title === 'First one')).toBe(true);
+  expect(routineRows().includes('First one')).toBe(true);
+  expect(await store.loadRoutinesDirty()).toBe(false);
+});
+
 const pulling = (url: string) => decodeURIComponent(url).includes('sessions!A1:ZZ');
 
 test('a workout finished while the history is being pulled keeps its last-time sets and PRs', async () => {

@@ -78,7 +78,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const latest = useRef({ brain, finished, settings, account, routines });
   const syncing = useRef(false);
   const syncAgain = useRef(false);
-  const routineSync = useRef({ running: false, again: false, saves: 0 });
+  const routineSync = useRef({ running: false, again: false, saves: 0, pending: false });
   const generation = useRef(0);
   useLayoutEffect(() => {
     latest.current = { brain, finished, settings, account, routines };
@@ -224,6 +224,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     latest.current.routines = list;
     store.saveRoutines(list);
     routineSync.current.saves += 1;
+    routineSync.current.pending = true;
     setMessage(`Saved ${r.title}`);
     sendRoutines();
   };
@@ -254,10 +255,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
           return same;
         };
         try {
-          if (await store.loadRoutinesDirty()) {
+          if (lock.pending || (await store.loadRoutinesDirty())) {
             if (!(await routinesMine(acc.email))) continue;
             await pushRoutines(s.sheetId, list);
-            if (current()) await store.saveRoutinesDirty(false);
+            if (current()) {
+              lock.pending = false;
+              await store.saveRoutinesDirty(false);
+            }
             continue;
           }
           const fresh = await pullRoutines(s.sheetId, list);
