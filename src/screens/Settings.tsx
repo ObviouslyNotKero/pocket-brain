@@ -8,6 +8,7 @@ import { Input } from '../components/Input';
 import { Screen } from '../components/Screen';
 import { Segmented } from '../components/Segmented';
 import { RingSettings } from '../features/ring/Settings';
+import { updateLabel } from '../lib/updates';
 import { docIdFrom, sheetIdFrom } from '../links';
 import { linkInfo } from '../source';
 import { useApp } from '../state';
@@ -155,6 +156,8 @@ export function SettingsScreen() {
       <RingSettings />
 
       <Card title="Weather places" icon={CloudSun} hue={hues.weather} onPress={() => router.push('/weather')} action={<ChevronRight size={20} color={colors.dim} />} />
+
+      <Text style={[type.label, { textAlign: 'center', marginTop: space.s }]}>{updateLabel()}</Text>
     </Screen>
   );
 }

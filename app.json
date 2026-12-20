@@ -3,6 +3,9 @@
     "name": "Pocket brain",
     "slug": "pocket-brain",
     "version": "1.0.0",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -55,6 +58,9 @@
       "eas": {
         "projectId": "9795aa6d-ac5e-4bd8-9fda-d452437d7104"
       }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/9795aa6d-ac5e-4bd8-9fda-d452437d7104"
     }
   }
 }
