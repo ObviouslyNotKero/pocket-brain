@@ -67,6 +67,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef({ brain, finished, settings, account, routines });
   const syncing = useRef(false);
+  const routineSync = useRef({ running: false, again: false, saves: 0 });
   useLayoutEffect(() => {
     latest.current = { brain, finished, settings, account, routines };
   });
@@ -191,6 +192,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setRoutines(list);
     latest.current.routines = list;
     store.saveRoutines(list);
+    routineSync.current.saves += 1;
     setMessage(`Saved ${r.title}`);
     sendRoutines();
   };
@@ -201,24 +203,43 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await syncRoutines();
   };
 
-  const syncRoutines = async () => {
+  const syncRoutinesOnce = async () => {
     const { settings: s, account: acc, routines: list } = latest.current;
     if (!acc || !s.sheetId || !google.granted().sheets) return;
+    const saves = routineSync.current.saves;
+    const unchanged = () => routineSync.current.saves === saves;
     try {
       if (await store.loadRoutinesDirty()) {
         if (!(await routinesMine(acc.email))) return;
         await pushRoutines(s.sheetId, list);
-        await store.saveRoutinesDirty(false);
+        if (unchanged()) await store.saveRoutinesDirty(false);
         return;
       }
       const fresh = await pullRoutines(s.sheetId, list);
-      if (fresh) {
+      if (fresh && unchanged()) {
         setRoutines(fresh);
         latest.current.routines = fresh;
         store.saveRoutines(fresh);
       }
     } catch (e) {
       setMessage(`Couldn't sync routines: ${describe(e)}`);
+    }
+  };
+
+  const syncRoutines = async () => {
+    const lock = routineSync.current;
+    if (lock.running) {
+      lock.again = true;
+      return;
+    }
+    lock.running = true;
+    try {
+      do {
+        lock.again = false;
+        await syncRoutinesOnce();
+      } while (lock.again);
+    } finally {
+      lock.running = false;
     }
   };
 

@@ -6,10 +6,11 @@ import { Access, allAccess as mockAccess } from '../access';
 import { demo, seed } from '../demo/data';
 import { demoIds } from '../demo/ids';
 import { outbox } from '../lib/queue';
+import { routineHeader } from '../routineSheet';
 import { AppProvider, useApp } from '../state';
 import { useSync } from '../sync';
 import { store } from '../storage';
-import { FinishedWorkout } from '../types';
+import { FinishedWorkout, Workout } from '../types';
 
 const mockGoogle = {
   email: 'first@example.com' as string | null,
@@ -227,4 +228,50 @@ test('a tick reaches the phone when the app is sent to the background before the
   await act(async () => wake.forEach((l) => l('background')));
   await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
   expect((await store.loadActive())?.title).toBe('Ticked just now');
+});
+
+const hold = (match: (url: string, body: string) => boolean, when: 'request' | 'reply' = 'reply') => {
+  let open = () => {};
+  const gate = new Promise<void>((r) => (open = r));
+  const real = demo.handle.bind(demo);
+  const spy = jest.spyOn(demo, 'handle').mockImplementation(async (url, init) => {
+    if (!match(url, String(init?.body ?? ''))) return real(url, init);
+    spy.mockRestore();
+    if (when === 'request') await gate;
+    const res = await real(url, init);
+    await gate;
+    return res;
+  });
+  return () => run(open);
+};
+
+const routineRows = () => JSON.stringify(demo.rows(demoIds.gym, 'routines'));
+const routineFrom = (id: string, title: string): Workout => ({
+  id, title, startedAt: 1, notes: '',
+  exercises: [{ id: 'e', name: 'Squat', kind: 'weight', rest: 60, sets: [{ id: 's', type: 'normal', weight: '50', reps: '5', seconds: '', meters: '', done: true }] }],
+});
+
+test('a routine saved while another routine push is held open still reaches the sheet', async () => {
+  demo.books.get(demoIds.gym)!.set('routines', [routineHeader]);
+  await open();
+  const release = hold((url, body) => url.includes('values:batchUpdate') && body.includes('routines!'), 'request');
+  await run(() => app.saveAsRoutine(routineFrom('r-one', 'First one')));
+  await run(() => app.saveAsRoutine(routineFrom('r-two', 'Second one')));
+  expect(routineRows().includes('Second one')).toBe(false);
+  expect(await store.loadRoutinesDirty()).toBe(true);
+  await release();
+  await settle();
+  expect([routineRows().includes('First one'), routineRows().includes('Second one')]).toEqual([true, true]);
+  expect(await store.loadRoutinesDirty()).toBe(false);
+});
+
+test('a routine saved while the routines are being pulled is not replaced by the older sheet list', async () => {
+  demo.books.get(demoIds.gym)!.set('routines', [routineHeader, ['Sheet one', 'Squat', 'weight', '50x5']]);
+  const release = hold((url, body) => url.includes('routines') && body === '');
+  await open();
+  await run(() => app.saveAsRoutine(routineFrom('r-one', 'First one')));
+  await release();
+  await settle();
+  expect(app.routines.some((r) => r.title === 'First one')).toBe(true);
+  expect(routineRows().includes('First one')).toBe(true);
 });
