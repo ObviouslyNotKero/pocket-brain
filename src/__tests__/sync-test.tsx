@@ -106,6 +106,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await act(async () => root?.unmount());
   for (const x of [...outbox.items()]) await outbox.remove(x.id);
+  jest.restoreAllMocks();
 });
 
 const resume = () => run(() => wake.forEach((l) => l('active')));
@@ -377,6 +378,46 @@ test('a workout finished while another is being sent reaches the sheet with no f
   await settle();
   expect(sentTitles()).toEqual(['First workout', 'Second workout']);
   expect(app.finished.map((f) => f.synced)).toEqual([true, true]);
+});
+
+const failSends = (times: number) => {
+  let open = () => {};
+  const gate = new Promise<void>((r) => (open = r));
+  const real = demo.handle.bind(demo);
+  let tries = 0;
+  jest.spyOn(demo, 'handle').mockImplementation(async (url, init) => {
+    if (!decodeURIComponent(url).includes('sessions!A1:append') || tries >= times) return real(url, init);
+    tries += 1;
+    await gate;
+    throw new Error('Network request failed');
+  });
+  return { release: () => run(open), tries: () => tries };
+};
+
+test('a workout finished while a failing send is held open still reaches the sheet', async () => {
+  await AsyncStorage.setItem('pb.settings', JSON.stringify({ writeToSheet: true }));
+  await open();
+  const sends = failSends(1);
+  await finishNamed('First workout');
+  await finishNamed('Second workout');
+  await sends.release();
+  await settle();
+  expect(sentTitles()).toEqual(['First workout', 'Second workout']);
+  expect(app.finished.map((f) => f.synced)).toEqual([true, true]);
+});
+
+test('a send that keeps failing is tried once more for a pass asked for meanwhile and then waits', async () => {
+  await AsyncStorage.setItem('pb.settings', JSON.stringify({ writeToSheet: true }));
+  await open();
+  const sends = failSends(10);
+  await finishNamed('First workout');
+  await finishNamed('Second workout');
+  await sends.release();
+  await settle();
+  expect(sends.tries()).toBe(2);
+  expect(sentTitles()).toEqual([]);
+  expect(app.finished.map((f) => f.synced)).toEqual([false, false]);
+  expect(app.message).toContain('saved on your phone');
 });
 
 const otherSheet = 'demo-other-sheet-00000000';
