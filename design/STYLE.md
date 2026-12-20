@@ -1,6 +1,6 @@
 # Style
 
-The look comes from six references. They belong to other people, so they stay on the owner's machine in `design/refs` and out of git. Reference 6 (20 Dec 2026) sets the current direction: navy and a soft blue. Where it disagrees with references 1 to 5, reference 6 wins. `src/theme.ts` is the code version of this file. Change both together.
+The look comes from six references. They belong to other people, so they stay on the owner's machine in `design/refs` and out of git. Reference 6 (20 Dec 2026) sets the current direction: black with shines of soft blue. Where it disagrees with references 1 to 5, reference 6 wins. `src/theme.ts` is the code version of this file. Change both together.
 
 Hex codes marked "sampled" were read from the image pixels. JPEG compression moves them by a few steps. Codes marked "by eye" are estimates. Sizes are estimated from the phone width in each image.
 
@@ -79,15 +79,18 @@ Hex codes marked "sampled" were read from the image pixels. JPEG compression mov
 
 ## Current direction (20 Dec 2026)
 
-Reference 6 replaces the black, grey and lime of the first direction below. Each change follows published guidance:
+Reference 6 replaces the grey and lime of the first direction below. The owner's words set the base: black with shines of blue. Each other choice follows published guidance or an anti-slop checklist (supercharge.design "60+ signs of AI slop", Impeccable's anti-patterns, Anthropic's frontend-design skill):
 
-- **Navy, not black.** Material's dark theme uses dark tinted surfaces rather than pure black. Raised parts get lighter surfaces. Surfaces here step up from `bg` to `card` to `raised` to `capsule`.
-- **One desaturated accent.** Material desaturates the main colour in dark themes so it keeps 4.5 to 1 contrast. The accent is the soft periwinkle `#9DAFEB`; the old lime is gone. Tasks take the accent hue.
+- **Black, lit by blue.** The page is black. Cards are near-black so they still separate from it. Blue shows only as light: a soft glow at the top of each screen (`Shine`), the `highlight` top edge on cards and the glow in the week gauge. Nowhere else, so it stays special. The checklists warn that glow on dark is a default when used everywhere; here it is used in those three places only.
+- **One soft blue accent.** `#9DAFEB`, sampled from reference 6, for the main button, today, done and links. Material desaturates the main colour in dark themes so text on it stays readable. Tasks take the accent hue. Area hues stay because they tell areas apart.
+- **Text is not pure white.** `text` is a cool off-white, since pure white on pure black reads harsh.
 - **Contrast.** Apple and WCAG ask for at least 4.5 to 1 for text; `theme-test.ts` checks every text colour on every surface.
-- **Labels are small, data is big.** A card's title is a small spaced capital label (`overline`) so the number or list is what the eye lands on first, with at most three type sizes per card (Nielsen Norman Group's visual hierarchy advice). Labels stay one or two words.
-- **Cards group, grids compare.** Cards keep the common-region grouping Nielsen Norman Group describes. Small numbers that people compare sit two to a row on Today.
-- **Navigation stays at the bottom.** Reference 6 has tabs across the top, but Android and Material put three to five main destinations in a bottom bar that is easy to reach on a phone. The floating tab bar stays.
-- **Glass edge, no blur.** Cards get a lighter top edge (`highlight`) instead of a real blur, which is costly on Android and can hurt contrast.
+- **Labels are quiet, data is loud.** A card title is a short sentence-case label in `dim`, so the number or list is what the eye lands on first (Nielsen Norman Group's visual hierarchy). No tracked capitals and no monospace for ordinary text: the checklists name both as tells.
+- **Containers earn their place.** Cards group related things (Nielsen Norman Group's common region). No cards inside cards. Radius changes with role: card 26, tile 16, icon 10, cell 7.
+- **Grids only with real content.** Food and the day log sit side by side on Today at equal height because both carry a number. Everything else stays full width.
+- **No decoration that says nothing.** Charts, dots and badges show real data or state. No sparkle icons, no arrow on every button, no gradient text, no bounce.
+- **Navigation stays at the bottom.** Reference 6 has tabs across the top, but Android and Material put three to five main destinations in a bottom bar that is easy to reach on a phone.
+- **Glass edge, no blur.** Cards get a lighter top edge instead of a real blur, which is costly on Android and can hurt contrast.
 
 The rest of this file is the first direction. Its spacing, shapes, parts and rules still apply unless a line above changes them.
 
@@ -115,21 +118,21 @@ Left out on purpose: the yellow and purple buttons, the purple card wash, spaced
 
 | Token | Value | Use | From |
 | --- | --- | --- | --- |
-| `bg` | `#040A1B` | Screen | 6 |
-| `card` | `#11162E` | Cards | 6 |
-| `edge` | `#262E55` | Card hairline | 6 |
-| `highlight` | `#3B477E` | Top edge of a card, the glass line | 6 |
-| `raised` | `#1C2346` | Inputs, chips, inner tiles, day discs, gauge off | 6 |
-| `capsule` | `#3B4576` | Selected tab or segment | 6 |
-| `line` | `#262D50` | Dividers | 6 |
-| `bar` | `#3C4470` | Chart bars, lines and empty cell outlines | 6 |
+| `bg` | `#000000` | Screen | 6 |
+| `card` | `#080B14` | Cards | 6 |
+| `edge` | `#161C33` | Card hairline | 6 |
+| `highlight` | `#34457F` | Top edge of a card, where the blue light catches | 6 |
+| `raised` | `#131931` | Inputs, chips, inner tiles, day discs, gauge off | 6 |
+| `capsule` | `#2C3666` | Selected tab or segment | 6 |
+| `line` | `#1A2140` | Dividers | 6 |
+| `bar` | `#323B68` | Chart bars, lines and empty cell outlines | 6 |
 | `mono` | `#CCD6F7` | Filled cells, chart highlight | 6 |
-| `text` | `#FFFFFF` | Main text | 1, 2 |
+| `text` | `#F2F4FA` | Main text, a cool off-white | 6 |
 | `dim` | `#A6AECB` | Units, captions, labels | 6, lightened for contrast |
 | `faint` | `#929BBB` | Placeholders | 6, lightened for contrast |
 | `accent` | `#9DAFEB` | Main button, today, now, done, links | 6 |
 | `accentInk` | `#0A0F24` | Text on a hue or on the main button | 6 |
-| `accentDim` | `#1B2350` | Row that is done | 6 |
+| `accentDim` | `#141B3D` | Row that is done | 6 |
 | `good` | `#45C486` | Growth, saved | 2 |
 | `warn` | `#FFD60A` | Waiting, nudges, records | 1 |
 | `danger` | `#FF6A4D` | Errors, over target, delete | 1, lightened for contrast |
@@ -163,10 +166,8 @@ Manrope, loaded from `@expo-google-fonts/manrope`. It sits between the geometric
 | `strong` | 16 | 600 | Row titles |
 | `dim` | 14 | 500 | Units, captions |
 | `label` | 12 | 600 | Chart labels, chips |
-| `overline` | 12 | 700 | Card labels, spaced capitals |
-| `meta` | 12 | mono | Meta text on the right of a card label |
 
-Numbers that change or line up use tabular figures. Sentence case everywhere, apart from card labels (`overline`), which show in spaced capitals and stay one or two words. Meta text uses the phone's monospace font.
+Numbers that change or line up use tabular figures. Sentence case everywhere, no all-caps.
 
 ## Space and shape
 
@@ -178,7 +179,8 @@ Numbers that change or line up use tabular figures. Sentence case everywhere, ap
 
 The number is the reference a part comes from.
 
-- **Card** (6): `card` fill, `edge` hairline with a `highlight` top edge. The label row is a small icon tile, the label in `overline`, optional `meta` on the right and an optional action.
+- **Card** (6): `card` fill, `edge` hairline with a `highlight` top edge. The label row is a small icon tile, a short `dim` label and an optional action.
+- **Shine** (6): `Shine`, a soft blue glow at the top of every screen, fixed while the page scrolls.
 - **Icon tile** (1): `IconTile`, the icon in its hue on the same hue at 18%.
 - **Metric tile** (1): `MetricTile`, title, small line chart, number, icon tile. Two per row.
 - **Stat tile** (2): `StatTile`, grey icon, number, caption, centred. Three per row.

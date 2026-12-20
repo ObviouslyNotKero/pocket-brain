@@ -1,21 +1,21 @@
-import { Platform, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 export const colors = {
-  bg: '#040A1B',
-  card: '#11162E',
-  edge: '#262E55',
-  highlight: '#3B477E',
-  raised: '#1C2346',
-  capsule: '#3B4576',
-  line: '#262D50',
-  text: '#FFFFFF',
+  bg: '#000000',
+  card: '#080B14',
+  edge: '#161C33',
+  highlight: '#34457F',
+  raised: '#131931',
+  capsule: '#2C3666',
+  line: '#1A2140',
+  text: '#F2F4FA',
   dim: '#A6AECB',
   faint: '#929BBB',
   mono: '#CCD6F7',
-  bar: '#3C4470',
+  bar: '#323B68',
   accent: '#9DAFEB',
   accentInk: '#0A0F24',
-  accentDim: '#1B2350',
+  accentDim: '#141B3D',
   white: '#FFFFFF',
   ink: '#0A0A0A',
   good: '#45C486',
@@ -23,7 +23,7 @@ export const colors = {
   warn: '#FFD60A',
   danger: '#FF6A4D',
   dangerDim: '#34160F',
-  scrim: '#040A1BB3',
+  scrim: '#000000B3',
 };
 
 export const hues = {
@@ -46,7 +46,6 @@ export const fonts = {
   medium: 'Manrope_500Medium',
   semibold: 'Manrope_600SemiBold',
   bold: 'Manrope_700Bold',
-  mono: Platform.select({ ios: 'Menlo', default: 'monospace' }),
 };
 
 export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 20, xxl: 24, xxxl: 32 };
@@ -63,8 +62,6 @@ export const type = StyleSheet.create({
   strong: { color: colors.text, fontFamily: fonts.semibold, fontSize: 16, lineHeight: 23 },
   dim: { color: colors.dim, fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, letterSpacing: 0 },
   label: { color: colors.dim, fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16 },
-  overline: { color: colors.dim, fontFamily: fonts.bold, fontSize: 12, lineHeight: 16, letterSpacing: 1.4, textTransform: 'uppercase' },
-  meta: { color: colors.dim, fontFamily: fonts.mono, fontSize: 12, lineHeight: 16 },
   link: { color: colors.accent, fontFamily: fonts.semibold, fontSize: 14, lineHeight: 20 },
 });
 
