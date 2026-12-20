@@ -15,6 +15,8 @@ The single source of truth for who is doing what. Update it after every feature.
 - A debrief tried on an older build and still waiting when the new APK arrives could be written twice once.
 - Coming back to the app after a rest alert fired gives one extra in-app buzz.
 - A stale refresh can clear the loading spinner of a newer one (cosmetic).
+- On Android 12 a rest alert can arrive late under battery saving, because exact alarms need Android 13 or newer.
+- A stuck debrief from a build before 20 Dec is recognised only while its retry count is still stored; if it was pushed out it could be written twice.
 
 ## Status
 
@@ -42,6 +44,7 @@ The single source of truth for who is doing what. Update it after every feature.
 | 19 | Briefs doc on the journal screen, debrief undo, App ref line for retries | `feat/briefs` | merged to integration |
 | 20 | EAS Update with a fingerprint runtime and a preview channel | `feat/updates` | merged to integration, needs the update check |
 | 21 | Rest timer notification in the background | `feat/rest-alert` | merged to integration, needs a build |
+| 22 | Fixes from the independent review: routine saved during a pull, workout sent during a refresh, send retry, push scan, old debrief retries | `fix/sync-review`, `fix/scan-pushed`, `fix/debrief-legacy` | merged to integration |
 
 "Done" means built, reviewed, tested against the fake Google and merged. Nothing here has run on a phone or against a real Google account yet.
 

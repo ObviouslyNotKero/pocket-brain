@@ -145,7 +145,7 @@ Native changes (new native packages, an SDK upgrade, app.json plugins, icons, pe
 
 Run `npm run scan` to check the repo for personal data. It fails on email addresses, Google file and client IDs and any word listed in `.personal-words`. Put one word or phrase per line in `.personal-words` at the repo root; lines starting with # are skipped. Git ignores this file, so it never leaves your machine.
 
-`npm install` sets up a pre-push hook that runs the scan, the tests, tsc and lint and blocks the push if any fail. The scan only stops accidental leaks. It is not a security control.
+`npm install` sets up a pre-push hook that runs the scan, the tests, tsc and lint and blocks the push if any fail. In the hook the scan checks every line added in the commits being pushed, so data added in one commit and removed in a later one is still caught. `npm run scan` checks the files tracked now. The scan only stops accidental leaks. It is not a security control.
 
 ## Code
 
