@@ -94,7 +94,7 @@ Each item: you run the phone checks, I fix what fails with a test per fix, then 
 
 ### 5. Food
 
-- **Check:** search your saved foods, change quantity, edit and delete a meal, what is left against targets in "215 left of 2,000 kcal" form, offline entry. The meal form stays always open.
+- **Check:** search your saved foods, change quantity, edit and delete a meal, what is left against targets in "N left of the target" form, offline entry. The meal form stays always open.
 - **Files:** `src/features/macros/*`.
 - **Risk:** your foods tab columns may differ from what the parser expects.
 
