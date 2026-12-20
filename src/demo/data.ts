@@ -67,21 +67,37 @@ export function seed(demo: DemoBackend): DemoBackend {
     { text: 'Mood 6/10, energy 4/10, stress 5/10 (main source: late night)' },
   ]);
 
-  const brief = (offset: number) => `Morning brief · ${label(offset)} ${day(offset).getFullYear()}`;
+  const head = (offset: number) => ({ text: `=== ${ymd(day(offset))} ===` });
+  const page = { text: 'Page: https://example.com/brief' };
   demo.addDoc(demoIds.briefs, 'Briefs', [
-    { text: 'Briefs', heading: 1 },
     { text: 'One brief a day, newest first.' },
-    { text: brief(0), heading: 2 },
-    { text: 'Weather: dry and mild, light wind' },
-    { text: 'Calendar: team meeting at 10 AM, dentist at 4 PM', bullet: true },
-    { text: 'Focus: finish the slides before lunch', bullet: true },
-    { text: brief(-1), heading: 2 },
-    { text: 'Weather: rain after 3 PM' },
-    { text: 'Three meetings today', bullet: true },
-    { text: 'Gym day: legs', bullet: true },
-    { text: brief(-2), heading: 2 },
-    { text: 'Weather: sunny and warm' },
+    head(0),
+    { text: '## Weather' },
+    { text: 'Dry and mild, 22 C, light wind' },
+    { text: '## Calendar' },
+    { text: '- 10:00 Team meeting' },
+    { text: '- 16:00 Dentist' },
+    { text: '## To-dos' },
+    { text: '- Finish the slides before lunch' },
+    { text: '## Gym' },
+    { text: '- Push day, 3 sessions left this week' },
+    page,
+    { text: '' },
+    head(-1),
+    { text: '## Weather' },
+    { text: 'Rain after 3 PM, take an umbrella' },
+    { text: '## Calendar' },
+    { text: '- Three meetings' },
+    { text: '## Carry over' },
+    { text: '- Book the car service' },
+    page,
+    { text: '' },
+    head(-2),
+    { text: '## Weather' },
+    { text: 'Sunny and warm' },
+    { text: '## Notes' },
     { text: 'Quiet day. Good time for the long report.' },
+    page,
   ]);
 
   const today = ymd(day(0));

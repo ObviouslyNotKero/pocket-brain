@@ -1,25 +1,67 @@
+import { fromYmd, ymd } from '../../dates';
 import { DocModel } from '../../lib/docs';
-import { dayIn, Entry, fieldsOf } from './logic';
+import { BriefDay, BriefLine, BriefSection, Entry } from './logic';
 
-const opener = /^\s*morning brief\b/i;
+export const briefLabels = ['Weather', 'Calendar', 'To-dos', 'Goals', 'Mail', 'Jobs', 'Gym', 'Food', 'Carry over', 'Notes'] as const;
 
-type Found = { date: string; title: string; body: { text: string; heading: boolean }[] };
+const squash = (text: string) => text.toLowerCase().replace(/[\s-]+/g, '');
+const known = new Map<string, string>(briefLabels.map((l) => [squash(l), l]));
+const dayLine = /^===\s*(\d{4}-\d{2}-\d{2})\s*===$/;
+const pageLine = /^page:\s*(.*)$/i;
+const itemLine = /^[-*•]\s+(.*)$/;
 
-export function parseBriefs(doc: DocModel, now: Date): Entry[] {
-  const found: Found[] = [];
-  let open: Found | null = null;
+export const webLink = (text: string): string | null => (/^https?:\/\/\S+$/i.test(text.trim()) ? text.trim() : null);
+
+const realDay = (text: string): string | null => {
+  const date = dayLine.exec(text)?.[1];
+  return date && ymd(fromYmd(date)) === date ? date : null;
+};
+
+function sectionFor(heading: string): BriefSection {
+  const label = heading.replace(/:\s*$/, '').replace(/\s+/g, ' ').trim();
+  const match = known.get(squash(label));
+  return { label: match ?? label, known: !!match, lines: [] };
+}
+
+function entryOf(day: BriefDay): Entry {
+  const text = day.sections.flatMap((s) => s.lines.map((l) => l.text));
+  return { date: day.date, kind: 'morning', title: 'Morning brief', fields: [], lines: text, brief: day };
+}
+
+export function parseBriefs(doc: DocModel): Entry[] {
+  const days: BriefDay[] = [];
+  let day: BriefDay | null = null;
   for (const para of doc.paras) {
-    const text = para.text.trim();
-    if (para.heading > 0 && opener.test(text)) {
-      const day = dayIn(text.replace(opener, ''), now);
-      open = day?.leads ? { date: day.date, title: text, body: [] } : null;
-      if (open) found.push(open);
-    } else if (open && text) open.body.push({ text, heading: para.heading > 0 });
+    for (const raw of para.text.split(/[\n\u000b\r]/)) {
+      const text = raw.trim();
+      if (!text) continue;
+      const date = realDay(text);
+      if (date) {
+        day = days.some((d) => d.date === date) ? null : { date, page: null, sections: [] };
+        if (day) days.push(day);
+        continue;
+      }
+      if (!day) continue;
+      if (text.startsWith('## ')) {
+        day.sections.push(sectionFor(text.slice(3)));
+        continue;
+      }
+      const link = webLink(pageLine.exec(text)?.[1] ?? '');
+      if (link) {
+        day.page = link;
+        continue;
+      }
+      const item = itemLine.exec(text);
+      const line: BriefLine = item ? { kind: 'item', text: item[1].trim() } : para.bullet !== null ? { kind: 'item', text } : { kind: 'text', text };
+      if (day.sections.length === 0) day.sections.push({ label: '', known: false, lines: [] });
+      day.sections[day.sections.length - 1].lines.push(line);
+    }
   }
-  return found
-    .filter((b) => b.body.length > 0)
-    .map((b): Entry => ({ date: b.date, kind: 'morning', title: b.title, fields: fieldsOf(b.body), lines: b.body.map((l) => l.text) }))
-    .sort((a, b) => b.date.localeCompare(a.date));
+  return days
+    .map((d) => ({ ...d, sections: d.sections.filter((s) => s.lines.length > 0) }))
+    .filter((d) => d.sections.length > 0)
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map(entryOf);
 }
 
 const dayThenKind = (a: Entry, b: Entry) => b.date.localeCompare(a.date) || (a.kind === b.kind ? 0 : a.kind === 'morning' ? -1 : 1);

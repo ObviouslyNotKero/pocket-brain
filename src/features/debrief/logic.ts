@@ -4,7 +4,10 @@ import { OutboxItem } from '../../lib/outbox';
 
 export type Kind = 'morning' | 'evening';
 export type Field = { label: string; text: string };
-export type Entry = { date: string; kind: Kind; title: string; fields: Field[]; lines: string[]; waiting?: boolean };
+export type BriefLine = { kind: 'item' | 'text'; text: string };
+export type BriefSection = { label: string; known: boolean; lines: BriefLine[] };
+export type BriefDay = { date: string; page: string | null; sections: BriefSection[] };
+export type Entry = { date: string; kind: Kind; title: string; fields: Field[]; lines: string[]; waiting?: boolean; brief?: BriefDay };
 export type Mood = { date: string; mood: number };
 export type Journal = { entries: Entry[]; moods: Mood[] };
 export type Scores = { mood: number | null; energy: number | null; stress: number | null };
