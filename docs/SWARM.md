@@ -31,10 +31,10 @@ Unslop the app and make it look great, then cut its storage on the phone. Five r
 | Round | What | Status |
 | --- | --- | --- |
 | 0 | Branch, screenshot script, before shots, this file | done |
-| 1 | Research: slop tells, great apps, Android and Material 3, audit of the current app, copy audit, storage baseline | in progress |
-| 2 | Design system: STYLE.md, tokens, shared components | not started |
+| 1 | Research: slop tells, great apps, Android and Material 3, audit of the current app, copy audit, storage baseline, UX laws | done (compiling into docs/design-research.md) |
+| 2 | Design system: STYLE.md, tokens, shared components | in progress |
 | 3 | Restyle every screen, one agent per area | not started |
-| 4 | Storage and speed: size, on-device data, Settings storage line, safe clear cache | not started |
+| 4 | Storage and speed: size, on-device data, Settings storage line, safe clear cache | 4a in progress (data layer and build config, no screens); 4b (Settings line and Clear cache button) after round 3 |
 | 5 | Independent review and fixes | not started |
 
 ## Plugins and where they are used
@@ -47,14 +47,33 @@ Unslop the app and make it look great, then cut its storage on the phone. Five r
 | 4 | Expo `expo-overview` with the SDK 58 docs, gstack `benchmark`, Matt Pocock `tdd`, pstack `principle-make-operations-idempotent` |
 | 5 | gstack `review`, `design-review` and `qa`, pstack `blast-radius` and `thermo-nuclear-review` |
 
+## Decisions for rounds 2 and 3
+
+Made by the lead from the research and the owner's direction. Behaviour stays the same; anything that changes behaviour is listed for the owner instead.
+
+- Pure black page for OLED. No surface between `#010101` and `#0A0A0A` (it smears on OLED). Groups sit on black, split by hairlines; at most one raised surface per screen (inputs, sheets).
+- One accent blue, one meaning (act or selected). Colour only for meaning: red for over, late or failed; yellow for waiting to send; green for done. The seven area hues go; charts show the latest or current point in blue and the rest grey.
+- Light: one soft blue light per screen, from the top (`Shine`), plus at most the one live element (for example the week gauge). No lit borders on every card, no coloured halos.
+- No icon tiles on titles or rows. Icons only where they carry meaning (tab bar with labels, row actions).
+- Manrope only, weights 400, 600 and 700. Numbers loud (at least 4 times the label size), labels quiet, units at half size, sentence case.
+- Rows and sections by default. A card only for one tap target, a form that saves together or one Today module.
+- Spacing rhythm 8, 16, 32. Touch targets at least 48 dp. Motion under 250 ms with standard easing; respect reduced motion. Haptics through one helper with four meanings.
+- Copy from docs/design-research.md (copy audit and glossary).
+
 ## Done
 
 - Round 0: branch made, screenshot script added, before shots of 11 screens taken.
+- Round 1: seven research reports in `/home/claude/swarm/research/` (slop.md, great-apps.md, android.md, audit.md, copy.md, storage.md, ux-laws.md).
 
 ## Left
 
-- Rounds 1 to 5.
+- Compile docs/design-research.md and the storage baseline in docs/storage.md.
+- Rounds 2, 3, 4 (4a running), 5.
 
 ## Log
 
 - 20 Dec 23:30: round 0 done. Round 1 agents started.
+- 20 Dec 23:40: Mobbin connector added by the owner but MCP needs a paid plan (free plan gives no access); not used. The owner sent a video of 20 UX laws (Laws of UX); a seventh research agent maps them to the app.
+- 20 Dec 23:55: slop, Android, audit and copy research done.
+- 21 Dec 00:10: great apps, storage and UX laws research done. Hit the 5-hour usage limit; stopped.
+- 21 Dec 03:52: resumed. Round 2, round 4a and the research compile started.
