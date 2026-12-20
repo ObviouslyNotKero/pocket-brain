@@ -1,5 +1,6 @@
 import { addDays, dayLabel, fromYmd, months, pad, weekdays, ymd } from '../../dates';
 import { DocModel, Para } from '../../lib/docs';
+import { OutboxItem } from '../../lib/outbox';
 
 export type Kind = 'morning' | 'evening';
 export type Field = { label: string; text: string };
@@ -111,7 +112,7 @@ const scoreIn = (text: string): number | null => {
   return n >= 1 && n <= 10 ? n : null;
 };
 
-function fieldsOf(lines: { text: string; heading: boolean }[]): Field[] {
+export function fieldsOf(lines: { text: string; heading: boolean }[]): Field[] {
   const fields: Field[] = [];
   let open: Field | null = null;
   for (const { text, heading } of lines) {
@@ -148,7 +149,7 @@ export function parseJournal(doc: DocModel, now: Date): Journal {
   for (const node of nodes) {
     let owner: Node | null = node;
     while (owner && !owner.kind) owner = owner.parent;
-    const own = directParas(doc, node.at).map((p) => ({ text: p.text.trim(), heading: false })).filter((l) => l.text);
+    const own = directParas(doc, node.at).map((p) => ({ text: p.text.trim(), heading: false })).filter((l) => l.text && !isRef(l.text));
     if (node.isLog) {
       for (const { text } of own) {
         const day = dayIn(text, now);
@@ -223,7 +224,8 @@ function matches(entries: Entry[], d: Debrief, enough: (shared: number, all: num
 
 export const hasDebrief = (entries: Entry[], d: Debrief): boolean => matches(entries, d, (shared, all) => shared === all) > 0;
 
-export const copiesOf = (entries: Entry[], d: Debrief): number => matches(entries, d, (shared, all) => shared * 2 > all);
+export const refLine = (id: string) => `App ref: ${id.slice(0, 8)}`;
+const isRef = (text: string) => /^App ref: \S{1,8}$/.test(text);
 
 export function absorb(journal: Journal, d: Debrief, waiting?: boolean): Journal {
   if (hasDebrief(journal.entries, d)) return journal;
@@ -231,6 +233,12 @@ export function absorb(journal: Journal, d: Debrief, waiting?: boolean): Journal
     entries: byNewest([entryFrom(d, waiting), ...journal.entries]),
     moods: d.mood === null ? journal.moods : firstPerDay([{ date: d.date, mood: d.mood }, ...journal.moods]),
   };
+}
+
+export function undoFor(pending: Pick<OutboxItem<Debrief>, 'id' | 'attempts' | 'payload'>[], entry: Entry): string | null {
+  if (!entry.waiting) return null;
+  const same = (d: Debrief) => d.date === entry.date && entryFrom(d).lines.join('\n') === entry.lines.join('\n');
+  return pending.findLast((p) => p.attempts === 0 && same(p.payload))?.id ?? null;
 }
 
 export const withPending = (journal: Journal | null, pending: Debrief[]): Journal => pending.reduce((j, d) => absorb(j, d, true), journal ?? emptyJournal);

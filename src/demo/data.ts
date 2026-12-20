@@ -67,6 +67,23 @@ export function seed(demo: DemoBackend): DemoBackend {
     { text: 'Mood 6/10, energy 4/10, stress 5/10 (main source: late night)' },
   ]);
 
+  const brief = (offset: number) => `Morning brief · ${label(offset)} ${day(offset).getFullYear()}`;
+  demo.addDoc(demoIds.briefs, 'Briefs', [
+    { text: 'Briefs', heading: 1 },
+    { text: 'One brief a day, newest first.' },
+    { text: brief(0), heading: 2 },
+    { text: 'Weather: dry and mild, light wind' },
+    { text: 'Calendar: team meeting at 10 AM, dentist at 4 PM', bullet: true },
+    { text: 'Focus: finish the slides before lunch', bullet: true },
+    { text: brief(-1), heading: 2 },
+    { text: 'Weather: rain after 3 PM' },
+    { text: 'Three meetings today', bullet: true },
+    { text: 'Gym day: legs', bullet: true },
+    { text: brief(-2), heading: 2 },
+    { text: 'Weather: sunny and warm' },
+    { text: 'Quiet day. Good time for the long report.' },
+  ]);
+
   const today = ymd(day(0));
   const yesterday = ymd(day(-1));
   const added = ymd(day(-7));

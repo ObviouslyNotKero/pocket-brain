@@ -1,6 +1,7 @@
-import { ChevronDown, ChevronUp, Moon, Sunrise } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, Moon, Sunrise, Undo2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { Button } from '../../components/Button';
 import { Card, Waiting } from '../../components/Card';
 import { IconTile } from '../../components/Tiles';
 import { colors, hues, space, type, ui } from '../../theme';
@@ -28,7 +29,13 @@ export function EntryBody({ entry }: { entry: Entry }) {
   );
 }
 
-export function EntryCard({ entry, now, newest, error }: { entry: Entry; now: Date; newest: boolean; error?: string | null }) {
+export function UndoButton({ onUndo }: { onUndo?: () => void }) {
+  return onUndo ? <Button title="Undo" icon={Undo2} kind="ghost" onPress={onUndo} style={{ marginTop: space.m }} /> : null;
+}
+
+type CardProps = { entry: Entry; now: Date; newest: boolean; error?: string | null; onUndo?: () => void };
+
+export function EntryCard({ entry, now, newest, error, onUndo }: CardProps) {
   const [picked, setPicked] = useState<boolean | null>(null);
   const open = picked ?? newest;
   const { name, icon } = kinds[entry.kind];
@@ -58,6 +65,7 @@ export function EntryCard({ entry, now, newest, error }: { entry: Entry; now: Da
         </View>
       ) : null}
       <Waiting count={entry.waiting ? 1 : 0} error={error} />
+      <UndoButton onUndo={onUndo} />
     </Card>
   );
 }

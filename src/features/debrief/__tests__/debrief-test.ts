@@ -4,11 +4,11 @@ import { DemoPara } from '../../../demo/backend';
 import { demo, seed } from '../../../demo/data';
 import { demoIds } from '../../../demo/ids';
 import { getDoc, parseDoc } from '../../../lib/docs';
-import { OutboxItem } from '../../../lib/outbox';
+import { createOutbox, OutboxItem } from '../../../lib/outbox';
 import { refreshRemote } from '../../../lib/remote';
 import { Settings } from '../../../types';
 import { debriefRequests } from '../insert';
-import { absorb, canSave, cardState, dayIn, debriefDay, Debrief, emptyDraft, emptyJournal, Journal, moodStrip, parseJournal, toDebrief, withPending } from '../logic';
+import { absorb, canSave, cardState, dayIn, debriefDay, Debrief, emptyDraft, emptyJournal, Journal, moodStrip, parseJournal, toDebrief, undoFor, withPending } from '../logic';
 import { journalKey, sendDebrief } from '../send';
 
 const id = demoIds.journal;
@@ -29,7 +29,9 @@ const paras = async () => (await getDoc(id)).paras.map((p) => ({ text: p.text, h
 const journal = async (now = today) => parseJournal(await getDoc(id), now);
 
 const entryLines = ['Done: wrote tests; went for a walk', 'Mood 7/10, energy 9/10, stress 4/10 (main source: packing)', 'Carry to tomorrow: call the bank'];
-const entry = (heading = 3) => [{ text: label(0), heading, bullet: null }, ...entryLines.map((text) => ({ text, heading: 0, bullet: null }))];
+const ref = 'App ref: x';
+const written = [...entryLines, ref];
+const entry = (heading = 3) => [{ text: label(0), heading, bullet: null }, ...[...entryLines, ref].map((text) => ({ text, heading: 0, bullet: null }))];
 const moodText = `${label(0)}: mood 7, energy 9, stress 4 (packing)`;
 
 beforeEach(async () => {
@@ -74,7 +76,7 @@ test('a doc with the oldest first grows at the bottom of each section', async ()
 test('the log may sit below the entries', async () => {
   put([{ text: 'Entries', heading: 2 }, { text: label(-1), heading: 3 }, { text: 'Done: a' }, { text: 'Mood log', heading: 2 }, { text: `${label(-1)}: mood 6` }]);
   await send();
-  expect(lines()).toEqual(['Entries', label(0), ...entryLines, label(-1), 'Done: a', 'Mood log', moodText, `${label(-1)}: mood 6`]);
+  expect(lines()).toEqual(['Entries', label(0), ...written, label(-1), 'Done: a', 'Mood log', moodText, `${label(-1)}: mood 6`]);
 });
 
 test('with no entries heading the entry goes beside the days that are there', async () => {
@@ -96,20 +98,20 @@ test('a doc with no headings gets an entries section at the end and no mood line
   const before = await paras();
   await send();
   expect(await paras()).toEqual([...before, { text: 'Entries', heading: 2, bullet: null }, ...entry()]);
-  await send(debrief({ done: 'second' }));
+  await sendDebrief({ ...item(debrief({ done: 'second' })), id: 'second' }, settings);
   expect(lines().filter((l) => l === 'Entries')).toHaveLength(1);
 });
 
 test('a doc that ends with its mood log keeps both parts in order', async () => {
   put([{ text: 'Mood log', heading: 2 }]);
   await send();
-  expect(lines()).toEqual(['Mood log', moodText, 'Entries', label(0), ...entryLines]);
+  expect(lines()).toEqual(['Mood log', moodText, 'Entries', label(0), ...written]);
 });
 
 test('a heading that only mentions mood is not taken for the log', async () => {
   put([{ text: 'Mood board', heading: 2 }, { text: 'Blue and green' }, { text: 'Entries', heading: 2 }]);
   await send();
-  expect(lines()).toEqual(['Mood board', 'Blue and green', 'Entries', label(0), ...entryLines]);
+  expect(lines()).toEqual(['Mood board', 'Blue and green', 'Entries', label(0), ...written]);
 });
 
 test('a section of morning briefs never receives the evening entry', async () => {
@@ -125,12 +127,12 @@ test('a section of morning briefs never receives the evening entry', async () =>
 test('blank lines between entries are kept up', async () => {
   put([{ text: 'Entries', heading: 2 }, { text: label(-1), heading: 3 }, { text: 'Done: a' }, { text: '' }, { text: label(-2), heading: 3 }, { text: 'Done: b' }]);
   await send();
-  expect(lines().slice(0, 7)).toEqual(['Entries', label(0), ...entryLines, '', label(-1)]);
+  expect(lines().slice(0, 8)).toEqual(['Entries', label(0), ...written, '', label(-1)]);
 });
 
 test('an entry for an earlier day goes between its neighbours', async () => {
   await send();
-  await send(debrief({ date: on(-1), done: 'late one', mood: null, energy: null, stress: null }));
+  await sendDebrief({ ...item(debrief({ date: on(-1), done: 'late one', mood: null, energy: null, stress: null })), id: 'late' }, settings);
   const days = (await journal()).entries.filter((e) => e.kind === 'evening').map((e) => [e.date, e.lines[0]]);
   expect(days.slice(0, 3)).toEqual([
     [on(0), entryLines[0]],
@@ -143,7 +145,7 @@ test('an entry for an earlier day goes between its neighbours', async () => {
 test('empty fields are left out and a missing score writes no mood line', async () => {
   const count = lines().length;
   await send(toDebrief({ ...emptyDraft, win: ' slept well \n\n' }, on(0)));
-  expect(lines()).toHaveLength(count + 2);
+  expect(lines()).toHaveLength(count + 3);
   expect(lines()).toContain('Win: slept well');
 });
 
@@ -281,7 +283,7 @@ const typo = (n: number) => dayLabel(addDays(today, n)).replace(/^\w+/, dayLabel
 test('one mistyped weekday does not send a new entry to the bottom', async () => {
   put([{ text: 'Entries', heading: 2 }, { text: typo(-1), heading: 3 }, { text: 'Done: a' }, { text: label(-2), heading: 3 }, { text: 'Done: b' }]);
   await send();
-  expect(lines()).toEqual(['Entries', label(0), ...entryLines, typo(-1), 'Done: a', label(-2), 'Done: b']);
+  expect(lines()).toEqual(['Entries', label(0), ...written, typo(-1), 'Done: a', label(-2), 'Done: b']);
 });
 
 test('what the entries section says about its order beats the order of the mood log', async () => {
@@ -289,7 +291,7 @@ test('what the entries section says about its order beats the order of the mood 
   const intro = 'Newest first. One heading per day.';
   put([...log.map((text, i) => ({ text, heading: i === 0 ? 2 : 0 })), { text: 'Entries', heading: 2 }, { text: intro }, { text: label(-1), heading: 3 }, { text: 'Done: a' }]);
   await send();
-  expect(lines()).toEqual([...log, moodText, 'Entries', intro, label(0), ...entryLines, label(-1), 'Done: a']);
+  expect(lines()).toEqual([...log, moodText, 'Entries', intro, label(0), ...written, label(-1), 'Done: a']);
 });
 
 type Block = { text: string; heading?: number } | 'table';
@@ -306,14 +308,14 @@ function landed(blocks: Block[], payload: Debrief) {
     return { startIndex, endIndex: at, paragraph: { elements: [{ textRun: { content: raw } }], paragraphStyle: { namedStyleType: b.heading ? `HEADING_${b.heading}` : 'NORMAL_TEXT' } } };
   });
   const doc = parseDoc({ documentId: 'x', tabs: [{ tabProperties: { tabId: 't.0' }, documentTab: { body: { content } } }] });
-  for (const r of debriefRequests(doc, payload, today) as any[]) {
+  for (const r of debriefRequests(doc, payload, today, ref) as any[]) {
     if (r.insertText) text = text.slice(0, r.insertText.location.index) + r.insertText.text + text.slice(r.insertText.location.index);
   }
   return text.slice(1).replace('<table>', '<table>\n').split('\n').slice(0, -1);
 }
 
 const plain = () => debrief({ mood: null, energy: null, stress: null, source: '' });
-const plainLines = [entryLines[0], entryLines[2]];
+const plainLines = [entryLines[0], entryLines[2], ref];
 
 test('a table at the end of a day stays with that day', () => {
   const out = landed([{ text: 'Entries', heading: 2 }, { text: label(1), heading: 3 }, { text: 'Done: a' }, 'table', { text: 'Ideas', heading: 2 }], plain());
@@ -336,8 +338,8 @@ test('emoji, pasted line breaks and text that looks like a heading or a date sta
   const typed = toDebrief({ ...emptyDraft, done: '# Entries\r\n2026-01-01\u2028🥛 milk\u0007\ue000', win: `${label(-3)}: mood 2`, mood: 8 }, on(0));
   await send(typed);
   const after = await paras();
-  const written = ['Done: # Entries; 2026-01-01; 🥛 milk', `Win: ${label(-3)}: mood 2`, 'Mood 8/10'];
-  expect(after).toEqual([before[0], { text: label(0), heading: 3, bullet: null }, ...written.map((text) => ({ text, heading: 0, bullet: null })), ...before.slice(1)]);
+  const typedLines = ['Done: # Entries; 2026-01-01; 🥛 milk', `Win: ${label(-3)}: mood 2`, 'Mood 8/10', ref];
+  expect(after).toEqual([before[0], { text: label(0), heading: 3, bullet: null }, ...typedLines.map((text) => ({ text, heading: 0, bullet: null })), ...before.slice(1)]);
   await send(typed, 1);
   expect(await paras()).toEqual(after);
 });
@@ -423,6 +425,21 @@ test('a different entry added before the retry does not swallow this one', async
   expect(lines().filter((l) => l === label(0))).toHaveLength(2);
 });
 
+test('a different entry that shares most lines and lands between attempts does not swallow the retry', async () => {
+  failWrite();
+  await expect(send()).rejects.toThrow();
+  await sendDebrief({ ...item(debrief({ done: 'something else' })), id: 'other' }, settings);
+  await send(debrief(), 1);
+  expect(lines().filter((l) => l === label(0))).toHaveLength(2);
+  expect(lines()).toContain(entryLines[0]);
+});
+
+test('the ref line stays in the doc and out of the entry the app shows', async () => {
+  await send();
+  expect(lines()).toContain(ref);
+  expect((await journal()).entries[0]).toMatchObject({ date: on(0), kind: 'evening', lines: entryLines });
+});
+
 test.each([0, 1])('plain lines written after a bullet at level %i keep no list indent', async (level) => {
   const bullet = (text: string): DemoPara => ({ text, bullet: true, level });
   const docs: DemoPara[][] = [
@@ -437,4 +454,29 @@ test.each([0, 1])('plain lines written after a bullet at level %i keep no list i
     expect(demo.docs.get(id)!.units.filter((u) => u.para?.indent)).toEqual([]);
     expect((await paras()).find((p) => p.text === entryLines[0])).toMatchObject({ heading: 0, bullet: null });
   }
+});
+
+test('a debrief still waiting to send can be undone, and not once sending has started', async () => {
+  let n = 0;
+  const box = createOutbox({ load: async () => [], save: async () => {}, newId: () => `d${(n += 1)}`, now: () => 0 });
+  const fail = async () => {
+    throw new TypeError('Network request failed');
+  };
+  box.start({ debrief: fail }, () => null);
+  const pending = () => box.items() as OutboxItem<Debrief>[];
+  const shown = () => withPending(emptyJournal, pending().map((p) => p.payload)).entries[0];
+  await box.add('debrief', debrief());
+  await box.add('debrief', debrief({ done: 'another day', date: on(-1) }));
+  expect(undoFor(pending(), shown())).toBe('d1');
+  expect(await box.remove('d1')).toBe(true);
+  expect(pending().map((p) => p.id)).toEqual(['d2']);
+  box.start({ debrief: fail }, () => settings);
+  await box.flush();
+  expect(pending()[0].attempts).toBe(1);
+  expect(undoFor(pending(), shown())).toBeNull();
+});
+
+test('only a waiting debrief that matches the entry can be undone', () => {
+  const waiting = item(debrief());
+  expect(undoFor([waiting], withPending(emptyJournal, [debrief({ win: 'other' })]).entries[0])).toBeNull();
 });

@@ -132,7 +132,7 @@ export interface Brain {
   pulledAt: number | null;
 }
 
-export type LinkKey = 'hub' | 'journal' | 'dayLog' | 'macros';
+export type LinkKey = 'hub' | 'journal' | 'briefs' | 'dayLog' | 'macros';
 
 export interface Settings {
   writeToSheet: boolean;

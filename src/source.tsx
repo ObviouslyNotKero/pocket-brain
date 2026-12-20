@@ -11,6 +11,7 @@ export const linkInfo: Record<LinkKey, { access: Access; file: string; title: st
   dayLog: { access: 'sheets', file: 'Google Sheet', title: 'Day log', about: 'Entries become rows that match your header row. An empty sheet gets headers.' },
   macros: { access: 'sheets', file: 'Google Sheet', title: 'Food', about: 'A targets tab with key and value columns, and a log tab for meals.' },
   journal: { access: 'docs', file: 'Google Doc', title: 'Journal', about: 'A doc with your morning briefs and evening debriefs.' },
+  briefs: { access: 'docs', file: 'Google Doc', title: 'Morning briefs', about: 'Optional. A doc where each brief starts with a heading like "Morning brief 20 Dec 2026". They show beside your debriefs.' },
 };
 
 export type Source = { status: 'ready'; id: string } | { status: 'signin' } | { status: 'link' } | { status: 'access'; id: string };
