@@ -5,7 +5,7 @@ afterEach(() => {
 });
 
 test('a request on the phone asks Android not to keep a copy and keeps everything else', async () => {
-  const sent = jest.spyOn(global, 'fetch').mockResolvedValue(new Response('{}'));
+  const sent = jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'));
   const signal = new AbortController().signal;
   await native.request('https://sheets.googleapis.com/v4/spreadsheets/x', { method: 'POST', body: '{}', signal, headers: { Authorization: 'Bearer t' } });
   const [url, init] = sent.mock.calls[0];
