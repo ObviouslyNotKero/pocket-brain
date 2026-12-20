@@ -11,6 +11,7 @@ import { ExerciseCard } from '../components/ExerciseCard';
 import { Input } from '../components/Input';
 import { Picker } from '../components/Picker';
 import { Sheet, SheetItem } from '../components/Sheet';
+import { useRestAlert } from '../lib/restAlert';
 import { addSet, cycleType, fillFromHints, fmtClock, newExercise, restAfter } from '../logic';
 import { useApp } from '../state';
 import { colors, radius, space, type, ui } from '../theme';
@@ -45,6 +46,8 @@ export function Workout() {
       setRest(null);
     }
   }, [now, rest]);
+
+  useRestAlert(rest && { endAt: rest.endAt, next: w?.exercises.find((e) => e.sets.some((s) => !s.done))?.name });
 
   if (!w) {
     return (
