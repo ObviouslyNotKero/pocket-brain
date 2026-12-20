@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { BookOpen, Moon, Plus } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { Text, View } from 'react-native';
@@ -9,6 +8,7 @@ import { Segmented } from '../../components/Segmented';
 import { Section } from '../../components/Tiles';
 import { addDays, ymd } from '../../dates';
 import { describe } from '../../lib/api';
+import { haptic } from '../../lib/haptics';
 import { outbox } from '../../lib/queue';
 import { ConnectPrompt } from '../../source';
 import { useApp } from '../../state';
@@ -97,7 +97,7 @@ export function DebriefScreen() {
       setPicked({ day, on: due });
       setAnother(null);
       clear();
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      haptic('success');
     } catch (e) {
       setMessage(`Couldn't save: ${describe(e)}. Your text is still here.`);
     } finally {
@@ -146,11 +146,11 @@ export function DebriefScreen() {
       {ready && draft && showForm ? <DebriefForm draft={draft} day={day} days={days} now={now} saving={saving} onDay={pickDay} onChange={change} onSave={save} /> : null}
       {shownOnTop.length > 0 ? (
         <Card title="Evening debrief" icon={Moon} hue={hues.journal}>
-          <View style={{ marginBottom: space.l }}>
+          <View style={{ marginBottom: space.m }}>
             <Segmented label="Day" options={days.map((d) => ({ value: d, label: dayName(d, now) }))} value={day} onChange={pickDay} />
           </View>
           {shownOnTop.map((entry, i) => (
-            <View key={i} style={[{ marginBottom: space.l }, i > 0 ? { paddingTop: space.l, borderTopWidth: 1, borderColor: colors.line } : null]}>
+            <View key={i} style={[{ marginBottom: space.m }, i > 0 ? { paddingTop: space.m, borderTopWidth: 1, borderColor: colors.line } : null]}>
               <EntryBody entry={entry} />
               <Waiting count={entry.waiting ? 1 : 0} error={error} />
               <UndoButton onUndo={undoOf(entry)} />

@@ -21,7 +21,7 @@ function Detail({ name, points, pr }: { name: string; points: Point[]; pr?: Pr }
   return (
     <Card>
       <Text style={type.strong}>{name}</Text>
-      <View style={[ui.row, { alignItems: 'flex-end', gap: space.m, marginBottom: space.l }]}>
+      <View style={[ui.row, { alignItems: 'flex-end', gap: space.m, marginBottom: space.m }]}>
         <Text style={type.display}>
           {`${fmtKg(last.value)} `}
           <Text style={type.dim}>kg</Text>
@@ -45,7 +45,7 @@ function Detail({ name, points, pr }: { name: string; points: Point[]; pr?: Pr }
       </View>
       {pr ? (
         <>
-          <View style={[ui.wrap, { marginTop: space.l }]}>
+          <View style={[ui.wrap, { marginTop: space.m }]}>
             <Fact text={`Heaviest ${fmtKg(pr.weight)} kg x ${pr.reps}`} />
             <Fact text={`Best estimate ${fmtKg(pr.e1rm)} kg`} />
           </View>

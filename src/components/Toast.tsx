@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Pressable, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../state';
-import { colors, radius, space, tabBarSpace, type } from '../theme';
+import { colors, radius, space, tabBarSpace, touch, type } from '../theme';
 
 export function Toast() {
   const { message, setMessage, busy } = useApp();
@@ -12,15 +12,17 @@ export function Toast() {
     const t = setTimeout(() => setMessage(null), 5000);
     return () => clearTimeout(t);
   }, [message, setMessage]);
-  const text = busy ? `${busy}...` : message;
+  const text = busy ? `${busy}…` : message;
   if (!text) return null;
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityHint="Dismiss"
       accessibilityLiveRegion="polite"
       onPress={() => setMessage(null)}
-      style={{ position: 'absolute', left: space.l, right: space.l, bottom: insets.bottom + tabBarSpace, backgroundColor: colors.raised, borderRadius: radius.card, paddingVertical: 14, paddingHorizontal: space.xl, borderWidth: 1, borderColor: colors.line }}
+      style={{ position: 'absolute', left: space.m, right: space.m, bottom: insets.bottom + tabBarSpace, minHeight: touch, justifyContent: 'center', backgroundColor: colors.raised, borderRadius: radius.field, paddingVertical: space.s, paddingHorizontal: space.m }}
     >
-      <Text style={[type.body, { fontSize: 14, lineHeight: 20 }]}>{text}</Text>
+      <Text style={[type.caption, { color: colors.text }]}>{text}</Text>
     </Pressable>
   );
 }

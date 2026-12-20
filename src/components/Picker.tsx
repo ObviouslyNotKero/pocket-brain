@@ -51,7 +51,7 @@ export function Picker({ visible, title, onClose, onPick }: Props) {
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <KeyboardAvoidingView behavior="padding" style={[ui.screen, { paddingTop: insets.top + space.m, paddingHorizontal: space.l }]}>
+      <KeyboardAvoidingView behavior="padding" style={[ui.screen, { paddingTop: insets.top + space.m, paddingHorizontal: space.m }]}>
         <View style={[ui.row, { justifyContent: 'space-between', marginBottom: 12 }]}>
           <Text accessibilityRole="header" style={[type.h2, { flex: 1 }]}>
             {title}

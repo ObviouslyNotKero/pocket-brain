@@ -1,11 +1,12 @@
 import { ChevronRight, Clock, LucideIcon, TriangleAlert } from 'lucide-react-native';
 import { ReactNode } from 'react';
 import { Pressable, StyleProp, Text, View, ViewStyle } from 'react-native';
-import { colors, space, type, ui } from '../theme';
-import { IconTile } from './Tiles';
+import { colors, space, touch, type, ui } from '../theme';
+import { Metric } from './Metric';
 
 type Props = {
   title?: string;
+  meta?: string;
   icon?: LucideIcon;
   hue?: string;
   action?: ReactNode;
@@ -15,17 +16,19 @@ type Props = {
   children?: ReactNode;
 };
 
-export function Card({ title, icon, hue = colors.dim, action, onPress, onOpen, style, children }: Props) {
+export function Card({ title, meta, action, onPress, onOpen, style, children }: Props) {
   const row = title ? (
-    <View style={[ui.row, { gap: space.m, marginBottom: children ? space.m : 0, minHeight: 32 }]}>
-      {icon ? <IconTile icon={icon} hue={hue} size={28} /> : null}
-      <Text accessibilityRole={onOpen || onPress ? undefined : 'header'} style={[type.strong, { flex: 1, color: colors.dim }]}>{title}</Text>
+    <View style={[ui.row, { gap: space.s, marginBottom: children ? space.s : 0, minHeight: onOpen || action ? touch : undefined }]}>
+      <Text accessibilityRole={onOpen || onPress ? undefined : 'header'} style={[type.label, { flex: 1 }]}>
+        {title}
+      </Text>
+      {meta ? <Text style={[type.caption, { flexShrink: 1, textAlign: 'right' }]}>{meta}</Text> : null}
       {action}
       {onOpen ? <ChevronRight size={20} color={colors.dim} /> : null}
     </View>
   ) : null;
   const head = onOpen ? (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Open ${title}`} hitSlop={space.m} onPress={onOpen} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`Open ${title}`} onPress={onOpen} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
       {row}
     </Pressable>
   ) : (
@@ -47,24 +50,16 @@ export function Card({ title, icon, hue = colors.dim, action, onPress, onOpen, s
   );
 }
 
-export function Stat({ value, unit, caption, color }: { value: string; unit?: string; caption?: string; color?: string }) {
-  return (
-    <View>
-      <Text style={[type.num, color ? { color } : null]}>
-        {unit ? `${value} ` : value}
-        {unit ? <Text style={type.dim}>{unit}</Text> : null}
-      </Text>
-      {caption ? <Text style={type.dim}>{caption}</Text> : null}
-    </View>
-  );
+export function Stat({ value, unit, caption }: { value: string; unit?: string; caption?: string }) {
+  return <Metric value={value} unit={unit} label={caption} />;
 }
 
 export function Waiting({ count, error }: { count: number; error?: string | null }) {
   if (count === 0) return null;
   return (
-    <View style={[ui.row, { gap: 6, marginTop: space.s }]}>
-      <Clock size={14} color={colors.warn} />
-      <Text style={[type.dim, { color: colors.warn, flex: 1 }]}>
+    <View style={[ui.row, { gap: space.s, marginTop: space.s }]}>
+      <Clock size={16} color={colors.warn} />
+      <Text style={[type.caption, { color: colors.warn, flex: 1 }]}>
         {count === 1 ? 'Waiting to send' : `${count} waiting to send`}
         {error ? `: ${error}` : ''}
       </Text>
@@ -75,9 +70,9 @@ export function Waiting({ count, error }: { count: number; error?: string | null
 export function Problem({ text }: { text: string | null | undefined }) {
   if (!text) return null;
   return (
-    <View style={[ui.row, { gap: 6, marginTop: space.s }]}>
-      <TriangleAlert size={14} color={colors.danger} />
-      <Text style={[type.dim, { color: colors.danger, flex: 1 }]}>Couldn&apos;t load: {text}</Text>
+    <View style={[ui.row, { gap: space.s, marginTop: space.s }]}>
+      <TriangleAlert size={16} color={colors.danger} />
+      <Text style={[type.caption, { color: colors.danger, flex: 1 }]}>Couldn&apos;t load: {text}</Text>
     </View>
   );
 }

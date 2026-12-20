@@ -38,7 +38,7 @@ function Trends({ finished }: { finished: FinishedWorkout[] }) {
           </View>
         </View>
         {volumes.length > 1 ? (
-          <View style={{ marginHorizontal: -space.l, marginBottom: -space.l, marginTop: space.m }}>
+          <View style={{ marginHorizontal: -space.m, marginBottom: -space.m, marginTop: space.m }}>
             <Area values={volumes} label={`Volume over the last ${volumes.length} workouts, now ${last} kg`} height={72} />
           </View>
         ) : null}

@@ -116,7 +116,7 @@ export function SettingsScreen() {
           >
             {blocked ? <Button title="Allow access" kind="ghost" onPress={() => app.allow(info.access)} style={{ marginTop: space.m }} /> : null}
             {key === 'hub' ? (
-              <View style={{ marginTop: space.l, gap: space.s }}>
+              <View style={{ marginTop: space.m, gap: space.s }}>
                 <Text style={type.label}>When I tick a task</Text>
                 <Segmented
                   label="When I tick a task"

@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { Check, Minus, Plus, Search, Utensils, X } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -6,6 +5,7 @@ import { Button, Chip, IconButton } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { Input } from '../../components/Input';
 import { tz } from '../../dates';
+import { haptic } from '../../lib/haptics';
 import { outbox } from '../../lib/queue';
 import { useApp } from '../../state';
 import { colors, hues, space, type, ui } from '../../theme';
@@ -43,7 +43,7 @@ export function MealForm({ now, foods, log, eaten, targets }: Props) {
     try {
       await outbox.add('meal', read.meal);
       change(blankDraft);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      haptic('success');
     } catch {
       setMessage("Couldn't save that meal on your phone. Check today's meals before you try again.");
     }
@@ -74,16 +74,16 @@ export function MealForm({ now, foods, log, eaten, targets }: Props) {
           value={draft.name}
           onChangeText={(s) => change(setName(draft, s))}
           autoCorrect={false}
-          style={{ minHeight: 52, paddingLeft: 48, paddingRight: open ? 52 : space.l }}
+          style={{ minHeight: 52, paddingLeft: 48, paddingRight: open ? 52 : space.m }}
         />
-        <View style={{ position: 'absolute', left: space.l, pointerEvents: 'none' }}>
+        <View style={{ position: 'absolute', left: space.m, pointerEvents: 'none' }}>
           <Search size={20} color={colors.dim} strokeWidth={2.25} />
         </View>
         {open ? <IconButton icon={X} label="Clear this meal" color={colors.dim} disabled={saving} onPress={() => change(blankDraft)} style={{ position: 'absolute', right: space.xs }} /> : null}
       </View>
         <Card title="Log a meal" icon={Utensils} hue={hues.food}>
           {hits.length > 0 ? (
-            <View style={{ marginTop: -space.s, marginBottom: space.l }}>
+            <View style={{ marginTop: -space.s, marginBottom: space.m }}>
               {hits.map((f, i) => (
                 <Pressable
                   key={`${i}:${f.name}`}
@@ -120,13 +120,13 @@ export function MealForm({ now, foods, log, eaten, targets }: Props) {
           ) : null}
           <View style={ui.row}>{field('kcal')}</View>
           <View style={[ui.row, { alignItems: 'flex-end', gap: space.s }]}>{(['protein_g', 'carbs_g', 'fat_g'] as const).map(field)}</View>
-          <View style={[ui.wrap, { marginBottom: space.l }]}>
+          <View style={[ui.wrap, { marginBottom: space.m }]}>
             {meals.map((m) => (
               <Chip key={m} label={sentence(m)} selected={(draft.meal ?? mealAt(now)) === m} onPress={() => change({ ...draft, meal: m })} />
             ))}
           </View>
           {after ? (
-            <View style={{ marginBottom: space.l }}>
+            <View style={{ marginBottom: space.m }}>
               <Text style={type.dim}>After this meal</Text>
               <Amount value={after} />
             </View>

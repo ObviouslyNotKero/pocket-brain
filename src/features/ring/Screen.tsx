@@ -38,7 +38,7 @@ function Recovery({ days, day }: { days: RingDay[]; day: RingDay }) {
   const words = recoveryWords(days, day);
   const line = summary(days, day);
   return (
-    <View style={{ marginBottom: space.xl }}>
+    <View style={{ marginBottom: space.l }}>
       <Gauge value={(score ?? 0) / 100} segments={[1, 1, 1, 1, 1]} hue={hues.recovery} label={score == null ? words : `${words}, ${score} out of 100`}>
         <Text style={type.hero}>
           {score ?? '–'}

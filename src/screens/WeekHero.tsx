@@ -10,7 +10,7 @@ export function WeekHero() {
   const week = weekDays(trainedDates(brain, finished));
   const left = weekGoal - week.length;
   return (
-    <View style={{ marginTop: space.s, marginBottom: space.xxl }}>
+    <View style={{ marginTop: space.s, marginBottom: space.l }}>
       <Gauge value={week.length / weekGoal} segments={Array.from({ length: weekGoal }, () => 1)} label={`${week.length} of ${weekGoal} workouts this week`}>
         <Text maxFontSizeMultiplier={1.2} style={type.hero}>
           {week.length}
@@ -20,7 +20,7 @@ export function WeekHero() {
           {left > 0 ? `${left} more workout${left === 1 ? '' : 's'} this week` : 'Week goal done'}
         </Text>
       </Gauge>
-      <View style={{ marginTop: space.l }}>
+      <View style={{ marginTop: space.m }}>
         <WeekDots hit={week} />
       </View>
     </View>

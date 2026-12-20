@@ -63,7 +63,7 @@ export function Now({ caption, f }: { caption: string; f: Forecast }) {
   const rain = rainWords(f.rain);
   return (
     <View>
-      <View style={[ui.row, { gap: space.l }]}>
+      <View style={[ui.row, { gap: space.m }]}>
         <View style={{ flex: 1 }}>
           <Text style={type.display}>{degrees(f.temp)}</Text>
           <Text style={type.dim}>{caption}</Text>
