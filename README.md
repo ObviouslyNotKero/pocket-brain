@@ -41,7 +41,18 @@ The box on Today adds a dated bullet to the Quick capture section of the same do
 
 Link a journal doc to read evening debriefs and add one with a short form. A debrief still waiting to send has an Undo button. Each debrief the app writes ends with an `App ref` line, which the app hides; it lets a retry tell its own entry apart from a similar one.
 
-Link a Briefs doc to show each day's morning brief above that day's debrief. Each brief starts with a heading whose text begins "Morning brief" followed by a date, such as "Morning brief · Sun 20 Dec 2026", "Morning brief - 2026-12-20" or "Morning brief 20 Dec 2026". Paragraphs, bullets and sub-headings below it belong to that brief until the next such heading. A heading without a date and text before the first brief are ignored.
+Link a Briefs doc to show each day's morning brief above that day's debrief, as cards. The newest day goes at the top. Each day looks like this:
+
+```
+=== 2026-12-20 ===
+## Weather
+Dry and mild, 22 C
+## Calendar
+- 10:00 Team meeting
+Page: https://example.com/full-brief
+```
+
+The labels are Weather, Calendar, To-dos, Goals, Mail, Jobs, Gym, Food, Carry over and Notes, in that order. Any of them can be missing. Lines starting with "- " are list items and other lines are text. Weather gets its own card and each other label gets a list card. Any other label shows as a plain card. A day with no labels shows its text as one card. "Page:" adds an "Open full brief" button. Text before the first date line is ignored.
 
 ### Gym
 

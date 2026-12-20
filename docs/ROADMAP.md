@@ -37,6 +37,10 @@ Each is done when its logic has tests, typecheck and lint pass, and the screen f
 7. **Debriefs.** Read morning briefs and evening debriefs from a linked doc and add the evening debrief with a short form.
 8. **Ring.** Sleep, recovery, HRV, resting heart rate, skin temperature and steps. On hold until the rest is done.
 
+## Later
+
+- **Today weather from the brief.** The Today screen can reuse today's Weather card from the morning brief (`WeatherCard` in `src/features/debrief/BriefCards.tsx`). Not built yet.
+
 ## Not doing
 
 Job tracker, one-tap logs, public API.

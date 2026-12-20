@@ -45,6 +45,7 @@ The single source of truth for who is doing what. Update it after every feature.
 | 20 | EAS Update with a fingerprint runtime and a preview channel | `feat/updates` | merged to integration, needs the update check |
 | 21 | Rest timer notification in the background | `feat/rest-alert` | merged to integration, needs a build |
 | 22 | Fixes from the independent review: routine saved during a pull, workout sent during a refresh, send retry, push scan, old debrief retries | `fix/sync-review`, `fix/scan-pushed`, `fix/debrief-legacy` | merged to integration |
+| 23 | Morning briefs as cards: dated days with labelled sections, a Weather card, list cards and an Open full brief button | `integration` | done, needs the Briefs doc link on the phone |
 
 "Done" means built, reviewed, tested against the fake Google and merged. Nothing here has run on a phone or against a real Google account yet.
 
