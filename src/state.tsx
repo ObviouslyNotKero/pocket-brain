@@ -260,8 +260,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setBusy('Loading your history');
     try {
       await ensureTabs(s.sheetId);
+      const unsent = new Set(list.filter((x) => !x.synced).map((x) => x.id));
       let b = await pull(s.sheetId);
-      for (const f of list.filter((x) => !x.synced).sort((a, z) => a.startedAt - z.startedAt)) {
+      for (const f of latest.current.finished.filter((x) => !x.synced || unsent.has(x.id)).sort((a, z) => a.startedAt - z.startedAt)) {
         b = absorbWorkout(b, f, Object.fromEntries(f.prRecords.map((p) => [p.exercise, p])));
       }
       putBrain(b);

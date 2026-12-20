@@ -275,3 +275,37 @@ test('a routine saved while the routines are being pulled is not replaced by the
   expect(app.routines.some((r) => r.title === 'First one')).toBe(true);
   expect(routineRows().includes('First one')).toBe(true);
 });
+
+const pulling = (url: string) => decodeURIComponent(url).includes('sessions!A1:ZZ');
+
+test('a workout finished while the history is being pulled keeps its last-time sets and PRs', async () => {
+  await open();
+  const release = hold(pulling);
+  await run(() => void app.refresh());
+  await run(() => app.start(null));
+  await act(async () => {
+    app.edit((w) => ({ ...w, exercises: [{ id: 'e', name: 'Bench Press (Barbell)', kind: 'weight', rest: 60, sets: [{ id: 's', type: 'normal', weight: '80', reps: '5', seconds: '', meters: '', done: true }] }] }));
+  });
+  await run(() => app.finish());
+  await release();
+  await settle();
+  expect(app.brain.last['Bench Press (Barbell)']?.sets[0].weight).toBe(80);
+  expect(app.brain.prs['Bench Press (Barbell)']?.weight).toBe(80);
+});
+
+test('a workout sent to the sheet while the history is being pulled stays in the rebuilt history', async () => {
+  const rowed: FinishedWorkout = {
+    ...workout,
+    sets: [{ exercise: 'Seated Row (Cable)', setNo: 1, type: 'normal', weight: 40, reps: 10, meters: null, seconds: null, e1rm: 53.3 }],
+  };
+  await AsyncStorage.setItem('pb.finished', JSON.stringify([rowed]));
+  await open();
+  const release = hold(pulling);
+  await run(() => void app.refresh());
+  await run(() => app.setSettings({ ...app.settings, writeToSheet: true }));
+  expect(sessions()).toBe(1);
+  await release();
+  await settle();
+  expect(app.finished[0].synced).toBe(true);
+  expect(app.brain.last['Seated Row (Cable)']?.sets[0].weight).toBe(40);
+});
