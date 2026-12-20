@@ -74,3 +74,26 @@ test('an OAuth client ID fails', () => {
   expect(code).toBe(1);
   expect(out).toContain('.env.example:2');
 });
+
+test('a word from .personal-words fails whatever its case', () => {
+  const words = '# words kept off git\n\nZebrafinch\n';
+  const dir = repo({ 'src/birds.ts': 'const a = 1;\nconst b = "the zebrafinch sings";\n' }, { '.personal-words': words });
+  const { code, out } = scan(dir);
+  expect(code).toBe(1);
+  expect(out).toContain('src/birds.ts:2');
+});
+
+test('.personal-words matches whole words only and ignores comments and blank lines', () => {
+  const dir = repo({ 'src/notes.ts': 'const words = "kept off git";\nconst bird = "zebrafinch";\n' }, { '.personal-words': '# words kept off git\n\nfinch\n' });
+  expect(scan(dir).code).toBe(0);
+});
+
+test('lock files, node_modules and assets are skipped', () => {
+  const id = `1${'aB3_'.repeat(10)}xYz`;
+  const dir = repo({
+    'package-lock.json': `{ "author": "${email}", "integrity": "${id}" }\n`,
+    'node_modules/pkg/index.js': `module.exports = '${email}';\n`,
+    'assets/notes.txt': `${email}\n`,
+  });
+  expect(scan(dir).code).toBe(0);
+});

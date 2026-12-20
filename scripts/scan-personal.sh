@@ -24,6 +24,11 @@ found=$(
     }'
   grep -nHIoE '[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com' -- "${files[@]}" |
     sed -E 's/^([^:]+:[0-9]+):(.*)$/\1: Google client ID \2/'
+  if [ -f .personal-words ]; then
+    words=$(grep -vE '^[[:space:]]*(#|$)' .personal-words | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')
+    [ -n "$words" ] && grep -nHIoiwF -e "$words" -- "${files[@]}" |
+      sed -E 's/^([^:]+:[0-9]+):(.*)$/\1: personal word \2/'
+  fi
 )
 
 if [ -n "$found" ]; then
