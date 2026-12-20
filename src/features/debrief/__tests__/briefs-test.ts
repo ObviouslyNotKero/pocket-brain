@@ -1,9 +1,12 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { addDays, ymd } from '../../../dates';
 import { demo, seed } from '../../../demo/data';
 import { demoIds } from '../../../demo/ids';
 import { DocModel, getDoc, Para } from '../../../lib/docs';
+import { peek, refreshRemote } from '../../../lib/remote';
 import { parseBriefs, weatherOf, webLink, withBriefs } from '../briefs';
 import { cardState, emptyJournal, Entry, Kind } from '../logic';
+import { briefsKey } from '../useBriefs';
 
 type Row = { text: string; heading?: number; bullet?: boolean };
 
@@ -183,4 +186,13 @@ test('the weather section of a brief is found by its label', () => {
   expect(weatherOf(fromDoc[0].brief)?.lines).toEqual([{ kind: 'text', text: 'Rain from 3 PM' }]);
   expect(weatherOf(fromDoc[1].brief)).toBeNull();
   expect(weatherOf(undefined)).toBeNull();
+});
+
+test('the phone keeps the newest 60 briefs while the screen keeps every one', async () => {
+  const days = Array.from({ length: 100 }, (_, i) => entry(ymd(addDays(new Date(2026, 0, 1), i)), 'morning'));
+  await refreshRemote(briefsKey('doc'), async () => days);
+  expect(peek(briefsKey('doc')).data).toHaveLength(100);
+  const stored: Entry[] = JSON.parse((await AsyncStorage.getItem('pb.remote.briefs:doc'))!).data;
+  expect(stored).toHaveLength(60);
+  expect([stored[0].date, stored[59].date]).toEqual(['2026-04-10', '2026-02-10']);
 });

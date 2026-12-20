@@ -61,15 +61,52 @@ test('a refresh that overlaps a write does not bring the old data back', async (
   expect(JSON.parse((await AsyncStorage.getItem('pb.remote.overlap'))!).data).toEqual(['a', 'b']);
 });
 
-test('only the newest few cached days or places are kept on the phone', async () => {
-  for (let i = 1; i <= 9; i += 1) await AsyncStorage.setItem(`pb.remote.weather:${i}`, JSON.stringify({ data: i, at: i }));
-  await AsyncStorage.setItem('pb.remote.tasks.doc', JSON.stringify({ data: 1, at: 1 }));
-  await AsyncStorage.setItem('pb.outbox', '[]');
-  await jest.isolateModulesAsync(async () => {
+const sweepFresh = () =>
+  jest.isolateModulesAsync(async () => {
     const fresh = jest.requireActual('../remote') as typeof import('../remote');
     await fresh.sweep();
   });
-  expect([...(await AsyncStorage.getAllKeys())].sort()).toEqual(['pb.outbox', 'pb.remote.tasks.doc', ...[5, 6, 7, 8, 9].map((i) => `pb.remote.weather:${i}`)]);
+
+test('only the newest two cached days or places are kept on the phone', async () => {
+  for (let i = 1; i <= 9; i += 1) await AsyncStorage.setItem(`pb.remote.weather:${i}`, JSON.stringify({ data: i, at: i }));
+  for (let i = 1; i <= 4; i += 1) await AsyncStorage.setItem(`pb.remote.calendar.2026-12-0${i}`, JSON.stringify({ data: i, at: i }));
+  await AsyncStorage.setItem('pb.outbox', '[]');
+  await sweepFresh();
+  expect([...(await AsyncStorage.getAllKeys())].sort()).toEqual(['pb.outbox', 'pb.remote.calendar.2026-12-03', 'pb.remote.calendar.2026-12-04', 'pb.remote.weather:8', 'pb.remote.weather:9']);
+});
+
+test('only the cache of the doc or sheet used last is kept for each kind', async () => {
+  for (const family of ['briefs:', 'journal:', 'tasks.', 'dayLog.', 'macros:']) {
+    await AsyncStorage.setItem(`pb.remote.${family}old`, JSON.stringify({ data: 1, at: 1 }));
+    await AsyncStorage.setItem(`pb.remote.${family}new`, JSON.stringify({ data: 2, at: 2 }));
+  }
+  await AsyncStorage.setItem('pb.remote.ring:days', JSON.stringify({ data: [], at: 1 }));
+  await sweepFresh();
+  expect([...(await AsyncStorage.getAllKeys())].sort()).toEqual(['pb.remote.briefs:new', 'pb.remote.dayLog.new', 'pb.remote.journal:new', 'pb.remote.macros:new', 'pb.remote.ring:days', 'pb.remote.tasks.new']);
+});
+
+test('a cached copy the phone cannot read is swept away without stopping the sweep', async () => {
+  await AsyncStorage.setItem('pb.remote.tasks.doc', JSON.stringify({ data: 1, at: 1 }));
+  await AsyncStorage.setItem('pb.remote.briefs:doc', '{"data":[');
+  for (let i = 1; i <= 3; i += 1) await AsyncStorage.setItem(`pb.remote.weather:${i}`, JSON.stringify({ data: i, at: i }));
+  jest.spyOn(AsyncStorage, 'getItem').mockRejectedValueOnce(new Error('row too big'));
+  await sweepFresh();
+  expect([...(await AsyncStorage.getAllKeys())].sort()).toEqual(['pb.remote.weather:2', 'pb.remote.weather:3']);
+});
+
+test('a value too big to store stays in memory and its old stored copy goes', async () => {
+  await refreshRemote('huge', async () => 'small');
+  const big = 'x'.repeat(600 * 1024);
+  await refreshRemote('huge', async () => big);
+  expect(peek('huge').data).toBe(big);
+  expect(await AsyncStorage.getAllKeys()).not.toContain('pb.remote.huge');
+});
+
+test('the size limit counts bytes, so wide letters fill it sooner', async () => {
+  await refreshRemote('wide', async () => '日'.repeat(200 * 1024));
+  expect(await AsyncStorage.getAllKeys()).not.toContain('pb.remote.wide');
+  await refreshRemote('wide', async () => '日'.repeat(100 * 1024));
+  expect(await AsyncStorage.getAllKeys()).toContain('pb.remote.wide');
 });
 
 const offline = async () => {
