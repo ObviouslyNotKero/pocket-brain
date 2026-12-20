@@ -14,6 +14,7 @@ import { ConnectPrompt } from '../../source';
 import { useApp } from '../../state';
 import { colors, hues, space, type } from '../../theme';
 import { useNow } from '../../useNow';
+import { BriefEntry } from './BriefCards';
 import { withBriefs } from './briefs';
 import { EntryBody, EntryCard, UndoButton } from './EntryCard';
 import { DebriefForm } from './Form';
@@ -29,7 +30,7 @@ const settle = 1000;
 const emptyText = {
   morning: 'No morning briefs yet. The app looks for headings with "morning" or "brief" in them, such as "Morning brief, Thu 17 Dec".',
   evening: 'No evening debriefs yet. The app looks for headings that start with a date, such as "Thu 17 Dec", usually under a heading called "Entries".',
-  linkedMorning: 'No morning briefs yet. Each brief in your Briefs doc starts with a heading like "Morning brief 20 Dec 2026".',
+  linkedMorning: 'No morning briefs yet. Each day in your Briefs doc starts with a line like "=== 2026-12-20 ===".',
   all: 'Nothing here yet. The app looks for headings that start with a date, such as "Thu 17 Dec", and headings with "morning" or "brief" in them.',
 };
 
@@ -180,7 +181,7 @@ export function DebriefScreen() {
       {known && list.length === 0 ? <Text style={[type.dim, { marginTop: space.m }]}>{shownOnTop.length > 0 && filter !== 'morning' ? 'Earlier entries show up here.' : empty}</Text> : null}
       <View style={{ marginTop: space.m }}>
         {list.slice(0, limit).map(({ key, entry }, i) => (
-          <EntryCard key={key} entry={entry} now={now} newest={i === 0} error={error} onUndo={undoOf(entry)} />
+          entry.brief ? <BriefEntry key={key} entry={entry} now={now} newest={i === 0} /> : <EntryCard key={key} entry={entry} now={now} newest={i === 0} error={error} onUndo={undoOf(entry)} />
         ))}
       </View>
       {list.length > limit ? <Button title="Show more" kind="ghost" onPress={() => setLimit(limit + page)} /> : null}
