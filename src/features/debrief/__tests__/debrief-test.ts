@@ -4,11 +4,11 @@ import { DemoPara } from '../../../demo/backend';
 import { demo, seed } from '../../../demo/data';
 import { demoIds } from '../../../demo/ids';
 import { getDoc, parseDoc } from '../../../lib/docs';
-import { OutboxItem } from '../../../lib/outbox';
+import { createOutbox, OutboxItem } from '../../../lib/outbox';
 import { refreshRemote } from '../../../lib/remote';
 import { Settings } from '../../../types';
 import { debriefRequests } from '../insert';
-import { absorb, canSave, cardState, dayIn, debriefDay, Debrief, emptyDraft, emptyJournal, Journal, moodStrip, parseJournal, toDebrief, withPending } from '../logic';
+import { absorb, canSave, cardState, dayIn, debriefDay, Debrief, emptyDraft, emptyJournal, Journal, moodStrip, parseJournal, toDebrief, undoFor, withPending } from '../logic';
 import { journalKey, sendDebrief } from '../send';
 
 const id = demoIds.journal;
@@ -437,4 +437,29 @@ test.each([0, 1])('plain lines written after a bullet at level %i keep no list i
     expect(demo.docs.get(id)!.units.filter((u) => u.para?.indent)).toEqual([]);
     expect((await paras()).find((p) => p.text === entryLines[0])).toMatchObject({ heading: 0, bullet: null });
   }
+});
+
+test('a debrief still waiting to send can be undone, and not once sending has started', async () => {
+  let n = 0;
+  const box = createOutbox({ load: async () => [], save: async () => {}, newId: () => `d${(n += 1)}`, now: () => 0 });
+  const fail = async () => {
+    throw new TypeError('Network request failed');
+  };
+  box.start({ debrief: fail }, () => null);
+  const pending = () => box.items() as OutboxItem<Debrief>[];
+  const shown = () => withPending(emptyJournal, pending().map((p) => p.payload)).entries[0];
+  await box.add('debrief', debrief());
+  await box.add('debrief', debrief({ done: 'another day', date: on(-1) }));
+  expect(undoFor(pending(), shown())).toBe('d1');
+  expect(await box.remove('d1')).toBe(true);
+  expect(pending().map((p) => p.id)).toEqual(['d2']);
+  box.start({ debrief: fail }, () => settings);
+  await box.flush();
+  expect(pending()[0].attempts).toBe(1);
+  expect(undoFor(pending(), shown())).toBeNull();
+});
+
+test('only a waiting debrief that matches the entry can be undone', () => {
+  const waiting = item(debrief());
+  expect(undoFor([waiting], withPending(emptyJournal, [debrief({ win: 'other' })]).entries[0])).toBeNull();
 });

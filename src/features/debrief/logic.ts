@@ -1,5 +1,6 @@
 import { addDays, dayLabel, fromYmd, months, pad, weekdays, ymd } from '../../dates';
 import { DocModel, Para } from '../../lib/docs';
+import { OutboxItem } from '../../lib/outbox';
 
 export type Kind = 'morning' | 'evening';
 export type Field = { label: string; text: string };
@@ -231,6 +232,12 @@ export function absorb(journal: Journal, d: Debrief, waiting?: boolean): Journal
     entries: byNewest([entryFrom(d, waiting), ...journal.entries]),
     moods: d.mood === null ? journal.moods : firstPerDay([{ date: d.date, mood: d.mood }, ...journal.moods]),
   };
+}
+
+export function undoFor(pending: Pick<OutboxItem<Debrief>, 'id' | 'attempts' | 'payload'>[], entry: Entry): string | null {
+  if (!entry.waiting) return null;
+  const same = (d: Debrief) => d.date === entry.date && entryFrom(d).lines.join('\n') === entry.lines.join('\n');
+  return pending.findLast((p) => p.attempts === 0 && same(p.payload))?.id ?? null;
 }
 
 export const withPending = (journal: Journal | null, pending: Debrief[]): Journal => pending.reduce((j, d) => absorb(j, d, true), journal ?? emptyJournal);

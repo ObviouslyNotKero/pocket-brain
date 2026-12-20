@@ -15,9 +15,9 @@ import { useApp } from '../../state';
 import { colors, hues, space, type } from '../../theme';
 import { useNow } from '../../useNow';
 import { withBriefs } from './briefs';
-import { EntryBody, EntryCard } from './EntryCard';
+import { EntryBody, EntryCard, UndoButton } from './EntryCard';
 import { DebriefForm } from './Form';
-import { canSave, dayName, debriefDay, Entry, eveningsOn, hasDebrief, isTouched, Kind, toDebrief } from './logic';
+import { canSave, dayName, debriefDay, Entry, eveningsOn, hasDebrief, isTouched, Kind, toDebrief, undoFor } from './logic';
 import { MoodStrip } from './MoodStrip';
 import { useBriefs } from './useBriefs';
 import { useDraft } from './useDraft';
@@ -105,6 +105,18 @@ export function DebriefScreen() {
     }
   };
 
+  const undo = async (id: string) => {
+    try {
+      setMessage((await outbox.remove(id)) ? 'Removed that debrief' : 'That debrief is already on its way');
+    } catch {
+      setMessage("Couldn't undo that on your phone. Try again.");
+    }
+  };
+  const undoOf = (entry: Entry) => {
+    const id = undoFor(pending, entry);
+    return id ? () => undo(id) : undefined;
+  };
+
   const addAnother = () => {
     if (Date.now() - savedAt.current < settle) return;
     setPicked({ day, on: due });
@@ -140,6 +152,7 @@ export function DebriefScreen() {
             <View key={i} style={[{ marginBottom: space.l }, i > 0 ? { paddingTop: space.l, borderTopWidth: 1, borderColor: colors.line } : null]}>
               <EntryBody entry={entry} />
               <Waiting count={entry.waiting ? 1 : 0} error={error} />
+              <UndoButton onUndo={undoOf(entry)} />
             </View>
           ))}
           <Button title="Add another" icon={Plus} kind="ghost" onPress={addAnother} />
@@ -167,7 +180,7 @@ export function DebriefScreen() {
       {known && list.length === 0 ? <Text style={[type.dim, { marginTop: space.m }]}>{shownOnTop.length > 0 && filter !== 'morning' ? 'Earlier entries show up here.' : empty}</Text> : null}
       <View style={{ marginTop: space.m }}>
         {list.slice(0, limit).map(({ key, entry }, i) => (
-          <EntryCard key={key} entry={entry} now={now} newest={i === 0} error={error} />
+          <EntryCard key={key} entry={entry} now={now} newest={i === 0} error={error} onUndo={undoOf(entry)} />
         ))}
       </View>
       {list.length > limit ? <Button title="Show more" kind="ghost" onPress={() => setLimit(limit + page)} /> : null}
