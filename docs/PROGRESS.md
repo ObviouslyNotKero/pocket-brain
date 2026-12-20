@@ -48,6 +48,7 @@ The single source of truth for who is doing what. Update it after every feature.
 | 23 | Morning briefs as cards: dated days with labelled sections, a Weather card, list cards and an Open full brief button | `integration` | done, needs the Briefs doc link on the phone |
 | 24 | Today brief card reads today's brief from the Briefs doc, with its Weather card and a link to the full brief in Journal | `integration` | done, needs the Briefs doc link on the phone |
 | 25 | Black and blue design from reference 6 with the anti-slop rules: black page, blue glow and card edges, soft blue accent and main button, quiet card labels, food and day log side by side | `feat/navy-design` | done, not merged |
+| 26 | OLED look: page and cards pure black, brighter blue edges, accent and glow; the previous look is kept as `glow` and picked with `look` in `src/theme.ts` | `feat/navy-design` | done, not merged |
 
 "Done" means built, reviewed, tested against the fake Google and merged. Nothing here has run on a phone or against a real Google account yet.
 

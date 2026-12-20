@@ -1,21 +1,43 @@
 import { StyleSheet } from 'react-native';
 
+const looks = {
+  oled: {
+    card: '#000000',
+    edge: '#1E2850',
+    highlight: '#5470CC',
+    raised: '#10152C',
+    capsule: '#2E3A72',
+    line: '#1A2244',
+    bar: '#34407A',
+    accent: '#AFC1FF',
+    accentDim: '#121A40',
+    shine: 0.4,
+  },
+  glow: {
+    card: '#080B14',
+    edge: '#161C33',
+    highlight: '#34457F',
+    raised: '#131931',
+    capsule: '#2C3666',
+    line: '#1A2140',
+    bar: '#323B68',
+    accent: '#9DAFEB',
+    accentDim: '#141B3D',
+    shine: 0.26,
+  },
+};
+
+export const look: keyof typeof looks = 'oled';
+const { shine, ...palette } = looks[look];
+export const shineStrength = shine;
+
 export const colors = {
   bg: '#000000',
-  card: '#080B14',
-  edge: '#161C33',
-  highlight: '#34457F',
-  raised: '#131931',
-  capsule: '#2C3666',
-  line: '#1A2140',
   text: '#F2F4FA',
   dim: '#A6AECB',
   faint: '#929BBB',
   mono: '#CCD6F7',
-  bar: '#323B68',
-  accent: '#9DAFEB',
   accentInk: '#0A0F24',
-  accentDim: '#141B3D',
   white: '#FFFFFF',
   ink: '#0A0A0A',
   good: '#45C486',
@@ -24,12 +46,13 @@ export const colors = {
   danger: '#FF6A4D',
   dangerDim: '#34160F',
   scrim: '#000000B3',
+  ...palette,
 };
 
 export const hues = {
   gym: '#CCD6F7',
   food: '#FF7A3D',
-  tasks: '#9DAFEB',
+  tasks: palette.accent,
   calendar: '#A98BFF',
   weather: '#36B6FD',
   dayLog: '#EECF2F',

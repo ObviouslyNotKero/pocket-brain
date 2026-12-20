@@ -1,6 +1,6 @@
 import { arcPath, curve, gaugeArcs, plot } from '../components/shapes';
 import { compact, dayWords, recentDays } from '../logic';
-import { colors, hues, tint } from '../theme';
+import { colors, hues, look, tint } from '../theme';
 
 const light = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -53,4 +53,10 @@ test('recent days end today and large numbers shorten', () => {
     { date: '2026-03-01', hit: true },
   ]);
   expect([compact(900.4), compact(9949), compact(9999), compact(12340)]).toEqual(['900', '9949', '10k', '12.3k']);
+});
+
+test('the OLED look keeps the page and cards pure black so the screen switches those pixels off', () => {
+  expect(look).toBe('oled');
+  expect(colors.bg).toBe('#000000');
+  expect(colors.card).toBe('#000000');
 });

@@ -81,8 +81,9 @@ Hex codes marked "sampled" were read from the image pixels. JPEG compression mov
 
 Reference 6 replaces the grey and lime of the first direction below. The owner's words set the base: black with shines of blue. Each other choice follows published guidance or an anti-slop checklist (supercharge.design "60+ signs of AI slop", Impeccable's anti-patterns, Anthropic's frontend-design skill):
 
-- **Black, lit by blue.** The page is black. Cards are near-black so they still separate from it. Blue shows only as light: a soft glow at the top of each screen (`Shine`), the `highlight` top edge on cards and the glow in the week gauge. Nowhere else, so it stays special. The checklists warn that glow on dark is a default when used everywhere; here it is used in those three places only.
-- **One soft blue accent.** `#9DAFEB`, sampled from reference 6, for the main button, today, done and links. Material desaturates the main colour in dark themes so text on it stays readable. Tasks take the accent hue. Area hues stay because they tell areas apart.
+- **Two looks, one switch.** `look` in `src/theme.ts` picks the palette. `oled` (current, 20 Dec) keeps the page and cards at exactly `#000000` so an OLED screen switches those pixels off; cards show only by their blue edges, with a brighter accent `#AFC1FF` and a stronger glow. `glow` is the previous look, with near-black cards `#080B14`, the sampled accent `#9DAFEB` and a softer glow. The table below lists the `oled` values; `glow` values are in `theme.ts`.
+- **Black, lit by blue.** The page is black. Blue shows only as light: a soft glow at the top of each screen (`Shine`), the `highlight` top edge on cards and the glow in the week gauge. Nowhere else, so it stays special. The checklists warn that glow on dark is a default when used everywhere; here it is used in those three places only.
+- **One soft blue accent.** `#AFC1FF` in the `oled` look, a brighter step from `#9DAFEB` sampled from reference 6, for the main button, today, done and links. Material desaturates the main colour in dark themes so text on it stays readable. Tasks take the accent hue. Area hues stay because they tell areas apart.
 - **Text is not pure white.** `text` is a cool off-white, since pure white on pure black reads harsh.
 - **Contrast.** Apple and WCAG ask for at least 4.5 to 1 for text; `theme-test.ts` checks every text colour on every surface.
 - **Labels are quiet, data is loud.** A card title is a short sentence-case label in `dim`, so the number or list is what the eye lands on first (Nielsen Norman Group's visual hierarchy). No tracked capitals and no monospace for ordinary text: the checklists name both as tells.
@@ -119,20 +120,20 @@ Left out on purpose: the yellow and purple buttons, the purple card wash, spaced
 | Token | Value | Use | From |
 | --- | --- | --- | --- |
 | `bg` | `#000000` | Screen | 6 |
-| `card` | `#080B14` | Cards | 6 |
-| `edge` | `#161C33` | Card hairline | 6 |
-| `highlight` | `#34457F` | Top edge of a card, where the blue light catches | 6 |
-| `raised` | `#131931` | Inputs, chips, inner tiles, day discs, gauge off | 6 |
-| `capsule` | `#2C3666` | Selected tab or segment | 6 |
-| `line` | `#1A2140` | Dividers | 6 |
-| `bar` | `#323B68` | Chart bars, lines and empty cell outlines | 6 |
+| `card` | `#000000` | Cards, pure black for OLED | 6 |
+| `edge` | `#1E2850` | Card hairline | 6 |
+| `highlight` | `#5470CC` | Top edge of a card, where the blue light catches | 6 |
+| `raised` | `#10152C` | Inputs, chips, inner tiles, day discs, gauge off | 6 |
+| `capsule` | `#2E3A72` | Selected tab or segment | 6 |
+| `line` | `#1A2244` | Dividers | 6 |
+| `bar` | `#34407A` | Chart bars, lines and empty cell outlines | 6 |
 | `mono` | `#CCD6F7` | Filled cells, chart highlight | 6 |
 | `text` | `#F2F4FA` | Main text, a cool off-white | 6 |
 | `dim` | `#A6AECB` | Units, captions, labels | 6, lightened for contrast |
 | `faint` | `#929BBB` | Placeholders | 6, lightened for contrast |
-| `accent` | `#9DAFEB` | Main button, today, now, done, links | 6 |
+| `accent` | `#AFC1FF` | Main button, today, now, done, links | 6 |
 | `accentInk` | `#0A0F24` | Text on a hue or on the main button | 6 |
-| `accentDim` | `#141B3D` | Row that is done | 6 |
+| `accentDim` | `#121A40` | Row that is done | 6 |
 | `good` | `#45C486` | Growth, saved | 2 |
 | `warn` | `#FFD60A` | Waiting, nudges, records | 1 |
 | `danger` | `#FF6A4D` | Errors, over target, delete | 1, lightened for contrast |
@@ -142,7 +143,7 @@ Left out on purpose: the yellow and purple buttons, the purple card wash, spaced
 | --- | --- | --- |
 | Gym | `#CCD6F7` | 6 |
 | Food | `#FF7A3D` | 1, the energy flame, lightened |
-| Tasks | `#9DAFEB` | 6, the accent |
+| Tasks | the accent | 6 |
 | Calendar | `#A98BFF` | 4, the agenda, lightened |
 | Weather | `#36B6FD` | 1 |
 | Day log | `#EECF2F` | 5 |
