@@ -1,5 +1,5 @@
-import * as Haptics from 'expo-haptics';
 import { useMemo } from 'react';
+import { haptic } from '../../lib/haptics';
 import { outbox, usePending } from '../../lib/queue';
 import { useRemote } from '../../lib/remote';
 import { readyId, useSource } from '../../source';
@@ -18,7 +18,7 @@ export function useTasks() {
   const tasks = useMemo(() => pending.reduce((list, p) => applyTick(list, p.payload), remote.data ?? []), [pending, remote.data]);
 
   const tick = (t: Task) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    haptic('tick');
     outbox.add('task', toggle(tasks, t, settings.taskDone), undoMs).catch(() => setMessage('Could not save that on your phone. Try again.'));
   };
   const last = pending[pending.length - 1];

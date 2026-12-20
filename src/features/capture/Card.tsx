@@ -1,10 +1,10 @@
-import * as Haptics from 'expo-haptics';
 import { ArrowUp, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { IconButton } from '../../components/Button';
 import { Waiting } from '../../components/Card';
 import { Input } from '../../components/Input';
+import { haptic } from '../../lib/haptics';
 import { outbox, usePending } from '../../lib/queue';
 import { useApp } from '../../state';
 import { colors, radius, space, type, ui } from '../../theme';
@@ -23,7 +23,7 @@ export function CaptureCard() {
     try {
       await outbox.add('capture', captureOf(text, new Date()));
       setText('');
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      haptic('success');
       setMessage(ready ? 'Captured' : 'Saved on your phone. Link a doc in Settings to send it.');
     } catch {
       setMessage('Could not save that on your phone. Try again.');

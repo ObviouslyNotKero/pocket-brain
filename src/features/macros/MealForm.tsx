@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { Check, Minus, Plus, Search, Utensils, X } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -6,6 +5,7 @@ import { Button, Chip, IconButton } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { Input } from '../../components/Input';
 import { tz } from '../../dates';
+import { haptic } from '../../lib/haptics';
 import { outbox } from '../../lib/queue';
 import { useApp } from '../../state';
 import { colors, hues, space, type, ui } from '../../theme';
@@ -43,7 +43,7 @@ export function MealForm({ now, foods, log, eaten, targets }: Props) {
     try {
       await outbox.add('meal', read.meal);
       change(blankDraft);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      haptic('success');
     } catch {
       setMessage("Couldn't save that meal on your phone. Check today's meals before you try again.");
     }

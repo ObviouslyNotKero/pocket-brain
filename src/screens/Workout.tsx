@@ -1,9 +1,8 @@
-import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useRouter } from 'expo-router';
 import { ChevronDown, Ellipsis, Plus } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, ScrollView, Text, TextInput, Vibration, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, IconButton } from '../components/Button';
 import { ProgressBar } from '../components/Charts';
@@ -11,6 +10,7 @@ import { ExerciseCard } from '../components/ExerciseCard';
 import { Input } from '../components/Input';
 import { Picker } from '../components/Picker';
 import { Sheet, SheetItem } from '../components/Sheet';
+import { haptic } from '../lib/haptics';
 import { useRestAlert } from '../lib/restAlert';
 import { addSet, cycleType, fillFromHints, fmtClock, newExercise, restAfter } from '../logic';
 import { useApp } from '../state';
@@ -41,8 +41,7 @@ export function Workout() {
     if (!rest) return;
     if (now >= rest.endAt && !buzzed.current) {
       buzzed.current = true;
-      Vibration.vibrate([0, 400, 200, 400]);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      haptic('attention');
       setRest(null);
     }
   }, [now, rest]);
@@ -71,7 +70,7 @@ export function Workout() {
       return;
     }
     patchSet(ei, si, { ...fillFromHints(s), done: true });
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    haptic('tick');
     const secs = restAfter(w, ei);
     if (secs > 0) {
       buzzed.current = false;

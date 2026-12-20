@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { Check, Minus, Pencil, Plus } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { Keyboard, Pressable, Text, View } from 'react-native';
@@ -7,6 +6,7 @@ import { Card } from '../../components/Card';
 import { Input } from '../../components/Input';
 import { Segmented } from '../../components/Segmented';
 import { dayLabel, fromYmd, tz, ymd } from '../../dates';
+import { haptic } from '../../lib/haptics';
 import { outbox } from '../../lib/queue';
 import { useApp } from '../../state';
 import { colors, radius, space, type, ui } from '../../theme';
@@ -85,7 +85,7 @@ export function LogForm({ entries, now, onSaved }: { entries: Entry[]; now: Date
       await outbox.add('dayLog', built.entry);
       savedAt.current = new Date().getTime();
       onSaved(at);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      haptic('success');
       Keyboard.dismiss();
       setActivity('');
       setCategory('');
