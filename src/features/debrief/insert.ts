@@ -80,7 +80,7 @@ const moodBlocks = (doc: DocModel, log: Node, now: Date): Block[] =>
 
 const underIntro = (doc: DocModel, node: Node, lines: Line[]) => behind(doc, node.at, node.at + directParas(doc, node.at).length, lines);
 
-export function debriefRequests(doc: DocModel, debrief: Debrief, now: Date): DocRequest[] {
+export function debriefRequests(doc: DocModel, debrief: Debrief, now: Date, ref: string): DocRequest[] {
   const nodes = outline(doc, now);
   const { home, days } = findDays(nodes);
   const logs = nodes.filter((n) => n.isLog);
@@ -92,7 +92,7 @@ export function debriefRequests(doc: DocModel, debrief: Debrief, now: Date): Doc
   const entryWay = direction(blocks.map((b) => b.date)) || saidIn(home);
   const moodWay = direction(moods.map((b) => b.date)) || saidIn(log);
 
-  const body = entryFrom(debrief).lines;
+  const body = [...entryFrom(debrief).lines, ref];
   const entryAt = (heading: number, bullet: boolean): Line[] => [{ text: dayLabel(fromYmd(debrief.date)), heading }, ...body.map((text) => ({ text, bullet }))];
 
   const placeEntry = (): Insertion => {

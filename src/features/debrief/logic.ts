@@ -149,7 +149,7 @@ export function parseJournal(doc: DocModel, now: Date): Journal {
   for (const node of nodes) {
     let owner: Node | null = node;
     while (owner && !owner.kind) owner = owner.parent;
-    const own = directParas(doc, node.at).map((p) => ({ text: p.text.trim(), heading: false })).filter((l) => l.text);
+    const own = directParas(doc, node.at).map((p) => ({ text: p.text.trim(), heading: false })).filter((l) => l.text && !isRef(l.text));
     if (node.isLog) {
       for (const { text } of own) {
         const day = dayIn(text, now);
@@ -224,7 +224,8 @@ function matches(entries: Entry[], d: Debrief, enough: (shared: number, all: num
 
 export const hasDebrief = (entries: Entry[], d: Debrief): boolean => matches(entries, d, (shared, all) => shared === all) > 0;
 
-export const copiesOf = (entries: Entry[], d: Debrief): number => matches(entries, d, (shared, all) => shared * 2 > all);
+export const refLine = (id: string) => `App ref: ${id.slice(0, 8)}`;
+const isRef = (text: string) => /^App ref: \S{1,8}$/.test(text);
 
 export function absorb(journal: Journal, d: Debrief, waiting?: boolean): Journal {
   if (hasDebrief(journal.entries, d)) return journal;
