@@ -327,8 +327,9 @@ test('waiting workouts are never trimmed from the phone', async () => {
   const f = squats([['60', '5']]);
   await store.saveFinished([f, ...Array.from({ length: 250 }, (_, i) => ({ ...f, id: `s${i}`, synced: true }))]);
   const kept = await store.loadFinished();
-  expect(kept).toHaveLength(201);
+  expect(kept).toHaveLength(31);
   expect(kept[0].id).toBe(f.id);
+  expect(kept[30].id).toBe('s249');
 });
 
 test('a failed read does not let the next save wipe older workouts', async () => {

@@ -41,14 +41,25 @@ let activeMissed = false;
 let activeTurn = 0;
 let finishing: Promise<void> = Promise.resolve();
 
+const sentKept = 30;
+
+const inSheet = (f: FinishedWorkout) => f.synced && !f.trial;
+
+function prune(all: FinishedWorkout[]): FinishedWorkout[] {
+  const newest = new Set(
+    all
+      .filter(inSheet)
+      .reverse()
+      .sort((a, b) => b.endedAt - a.endedAt)
+      .slice(0, sentKept),
+  );
+  return all.filter((f) => !inSheet(f) || newest.has(f));
+}
+
 async function writeFinished(list: FinishedWorkout[]) {
   unseen ??= await load<FinishedWorkout[]>(keys.finished, []);
   const ids = new Set(list.map((f) => f.id));
-  const all = [...unseen.filter((f) => !ids.has(f.id)), ...list];
-  await write(
-    keys.finished,
-    all.filter((f, i) => !f.synced || i >= all.length - 200),
-  );
+  await write(keys.finished, prune([...unseen.filter((f) => !ids.has(f.id)), ...list]));
 }
 
 export const store = {
