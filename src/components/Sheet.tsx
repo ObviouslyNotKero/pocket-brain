@@ -1,6 +1,6 @@
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, radius, space, type } from '../theme';
+import { colors, radius, space, touch, type } from '../theme';
 
 export type SheetItem = { label: string; onPress: () => void; danger?: boolean };
 
@@ -13,10 +13,10 @@ export function Sheet({ title, items, visible, onClose }: Props) {
       <View style={{ flex: 1, paddingTop: insets.top + space.xl, justifyContent: 'flex-end' }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close menu" style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} onPress={onClose} />
         <ScrollView
-          style={{ flexGrow: 0, flexShrink: 1, backgroundColor: colors.card, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card, borderWidth: 1, borderBottomWidth: 0, borderColor: colors.edge }}
+          style={{ flexGrow: 0, flexShrink: 1, backgroundColor: colors.raised, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet }}
           contentContainerStyle={{ padding: space.m, paddingBottom: insets.bottom + space.m }}
         >
-          {title ? <Text style={[type.dim, { textAlign: 'center', marginVertical: space.s }]}>{title}</Text> : null}
+          {title ? <Text style={[type.label, { marginVertical: space.s, paddingHorizontal: space.m }]}>{title}</Text> : null}
           {items.map((it) => (
             <Pressable
               key={it.label}
@@ -25,7 +25,7 @@ export function Sheet({ title, items, visible, onClose }: Props) {
                 onClose();
                 it.onPress();
               }}
-              style={({ pressed }) => ({ minHeight: 52, justifyContent: 'center', paddingHorizontal: space.m, borderRadius: radius.tile, backgroundColor: pressed ? colors.raised : 'transparent' })}
+              style={({ pressed }) => ({ minHeight: touch, justifyContent: 'center', paddingHorizontal: space.m, borderRadius: radius.field, backgroundColor: pressed ? colors.hairline : 'transparent' })}
             >
               <Text style={[type.body, it.danger ? { color: colors.danger } : null]}>{it.label}</Text>
             </Pressable>
