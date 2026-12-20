@@ -67,6 +67,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef({ brain, finished, settings, account, routines });
   const syncing = useRef(false);
+  const syncAgain = useRef(false);
   const routineSync = useRef({ running: false, again: false, saves: 0 });
   useLayoutEffect(() => {
     latest.current = { brain, finished, settings, account, routines };
@@ -132,24 +133,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   const syncQuietly = useCallback(async () => {
-    const { finished: list, settings: s, account: acc } = latest.current;
-    if (!s.writeToSheet || !acc || !s.sheetId || !google.granted().sheets) return;
-    const waiting = list.filter((f) => !f.synced && !f.trial && isMine(f.endedAt, acc.email));
-    if (waiting.length === 0 || syncing.current) return;
+    if (syncing.current) {
+      syncAgain.current = true;
+      return;
+    }
     syncing.current = true;
-    setBusy('Sending to your sheet');
+    let sent = 0;
+    let shown = false;
     try {
-      for (const f of waiting) {
-        if (latest.current.account?.email !== acc.email) return;
-        await push(s.sheetId, f);
-        putFinished(latest.current.finished.map((x) => (x.id === f.id ? { ...x, synced: true } : x)));
-      }
-      setMessage(waiting.length === 1 ? 'Sent to your sheet' : `Sent ${waiting.length} workouts to your sheet`);
+      do {
+        syncAgain.current = false;
+        const { finished: list, settings: s, account: acc } = latest.current;
+        if (!s.writeToSheet || !acc || !s.sheetId || !google.granted().sheets) break;
+        const waiting = list.filter((f) => !f.synced && !f.trial && isMine(f.endedAt, acc.email));
+        if (waiting.length > 0 && !shown) {
+          shown = true;
+          setBusy('Sending to your sheet');
+        }
+        for (const f of waiting) {
+          if (latest.current.account?.email !== acc.email) return;
+          await push(s.sheetId, f);
+          putFinished(latest.current.finished.map((x) => (x.id === f.id ? { ...x, synced: true } : x)));
+          sent += 1;
+        }
+      } while (syncAgain.current);
+      if (sent > 0) setMessage(sent === 1 ? 'Sent to your sheet' : `Sent ${sent} workouts to your sheet`);
     } catch (e) {
       setMessage(`Couldn't send yet: ${describe(e)}. It's saved on your phone and will try again.`);
     } finally {
       syncing.current = false;
-      setBusy(null);
+      if (shown) setBusy(null);
     }
   }, []);
 

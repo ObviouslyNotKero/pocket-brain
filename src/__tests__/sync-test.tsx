@@ -309,3 +309,24 @@ test('a workout sent to the sheet while the history is being pulled stays in the
   expect(app.finished[0].synced).toBe(true);
   expect(app.brain.last['Seated Row (Cable)']?.sets[0].weight).toBe(40);
 });
+
+const wait = (ms: number) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
+const finishNamed = async (title: string) => {
+  await run(() => app.start(null));
+  await act(async () => app.edit((w) => ({ ...w, title })));
+  await run(() => app.finish());
+  await wait(600);
+};
+const sentTitles = () => demo.rows(demoIds.gym, 'sessions').map((r) => r[4]).filter((t) => String(t).endsWith('workout'));
+
+test('a workout finished while another is being sent reaches the sheet with no further action', async () => {
+  await AsyncStorage.setItem('pb.settings', JSON.stringify({ writeToSheet: true }));
+  await open();
+  const release = hold((url) => decodeURIComponent(url).includes('sessions!A1:append'));
+  await finishNamed('First workout');
+  await finishNamed('Second workout');
+  await release();
+  await settle();
+  expect(sentTitles()).toEqual(['First workout', 'Second workout']);
+  expect(app.finished.map((f) => f.synced)).toEqual([true, true]);
+});
