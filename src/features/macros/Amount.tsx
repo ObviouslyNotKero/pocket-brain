@@ -1,6 +1,7 @@
 import { CircleCheck, TriangleAlert } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 import { ProgressBar } from '../../components/Charts';
+import { Metric } from '../../components/Metric';
 import { colors, hues, space, type, ui } from '../../theme';
 import { Macro, macroInfo, Standing } from './logic';
 
@@ -13,18 +14,12 @@ export function StandingIcon({ value, size = 16 }: { value: Standing; size?: num
 }
 
 export function Amount({ value, big }: { value: Standing; big?: boolean }) {
-  const color = value.state === 'over' ? { color: colors.danger } : null;
+  const icon = <StandingIcon value={value} size={big ? 20 : 16} />;
+  if (value.number) return <Metric size={big ? 'metric' : 'inline'} value={value.number} unit={value.words} tone={value.state === 'over' ? 'danger' : 'default'} icon={icon} />;
   return (
-    <View style={[ui.row, { flexShrink: 1, gap: 6 }]}>
-      <StandingIcon value={value} size={big ? 20 : 16} />
-      {value.number ? (
-        <Text style={[big ? type.num : type.strong, { flexShrink: 1, fontVariant: ['tabular-nums'] }, color]}>
-          {`${value.number} `}
-          <Text style={[type.dim, color]}>{value.words}</Text>
-        </Text>
-      ) : (
-        <Text style={[big ? type.h2 : type.dim, { flexShrink: 1 }]}>{value.words}</Text>
-      )}
+    <View style={[ui.row, { flexShrink: 1, gap: space.s }]}>
+      {icon}
+      <Text style={[big ? type.heading : type.caption, { flexShrink: 1 }]}>{value.words}</Text>
     </View>
   );
 }
