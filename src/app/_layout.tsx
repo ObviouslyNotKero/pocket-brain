@@ -9,6 +9,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Toast } from '../components/Toast';
+import { useUpdateCheck } from '../lib/updates';
 import { AppProvider, useApp } from '../state';
 import { useSync } from '../sync';
 import { colors, ui } from '../theme';
@@ -16,10 +17,11 @@ import { colors, ui } from '../theme';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function Root() {
-  const { ready } = useApp();
+  const { ready, active } = useApp();
   const [loaded, failed] = useFonts({ Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold });
   const show = ready && (loaded || !!failed);
   useSync();
+  useUpdateCheck(!!active);
   useEffect(() => {
     if (show) SplashScreen.hideAsync().catch(() => {});
   }, [show]);
