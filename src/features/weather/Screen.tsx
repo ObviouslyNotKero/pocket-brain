@@ -53,7 +53,7 @@ export function WeatherScreen() {
       <Problem text={here || saved.length ? remote.error : null} />
       <Section title="Saved places">
         {saved.length === 0 ? (
-          <EmptyState text="Add a city to see its weather here and on Today." />
+          <EmptyState text="Cities you add show here and on Today." />
         ) : (
           <List>
             {saved.map(({ place, forecast }) => (
