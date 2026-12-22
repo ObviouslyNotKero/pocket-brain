@@ -94,6 +94,24 @@ test('a cached copy the phone cannot read is swept away without stopping the swe
   expect([...(await AsyncStorage.getAllKeys())].sort()).toEqual(['pb.remote.weather:2', 'pb.remote.weather:3']);
 });
 
+test('the first sweep waits for the copy being written so it keeps the newest place', async () => {
+  for (const [i, at] of [[3, 0], [1, 1], [2, 2]]) await AsyncStorage.setItem(`pb.remote.weather:${i}`, JSON.stringify({ data: i, at }));
+  let release = () => {};
+  const gate = new Promise<void>((r) => (release = r));
+  jest.spyOn(AsyncStorage, 'setItem').mockImplementationOnce(async (key, value) => {
+    await gate;
+    await AsyncStorage.multiSet([[key, value]]);
+  });
+  await jest.isolateModulesAsync(async () => {
+    const fresh = jest.requireActual('../remote') as typeof import('../remote');
+    await fresh.refreshRemote('weather:3', async () => 'now');
+  });
+  await settle();
+  release();
+  await settle();
+  expect([...(await AsyncStorage.getAllKeys())].sort()).toEqual(['pb.remote.weather:2', 'pb.remote.weather:3']);
+});
+
 test('a value too big to store stays in memory and its old stored copy goes', async () => {
   await refreshRemote('huge', async () => 'small');
   const big = 'x'.repeat(600 * 1024);

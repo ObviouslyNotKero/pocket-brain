@@ -67,13 +67,13 @@ const keep = (key: string) => {
   const trim = trims.get(familyOf(key));
   const raw = JSON.stringify({ data: trim && data != null ? trim(data) : data, at });
   const tooBig = utf8Bytes(raw) > maxStoredBytes;
-  wiping
+  const written = wiping
     .then(() => {
       if (turn !== epoch) return;
       return tooBig ? AsyncStorage.removeItem(storageKey(key)) : AsyncStorage.setItem(storageKey(key), raw);
     })
     .catch(() => {});
-  swept ??= sweep().catch(() => {});
+  swept ??= written.then(sweep).catch(() => {});
 };
 
 const hydrate = (key: string) => {
