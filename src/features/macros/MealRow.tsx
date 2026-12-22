@@ -1,59 +1,29 @@
-import { Coffee, Cookie, LucideIcon, Soup, Undo2, Utensils } from 'lucide-react-native';
-import { Text, View } from 'react-native';
+import { Undo2 } from 'lucide-react-native';
+import { View } from 'react-native';
 import { IconButton } from '../../components/Button';
 import { Waiting } from '../../components/Card';
-import { IconTile } from '../../components/Tiles';
+import { ListRow } from '../../components/List';
 import { OutboxItem } from '../../lib/outbox';
-import { colors, hues, space, type, ui } from '../../theme';
+import { colors, space, ui } from '../../theme';
 import { DayEntry, fmt, MealPayload, sentence, tidy } from './logic';
 
 export type WaitingMeal = OutboxItem<MealPayload>;
 
-const icons = new Map<string, LucideIcon>([
-  ['breakfast', Coffee],
-  ['lunch', Soup],
-  ['dinner', Utensils],
-  ['snack', Cookie],
-]);
+type Props = { item: DayEntry<WaitingMeal>; onUndo: (item: WaitingMeal) => void };
 
-type Props = { item: DayEntry<WaitingMeal>; first: boolean; onUndo: (item: WaitingMeal) => void };
-
-export function MealRow({ item: { entry, waiting }, first, onUndo }: Props) {
+export function MealRow({ item: { entry, waiting }, onUndo }: Props) {
   const name = entry.food || 'No name';
   const about = [sentence(entry.meal), entry.time, entry.amount].filter(Boolean).join(', ');
+  const kcal = entry.kcal == null ? null : `${fmt(tidy('kcal', entry.kcal))} kcal`;
+  const row = <ListRow label={name} detail={about || undefined} value={kcal ?? '–'} accessibilityLabel={[name, about, kcal ?? 'no calories'].filter(Boolean).join(', ')} />;
+  if (!waiting) return row;
   return (
-    <View style={{ paddingVertical: space.m, borderTopWidth: first ? 0 : 1, borderColor: colors.line }}>
-      <View accessible style={[ui.row, { gap: space.m }]}>
-        <IconTile icon={icons.get(entry.meal) ?? Utensils} hue={hues.food} />
-        <View style={[ui.row, { flex: 1, flexWrap: 'wrap', columnGap: space.m, rowGap: space.xs }]}>
-          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 140 }}>
-            <Text style={type.strong} numberOfLines={8}>
-              {name}
-            </Text>
-            {about ? (
-              <Text style={type.dim} numberOfLines={3}>
-                {about}
-              </Text>
-            ) : null}
-          </View>
-          {entry.kcal == null ? (
-            <Text style={type.dim}>No calories</Text>
-          ) : (
-            <Text style={[type.strong, { fontVariant: ['tabular-nums'] }]}>
-              {fmt(tidy('kcal', entry.kcal))}
-              <Text style={type.dim}> kcal</Text>
-            </Text>
-          )}
-        </View>
+    <View style={{ paddingBottom: space.s }}>
+      <View style={[ui.row, { gap: space.s }]}>
+        <View style={{ flex: 1 }}>{row}</View>
+        <IconButton icon={Undo2} label={`Undo ${name}`} color={colors.dim} onPress={() => onUndo(waiting)} />
       </View>
-      {waiting ? (
-        <View style={[ui.row, { gap: space.m, paddingLeft: 32 + space.m }]}>
-          <View style={{ flex: 1, paddingBottom: space.s }}>
-            <Waiting count={1} error={waiting.error} />
-          </View>
-          <IconButton icon={Undo2} label={`Undo ${name}`} color={colors.dim} onPress={() => onUndo(waiting)} />
-        </View>
-      ) : null}
+      <Waiting count={1} error={waiting.error} />
     </View>
   );
 }

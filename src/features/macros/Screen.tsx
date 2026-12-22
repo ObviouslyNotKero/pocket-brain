@@ -1,47 +1,43 @@
-import { ChevronLeft, ChevronRight, Undo2 } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Button, IconButton } from '../../components/Button';
 import { Card, Problem, Waiting } from '../../components/Card';
-import { Gauge } from '../../components/Gauge';
+import { ProgressBar } from '../../components/Charts';
+import { List, Section } from '../../components/List';
 import { Screen } from '../../components/Screen';
-import { Section } from '../../components/Tiles';
 import { addDays, dayLabel, fromYmd, ymd } from '../../dates';
 import { outbox } from '../../lib/queue';
 import { ConnectPrompt } from '../../source';
 import { useApp } from '../../state';
 import { colors, space, type, ui } from '../../theme';
 import { useNow } from '../../useNow';
-import { MacroRow, standingHue, StandingIcon } from './Amount';
+import { MacroRow } from './Amount';
 import { useMacros } from './data';
 import { dayEntries, fmt, noAmounts, Standing, standing, totalOf, undoMessage } from './logic';
 import { MealForm } from './MealForm';
 import { MealRow, WaitingMeal } from './MealRow';
 
-const quarters = [1, 1, 1, 1];
-
-function CalorieGauge({ value, eaten }: { value: Standing; eaten: number }) {
-  const color = value.state === 'over' ? { color: colors.danger } : null;
+function CaloriesLeft({ value, eaten }: { value: Standing; eaten: number }) {
+  const ink = value.state === 'over' ? { color: colors.danger } : null;
+  const label = `Calories, ${value.text}`;
   return (
-    <View style={{ marginTop: space.s, marginBottom: space.l }}>
-      <Gauge value={value.share ?? 0} segments={quarters} hue={standingHue(value)} label={`Calories, ${value.text}`}>
-        <View aria-hidden style={{ width: '100%', alignItems: 'center' }}>
-          {value.number ? (
-            <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit style={[type.hero, color]}>
-              {value.number}
-            </Text>
-          ) : null}
-          <View style={{ flexDirection: value.number ? 'row' : 'column', alignItems: 'center', gap: 6 }}>
-            <StandingIcon value={value} size={value.number ? 18 : 32} />
-            <Text maxFontSizeMultiplier={1.2} style={[value.number ? type.h2 : type.h1, { flexShrink: 1, textAlign: 'center' }, color]}>
-              {value.words}
-            </Text>
-          </View>
-        </View>
-      </Gauge>
-      <Text style={[type.dim, { textAlign: 'center', marginTop: space.s }]}>
-        {value.state === 'open' ? 'Add a kcal target to your sheet to see what is left.' : `${fmt(eaten)} kcal eaten`}
-      </Text>
+    <View style={{ gap: space.s }}>
+      <View
+        accessible={value.share == null}
+        aria-hidden={value.share != null}
+        accessibilityLabel={label}
+        style={[ui.row, { flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.s }]}
+      >
+        {value.number ? (
+          <Text maxFontSizeMultiplier={1.2} style={[type.display, ink]}>
+            {value.number}
+          </Text>
+        ) : null}
+        <Text style={[value.number ? type.unit : type.title, { flexShrink: 1 }, ink]}>{value.words}</Text>
+      </View>
+      {value.share == null ? null : <ProgressBar value={value.share} label={label} hue={ink ? colors.danger : colors.accent} />}
+      <Text style={type.caption}>{value.state === 'open' ? "Add a kcal row to the targets tab to see what's left." : `${fmt(eaten)} kcal eaten`}</Text>
     </View>
   );
 }
@@ -57,7 +53,7 @@ export function MacrosScreen() {
     return (
       <Screen title="Food" aside={dayLabel(now)} tab>
         <Card>
-          <ConnectPrompt source={source} link="macros" what="log meals and see what is left today" />
+          <ConnectPrompt source={source} link="macros" what="log meals and see what's left today" />
           <Waiting count={pending.length} />
         </Card>
       </Screen>
@@ -93,7 +89,7 @@ export function MacrosScreen() {
       setMessage(undoMessage(item.payload.food, removed, item.attempts));
       if (removed && item.attempts > 0) await remote.refresh();
     } catch {
-      setMessage("Couldn't undo that on your phone. Try again.");
+      setMessage("Couldn't undo that on this phone. Try again.");
     }
   };
 
@@ -114,37 +110,36 @@ export function MacrosScreen() {
       {isToday ? (
         <MealForm now={now} foods={data?.foods ?? []} log={log} eaten={data ? eaten : null} targets={targets} />
       ) : (
-        <Button title="Back to today" icon={Undo2} kind="ghost" onPress={() => setPast(null)} style={{ marginBottom: space.m }} />
+        <Button title="Back to today" kind="ghost" onPress={() => setPast(null)} style={{ marginBottom: space.m }} />
       )}
 
-      {data ? (
-        <>
-          <CalorieGauge value={kcal} eaten={eaten.kcal} />
-          <Card style={{ gap: space.m }}>
-            {(['protein_g', 'carbs_g', 'fat_g'] as const).map((m) => (
-              <MacroRow key={m} macro={m} value={standing(m, eaten[m], targets[m])} />
+      <View style={{ marginTop: space.m }}>
+        {data ? (
+          <View style={{ gap: space.l }}>
+            <CaloriesLeft value={kcal} eaten={eaten.kcal} />
+            <View style={{ gap: space.m }}>
+              {(['protein_g', 'carbs_g', 'fat_g'] as const).map((m) => (
+                <MacroRow key={m} macro={m} value={standing(m, eaten[m], targets[m])} />
+              ))}
+            </View>
+          </View>
+        ) : remote.error ? null : (
+          <Text style={type.caption}>Loading your food log</Text>
+        )}
+        <Problem text={remote.error} />
+      </View>
+
+      <Section title={isToday ? "Today's meals" : 'Meals'}>
+        {items.length === 0 ? (
+          <Text style={type.caption}>{isToday ? 'Meals you log today show up here.' : 'Nothing logged on this day.'}</Text>
+        ) : (
+          <List>
+            {items.map((item, i) => (
+              <MealRow key={item.waiting?.id ?? `row-${items.length - i}`} item={item} onUndo={undo} />
             ))}
-          </Card>
-        </>
-      ) : remote.error ? null : (
-        <Text style={type.dim}>Loading your food log</Text>
-      )}
-      {remote.error ? (
-        <View style={{ marginBottom: space.m }}>
-          <Problem text={remote.error} />
-        </View>
-      ) : null}
-
-      <Section title={`${isToday ? "Today's meals" : 'Meals'}${items.length ? ` (${items.length})` : ''}`} />
-      {items.length === 0 ? (
-        <Text style={type.dim}>{isToday ? 'Meals you log today show up here.' : 'Nothing logged this day.'}</Text>
-      ) : (
-        <Card style={{ paddingVertical: space.xs }}>
-          {items.map((item, i) => (
-            <MealRow key={item.waiting?.id ?? `row-${items.length - i}`} item={item} first={i === 0} onUndo={undo} />
-          ))}
-        </Card>
-      )}
+          </List>
+        )}
+      </Section>
     </Screen>
   );
 }

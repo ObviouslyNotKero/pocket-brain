@@ -2,10 +2,10 @@ import { CircleCheck, TriangleAlert } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 import { ProgressBar } from '../../components/Charts';
 import { Metric } from '../../components/Metric';
-import { colors, hues, space, type, ui } from '../../theme';
+import { colors, space, type, ui } from '../../theme';
 import { Macro, macroInfo, Standing } from './logic';
 
-export const standingHue = (value: Standing) => (value.state === 'over' ? colors.danger : hues.food);
+export const standingHue = (value: Standing) => (value.state === 'over' ? colors.danger : colors.dim);
 
 export function StandingIcon({ value, size = 16 }: { value: Standing; size?: number }) {
   if (value.state === 'over') return <TriangleAlert size={size} color={colors.danger} strokeWidth={2.5} />;
@@ -24,19 +24,19 @@ export function Amount({ value, big }: { value: Standing; big?: boolean }) {
   );
 }
 
-export function AmountBar({ macro, value }: { macro: Macro; value: Standing }) {
+export function AmountBar({ macro, value, height }: { macro: Macro; value: Standing; height?: number }) {
   if (value.share == null) return null;
-  return <ProgressBar value={value.share} label={`${macroInfo[macro].label}, ${value.text}`} hue={standingHue(value)} />;
+  return <ProgressBar value={value.share} label={`${macroInfo[macro].label}, ${value.text}`} hue={standingHue(value)} height={height} />;
 }
 
 export function MacroRow({ macro, value }: { macro: Macro; value: Standing }) {
   return (
     <View style={{ gap: space.s }}>
       <View aria-hidden={value.share != null} style={[ui.between, { flexWrap: 'wrap', columnGap: space.m }]}>
-        <Text style={type.strong}>{macroInfo[macro].label}</Text>
+        <Text style={type.body}>{macroInfo[macro].label}</Text>
         <Amount value={value} />
       </View>
-      <AmountBar macro={macro} value={value} />
+      <AmountBar macro={macro} value={value} height={space.xs} />
     </View>
   );
 }
