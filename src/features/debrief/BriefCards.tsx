@@ -1,7 +1,6 @@
-import { ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import { Button } from '../../components/Button';
-import { Card } from '../../components/Card';
 import { space, type } from '../../theme';
 import { webLink } from './briefs';
 import { EntryHeader } from './EntryCard';
@@ -24,15 +23,6 @@ function WeatherLines({ section }: { section: BriefSection }) {
         </Text>
       ))}
     </View>
-  );
-}
-
-export function WeatherCard({ section, footer }: { section: BriefSection; footer?: ReactNode }) {
-  return (
-    <Card title="Weather">
-      <WeatherLines section={section} />
-      {footer}
-    </Card>
   );
 }
 

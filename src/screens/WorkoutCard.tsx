@@ -11,6 +11,7 @@ import { useApp } from '../state';
 import { colors, radius, space, touch, type, ui } from '../theme';
 import { Routine } from '../types';
 import { useNow } from '../useNow';
+import { count } from '../words';
 
 export function useBegin() {
   const app = useApp();
@@ -35,8 +36,6 @@ export const exerciseNames = (r: Routine) =>
     .filter((e) => e.sets.some((s) => s.type !== 'warmup'))
     .map((e) => e.name)
     .join(', ');
-
-const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export function WorkoutCard({ pick }: { pick?: boolean }) {
   const { active, brain, finished, routines } = useApp();

@@ -1,8 +1,7 @@
-import { useId } from 'react';
 import { Text, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Path, Polyline, Stop } from 'react-native-svg';
+import Svg, { Circle, Polyline } from 'react-native-svg';
 import { colors, radius, space, stroke, type, ui } from '../theme';
-import { curve, plot } from './shapes';
+import { plot } from './shapes';
 
 export function Spark({ values, hue = colors.accent, width = 48, height = 40 }: { values: number[]; hue?: string; width?: number; height?: number }) {
   if (values.length === 0) return null;
@@ -16,26 +15,6 @@ export function Spark({ values, hue = colors.accent, width = 48, height = 40 }: 
       ))}
       <Circle cx={last.x} cy={last.y} r={4.5} fill={hue} />
     </Svg>
-  );
-}
-
-export function Area({ values, label, hue = colors.accent, height = 64 }: { values: number[]; label: string; hue?: string; height?: number }) {
-  const id = `area${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
-  if (values.length < 2) return null;
-  const line = curve(plot(values, 100, height * 0.6).map((p) => ({ x: p.x, y: p.y + 3 })));
-  return (
-    <View accessible accessibilityRole="image" accessibilityLabel={label}>
-      <Svg width="100%" height={height} viewBox={`0 0 100 ${height}`} preserveAspectRatio="none">
-        <Defs>
-          <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={hue} stopOpacity={0.45} />
-            <Stop offset="1" stopColor={hue} stopOpacity={0.12} />
-          </LinearGradient>
-        </Defs>
-        <Path d={`${line} L 100 ${height} L 0 ${height} Z`} fill={`url(#${id})`} />
-        <Path d={line} stroke={hue} strokeWidth={2} vectorEffect="non-scaling-stroke" fill="none" />
-      </Svg>
-    </View>
   );
 }
 
