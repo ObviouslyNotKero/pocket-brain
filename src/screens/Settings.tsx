@@ -32,7 +32,7 @@ function Row({ label, detail, children }: { label: string; detail?: string; chil
 function Toggle({ label, detail, value, onChange }: { label: string; detail?: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
     <Row label={label} detail={detail}>
-      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: colors.accent, false: colors.raised }} thumbColor={value ? colors.accentInk : colors.dim} />
+      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: colors.accent, false: colors.track }} thumbColor={value ? colors.accentInk : colors.text} />
     </Row>
   );
 }

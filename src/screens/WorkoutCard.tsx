@@ -11,6 +11,7 @@ import { useApp } from '../state';
 import { colors, radius, space, touch, type, ui } from '../theme';
 import { Routine } from '../types';
 import { useNow } from '../useNow';
+import { count } from '../words';
 
 export function useBegin() {
   const app = useApp();
@@ -36,13 +37,11 @@ export const exerciseNames = (r: Routine) =>
     .map((e) => e.name)
     .join(', ');
 
-const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
 export function WorkoutCard({ pick }: { pick?: boolean }) {
   const { active, brain, finished, routines } = useApp();
   const router = useRouter();
   const begin = useBegin();
-  const now = useNow();
+  const now = useNow(active ? 1000 : 60000);
   const [chosen, setChosen] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const today = ymd(new Date(now));
@@ -93,7 +92,7 @@ export function WorkoutCard({ pick }: { pick?: boolean }) {
       <Text style={[type.caption, { marginTop: space.s, marginBottom: space.m }]} numberOfLines={2}>
         {exerciseNames(next)}
       </Text>
-      <Button title="Start workout" onPress={() => begin(next)} />
+      <Button title={`Start ${next.title}`} onPress={() => begin(next)} />
       <Sheet visible={menu} title="Pick a routine" items={routines.map((r) => ({ label: r.title, onPress: () => setChosen(r.id) }))} onClose={() => setMenu(false)} />
     </Card>
   );

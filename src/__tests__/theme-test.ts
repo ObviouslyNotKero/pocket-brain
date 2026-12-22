@@ -1,7 +1,7 @@
 import { arcPath, curve, gaugeArcs, plot } from '../components/shapes';
 import { compact, dayWords, recentDays } from '../logic';
 import { TextStyle } from 'react-native';
-import { colors, hues, look, looks, motion, palette, space, tint, touch, type } from '../theme';
+import { colors, look, looks, motion, palette, space, touch, type } from '../theme';
 
 const light = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -12,17 +12,6 @@ const contrast = (a: string, b: string) => {
   const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 };
-
-test('text can be read on every surface it sits on', () => {
-  const pairs = [colors.bg, colors.card, colors.raised].flatMap((back) => [colors.text, colors.dim, colors.faint, colors.accent, colors.warn, colors.danger, colors.good, ...Object.values(hues)].map((front) => [front, back]));
-  pairs.push([colors.ink, colors.white], [colors.danger, colors.dangerDim], [colors.text, colors.capsule], [colors.dim, colors.accentDim]);
-  pairs.push(...Object.values(hues).map((h) => [colors.accentInk, h]));
-  expect(pairs.filter(([a, b]) => contrast(a, b) < 4.5)).toEqual([]);
-});
-
-test('tint adds alpha to a hue', () => {
-  expect(tint('#36B6FD')).toBe('#36B6FD2e');
-});
 
 test('the gauge lights the segments reached and puts the marker at the value', () => {
   const on = (value: number) => gaugeArcs(value, [1, 1, 1], 200, 10).arcs.map((a) => a.on);
@@ -59,7 +48,6 @@ test('recent days end today and large numbers shorten', () => {
 test('the OLED look keeps the page and cards pure black so the screen switches those pixels off', () => {
   expect(look).toBe('oled');
   expect(colors.bg).toBe('#000000');
-  expect(colors.card).toBe('#000000');
 });
 
 const brightest = (hex: string) => Math.max(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
@@ -73,6 +61,12 @@ test.each(Object.keys(looks) as (keyof typeof looks)[])('the %s look keeps every
   expect(below(3, [[p.selected, p.bg], [p.selected, p.raised]])).toEqual([]);
 });
 
+test.each(Object.keys(looks) as (keyof typeof looks)[])('the %s look shows a switch that is off on black', (name) => {
+  const p = palette(name);
+  expect(contrast(p.track, p.bg)).toBeGreaterThanOrEqual(3);
+  expect(contrast(p.text, p.track)).toBeGreaterThanOrEqual(3);
+});
+
 test.each(Object.keys(looks) as (keyof typeof looks)[])('the %s look has no surface in the band that smears on OLED', (name) => {
   const p = palette(name);
   expect(p.bg).toBe('#000000');
@@ -81,10 +75,6 @@ test.each(Object.keys(looks) as (keyof typeof looks)[])('the %s look has no surf
 
 test('dim and faint are two clear steps apart', () => {
   expect(contrast(colors.dim, colors.bg) - contrast(colors.faint, colors.bg)).toBeGreaterThan(2);
-});
-
-test('area hues are gone: each one is a neutral text colour', () => {
-  expect(new Set(Object.values(hues))).toEqual(new Set([colors.dim]));
 });
 
 test('type uses three weights and clear size steps', () => {

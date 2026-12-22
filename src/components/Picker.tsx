@@ -2,6 +2,7 @@ import { X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Modal, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useReducedMotion } from '../lib/motion';
 import { dayWords } from '../logic';
 import { useApp } from '../state';
 import { space, type, ui } from '../theme';
@@ -27,6 +28,7 @@ const kinds: { kind: Kind; label: string }[] = [
 export function Picker({ visible, title, onClose, onPick }: Props) {
   const { routines, brain } = useApp();
   const insets = useSafeAreaInsets();
+  const reduced = useReducedMotion();
   const [q, setQ] = useState('');
   const [kind, setKind] = useState<Kind>('weight');
 
@@ -53,7 +55,7 @@ export function Picker({ visible, title, onClose, onPick }: Props) {
   };
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+    <Modal visible={visible} animationType={reduced ? 'fade' : 'slide'} onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <KeyboardAvoidingView behavior="padding" style={[ui.screen, { paddingTop: insets.top + space.m, paddingHorizontal: space.m }]}>
         <View style={[ui.row, { gap: space.m, marginBottom: space.m }]}>
           <Text accessibilityRole="header" style={[type.heading, { flex: 1 }]}>

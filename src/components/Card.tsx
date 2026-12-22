@@ -2,7 +2,6 @@ import { ChevronRight, Clock, LucideIcon, TriangleAlert } from 'lucide-react-nat
 import { ReactNode } from 'react';
 import { Pressable, StyleProp, Text, View, ViewStyle } from 'react-native';
 import { colors, space, touch, type, ui } from '../theme';
-import { Metric } from './Metric';
 
 type Props = {
   title?: string;
@@ -10,16 +9,15 @@ type Props = {
   icon?: LucideIcon;
   hue?: string;
   action?: ReactNode;
-  onPress?: () => void;
   onOpen?: () => void;
   style?: StyleProp<ViewStyle>;
   children?: ReactNode;
 };
 
-export function Card({ title, meta, action, onPress, onOpen, style, children }: Props) {
+export function Card({ title, meta, action, onOpen, style, children }: Props) {
   const row = title ? (
     <View style={[ui.row, { gap: space.s, marginBottom: children ? space.s : 0, minHeight: onOpen || action ? touch : undefined }]}>
-      <Text accessibilityRole={onOpen || onPress ? undefined : 'header'} style={[type.label, { flex: 1 }]}>
+      <Text accessibilityRole={onOpen ? undefined : 'header'} style={[type.label, { flex: 1 }]}>
         {title}
       </Text>
       {meta ? <Text style={[type.caption, { flexShrink: 1, textAlign: 'right' }]}>{meta}</Text> : null}
@@ -34,24 +32,12 @@ export function Card({ title, meta, action, onPress, onOpen, style, children }: 
   ) : (
     row
   );
-  if (!onPress) {
-    return (
-      <View style={[ui.card, style]}>
-        {head}
-        {children}
-      </View>
-    );
-  }
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [ui.card, { opacity: pressed ? 0.7 : 1 }, style]}>
+    <View style={[ui.card, style]}>
       {head}
       {children}
-    </Pressable>
+    </View>
   );
-}
-
-export function Stat({ value, unit, caption }: { value: string; unit?: string; caption?: string }) {
-  return <Metric value={value} unit={unit} label={caption} />;
 }
 
 export function Waiting({ count, error }: { count: number; error?: string | null }) {

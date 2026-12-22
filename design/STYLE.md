@@ -25,8 +25,9 @@ Two looks share one switch: `look` in `src/theme.ts`. `oled` is the default. `gl
 | `faint` | `#81869A` | same | Placeholders and meta that nobody has to read |
 | `hairline` | `#25282F` | `#1E2647` | Dividers, card edges, empty cells, progress tracks |
 | `raised` | `#16181E` | `#141A31` | Things you type into or tap (inputs, chips, ghost buttons) and things that float (sheet, toast) |
-| `chart` | `#3A3F4B` | `#343E6E` | Bars that are not the current one, gauge segments not reached |
-| `accent` | `#AFC1FF` | `#9DAFEB` | Act: the primary button, links, the current bar or point, the gauge arc |
+| `chart` | `#3A3F4B` | `#343E6E` | Bars and points that are not the current one |
+| `track` | `#646A7A` | `#5D6690` | The track of a switch that is off, with a `text` thumb |
+| `accent` | `#AFC1FF` | `#9DAFEB` | Act: the primary button, links, the current bar or point |
 | `accentInk` | `#0A0F24` | same | Text and icons on `accent` |
 | `selected` | `#5163B2` | same | The selected tab, segment or chip, with `text` on top |
 | `light` | `#4766FF` | `#3F5BE0` | Light only: `Shine` and a live glow. Never text or a fill. |
@@ -35,9 +36,8 @@ Two looks share one switch: `look` in `src/theme.ts`. `oled` is the default. `gl
 | `good` | `#45C486` | same | Done, saved, growth |
 | `scrim` | `#000000B3` | same | Behind a sheet |
 
-- Contrast (WCAG 2.2, checked in `src/__tests__/theme-test.ts` for both looks): every text colour is at least 4.5 to 1 on `bg` and `raised`. `text` on `selected` is 4.8 to 1. `selected` is at least 3 to 1 against `bg` and `raised`, so a selected state shows without its label. `dim` (8.8 to 1 on black) and `faint` (5.8 to 1) stay clearly apart.
+- Contrast (WCAG 2.2, checked in `src/__tests__/theme-test.ts` for both looks): every text colour is at least 4.5 to 1 on `bg` and `raised`. `text` on `selected` is 4.8 to 1. `selected` is at least 3 to 1 against `bg` and `raised`, so a selected state shows without its label. `track` is at least 3 to 1 on `bg` and the `text` thumb at least 3 to 1 on `track`, so a switch that is off still shows. `dim` (8.8 to 1 on black) and `faint` (5.8 to 1) stay clearly apart.
 - No surface between `#010101` and `#0A0A0A`: near-black greys smear next to off pixels when the page scrolls.
-- Old names stay only so screens compile until round 3 removes them: `card` is `bg`, `edge` and `line` are `hairline`, `capsule` is `selected`, `bar` is `chart`, `mono` and `white` are `text`, `ink` is `accentInk`, `accentDim` and `dangerDim` are `raised`. `hues` maps every area to `dim`. Do not use any of these in new code.
 
 ## Type
 
@@ -58,7 +58,6 @@ Manrope from `@expo-google-fonts/manrope`, weights 400, 600 and 700 only. Take e
 | `small` | 12 / 16 | 600, `dim` | Chart axis and tab labels. Nothing is smaller. |
 | `link` | 14 / 20 | 600, `accent` | Inline link |
 
-- Old names: `hero` is `display`, `h1` is `title`, `num` is `metric`, `h2` is `heading`, `dim` is `caption`.
 - Sentence case everywhere. No capitals for emphasis, no letter spacing on labels, no monospace.
 - Numbers that change or line up use tabular figures (`Metric` does this).
 - Text scales with the phone's font size. Cap only `display` numbers at 1.2 and tab bar labels at 1.3 (`maxFontSizeMultiplier`), so five labels stay whole in one row. Body, labels and buttons grow freely. Side-by-side numbers wrap to a column at large sizes instead of shrinking.
@@ -68,7 +67,7 @@ Manrope from `@expo-google-fonts/manrope`, weights 400, 600 and 700 only. Take e
 - Spacing `space`: `xs` 4, `s` 8, `m` 16, `l` 24, `xl` 32, `xxl` 48. Nothing else.
 - Rhythm: 8 inside a group and between a label and what it names, 16 between rows and related groups, 32 between sections. More space above a heading than below it.
 - Screen edge and card padding are 16.
-- Radius by role, `radius`: `cell` 4 (heat cells, bars), `field` 12 (inputs, toast, inner tiles), `card` 20 (a card), `sheet` 28 (top corners of a sheet), `pill` 999 (buttons, chips, segmented controls, tab bar). `tile` and `icon` are old names for `field`.
+- Radius by role, `radius`: `cell` 4 (heat cells, bars), `field` 12 (inputs, toast, inner tiles), `card` 20 (a card), `sheet` 28 (top corners of a sheet), `pill` 999 (buttons, chips, segmented controls, tab bar).
 - Lines, `stroke`: `hair` 1 for dividers and card edges, `focus` 2 for today's ring and a selected tile.
 - `touch` is 48: every tap target is at least 48 by 48 dp. Keep a smaller visual and add `hitSlop` to reach 48, as `IconButton`, `Chip` and `Segmented` do.
 
@@ -80,16 +79,16 @@ Shadows vanish on black and blur is slow on Android, so depth comes from three t
 2. **A hairline.** One 1 dp `hairline` edge marks a card or splits rows. Never a coloured or brighter top edge.
 3. **Level 1, `raised`.** Controls you type into or tap and things that float above the page. Never a container for content. Nothing is raised twice.
 
-Light: `Shine` is in every `Screen`. The `Gauge` glows only with `live`. Nothing else glows. No shadows, no blur, no glass, no gradients except the tab bar fade.
+Light: `Shine` is in every `Screen`. Nothing else glows. No shadows, no blur, no glass, no gradients except the tab bar fade.
 
 ## Motion
 
 - **First ask whether it should move.** Tab switches, scrolling, typing and toggles never animate. Press feedback is an instant 0.7 opacity.
-- **Durations**, `motion.duration`: `press` 100, `state` 200, `enter` 250. Nothing longer. Screen changes use the native stack default; sheets fade.
+- **Durations**, `motion.duration`: `press` 100, `state` 200, `enter` 250. Nothing longer. Screen changes use the native stack default. Sheets fade. The exercise picker slides up, or fades with reduced motion.
 - **Easing**, `motion.easing`: `out` (Material emphasized decelerate) for things that enter or leave, `move` (Material standard) for things that move on screen. Never ease-in. No bounce.
 - **Only opacity and transform**, with the native driver. Do not add an animation library in this round: Reanimated is a size decision for round 4.
 - **Reduced motion**: `useReducedMotion()` from `src/lib/motion.ts`. When it is on, drop movement and scale, keep opacity changes at the `state` duration and set values without sweeping.
-- A number does not count up when a screen opens. A gauge moves only when its value changes.
+- A number does not count up when a screen opens.
 
 ## Haptics
 
@@ -112,13 +111,12 @@ Import these from `src/components`. Change a part here before working around it 
 - **Section** (`List.tsx`): a `heading` with an optional `action`, 32 above and 8 below, then its content.
 - **List, ListRow, Divider** (`List.tsx`): rows of one kind. A row is at least 48 high: `label`, optional `detail` under it, a trailing `value` or `accessory`, an optional bare `leading` icon. `onPress` adds a chevron (`chevron={false}` for rows that act in place). `List` puts a hairline between rows.
 - **Card**: a hairline box on black. Use it only for one tap target, a form that saves together or one Today module. Title row: quiet `title` left, `meta` or `action` right. `onOpen` adds a chevron and makes the row 48 high. `icon` and `hue` are ignored.
-- **Metric**: a number with its `unit`, a `label` above and an optional `compare` below. Sizes `display`, `metric` and `inline`. `tone` is `danger`, `warn` or `good` when the number carries state. `Stat` and `Amount` now wrap it; use `Metric` directly when you touch a screen.
+- **Metric**: a number with its `unit`, a `label` above and an optional `compare` below. Sizes `display`, `metric` and `inline`. `tone` is `danger`, `warn` or `good` when the number carries state. `Amount` wraps it on Food; use `Metric` directly when you touch a screen.
 - **Button**: `primary` (the one accent fill on a screen), `ghost` (`raised`) and `danger` (`raised` with `danger` text). 48 high, pill. An icon is optional and sits inline; most buttons need none.
 - **IconButton**: 44 visual, 48 touch. Always has a label for TalkBack.
 - **Chip** and **Segmented**: 48 touch. Selected is a `selected` fill with `text`. Segmented holds two or three choices.
 - **EmptyState**: one sentence and at most one action.
-- **Gauge**: arc in `accent`, segments not reached in `chart`, the marker in `text`. `live` adds the glow. At most one per screen, only for progress to a target.
-- **Charts**: `Bars` with the current bar in `accent`, the rest in `chart` and values on top. `HeatGrid` with filled cells in `accent`, empty ones in `hairline` and today ringed in `text`. Mark one cell `current` and only it stays `accent`, with the other filled cells in `chart`. `ProgressBar` filling in `accent` or `danger` on a `hairline` track.
+- **Charts**: `Spark` with the latest point in `accent` and the rest in `chart`, always with its values in words beside it. `Bars` with the current bar in `accent`, the rest in `chart` and values on top. `HeatGrid` with filled cells in `accent`, empty ones in `hairline` and today ringed in `text`. Mark one cell `current` and only it stays `accent`, with the other filled cells in `chart`. `ProgressBar` filling in `accent` or `danger` on a `hairline` track.
 - **Input**: label above in `label`, `raised` fill, 48 high. **Sheet**: `raised`, rows 48 high. **Toast**: `raised`, one line, tap to dismiss.
 - **Waiting** and **Problem**: one status line with an icon, in `warn` and `danger`. Give `Problem` a `subject` from the glossary so it reads "Couldn't load your Briefs doc: Google is busy right now."
 
