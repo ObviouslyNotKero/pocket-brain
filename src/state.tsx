@@ -183,7 +183,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           failures += 1;
         }
       } while (syncAgain.current && failures < 2);
-      if (failed) setMessage(`Couldn't send yet: ${describe(failed)}. It's saved on your phone and will try again.`);
+      if (failed) setMessage(`Couldn't send yet: ${describe(failed)}. Workouts stay on this phone and send when they can.`);
       else if (sent > 0) setMessage(sent === 1 ? 'Sent to your sheet' : `Sent ${sent} workouts to your sheet`);
     } finally {
       syncing.current = false;
@@ -295,11 +295,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return;
     }
     if (!s.sheetId) {
-      setMessage('Add your Google Sheet link in Settings to load your history');
+      setMessage('Add your Gym log link in Settings to load your history');
       return;
     }
     if (!google.granted().sheets) {
-      setMessage('Allow Google Sheets access in Settings to load your history');
+      setMessage('Tap Allow access under Gym log in Settings to load your history');
       return;
     }
     const op = contextOf(generation.current, latest.current);
@@ -350,7 +350,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (latest.current.account && !google.hasAccount()) await signIn();
     const ok = await google.askFor(a);
     setAccess(google.granted());
-    if (!ok) setMessage('Google permission was not given, so this stays off');
+    if (!ok) setMessage("You didn't allow Google access, so this stays off");
     return ok;
   };
 

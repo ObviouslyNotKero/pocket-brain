@@ -425,7 +425,7 @@ test('a send that keeps failing is tried once more for a pass asked for meanwhil
   expect(sends.tries()).toBe(2);
   expect(sentTitles()).toEqual([]);
   expect(app.finished.map((f) => f.synced)).toEqual([false, false]);
-  expect(app.message).toContain('saved on your phone');
+  expect(app.message).toContain('stay on this phone');
 });
 
 const otherSheet = 'demo-other-sheet-00000000';
