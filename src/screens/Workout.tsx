@@ -17,7 +17,7 @@ import { haptic } from '../lib/haptics';
 import { useRestAlert } from '../lib/restAlert';
 import { addSet, cycleType, fillFromHints, fmtClock, newExercise, restAfter } from '../logic';
 import { useApp } from '../state';
-import { colors, radius, space, stroke, touch, type, ui } from '../theme';
+import { colors, radius, space, touch, type, ui } from '../theme';
 import { useNow } from '../useNow';
 import { Kind, LiveExercise, LiveSet, PlanExercise, Workout as W } from '../types';
 import { count, finishNote } from '../words';
@@ -224,7 +224,7 @@ export function Workout() {
         <Input label="Notes" value={w.notes} onChangeText={(t) => app.edit((x) => ({ ...x, notes: t }))} multiline />
       </ScrollView>
       {rest ? (
-        <View style={{ position: 'absolute', left: space.m, right: space.m, bottom: insets.bottom + space.m, padding: space.m, gap: space.m, backgroundColor: colors.bg, borderRadius: radius.card, borderWidth: stroke.hair, borderColor: colors.hairline }}>
+        <View style={{ position: 'absolute', left: space.m, right: space.m, bottom: insets.bottom + space.m, padding: space.m, gap: space.m, backgroundColor: colors.raised, borderRadius: radius.card }}>
           <View style={[ui.row, { gap: space.m }]}>
             <Text accessibilityLabel={`Rest ${fmtClock(left)} left`} maxFontSizeMultiplier={1.2} style={type.display}>
               {fmtClock(left)}
@@ -234,9 +234,9 @@ export function Workout() {
             </View>
           </View>
           <View style={[ui.row, { gap: space.s, alignItems: 'stretch' }]}>
-            <Button title="-15s" kind="ghost" style={{ flex: 1, paddingHorizontal: space.s }} onPress={() => setRest({ ...rest, endAt: rest.endAt - 15000 })} />
-            <Button title="+15s" kind="ghost" style={{ flex: 1, paddingHorizontal: space.s }} onPress={() => setRest({ endAt: rest.endAt + 15000, total: rest.total + 15 })} />
-            <Button title="Skip" kind="ghost" onPress={() => setRest(null)} style={{ flex: 1, paddingHorizontal: space.s }} />
+            <Button title="-15s" kind="ghost" style={{ flex: 1, paddingHorizontal: space.s, backgroundColor: colors.bg }} onPress={() => setRest({ ...rest, endAt: rest.endAt - 15000 })} />
+            <Button title="+15s" kind="ghost" style={{ flex: 1, paddingHorizontal: space.s, backgroundColor: colors.bg }} onPress={() => setRest({ endAt: rest.endAt + 15000, total: rest.total + 15 })} />
+            <Button title="Skip" kind="ghost" onPress={() => setRest(null)} style={{ flex: 1, paddingHorizontal: space.s, backgroundColor: colors.bg }} />
           </View>
         </View>
       ) : null}
