@@ -9,6 +9,7 @@ import { List, ListRow, Section } from '../components/List';
 import { Screen } from '../components/Screen';
 import { Segmented } from '../components/Segmented';
 import { RingSettings } from '../features/ring/Settings';
+import { StorageRow } from '../features/storage/StorageRow';
 import { updateLabel } from '../lib/updates';
 import { docIdFrom, sheetIdFrom } from '../links';
 import { linkInfo } from '../source';
@@ -203,6 +204,7 @@ export function SettingsScreen() {
               onChange={(taskDone) => setSettings({ ...s, taskDone })}
             />
           </View>
+          <StorageRow />
         </List>
         <Text style={[type.caption, { marginTop: space.m }]}>{updateLabel()}</Text>
       </Section>

@@ -117,3 +117,9 @@ test('pasting a link saves its id and asks for access', async () => {
   expect(mockApp.setSettings).toHaveBeenCalledWith({ ...base(), links: { ...base().links, dayLog: 'daylogsheet0000000000000' } });
   expect(mockApp.allow).toHaveBeenCalledWith('sheets');
 });
+
+test('the App section shows how much this phone stores and offers to clear the cache', async () => {
+  const tree = await render();
+  expect(texts(tree)).toContain('Storage');
+  expect(buttons(tree, 'Clear cache')).toHaveLength(1);
+});
