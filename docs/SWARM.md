@@ -92,3 +92,5 @@ Made by the lead from the research and the owner's direction. Behaviour stays th
 - 21 Dec 03:52: resumed. Round 2, round 4a and the research compile started.
 - 21 Dec 05:00: research doc, round 4a (data and size) and round 2 merged. Bundle 4.75 MB to 2.74 MB (Android Hermes, source maps on); 12-month storage about 3.3 MB to 1.2 MB. 457 tests pass. Worktree node_modules now hardlinked from /home/claude/swarm/size-config/node_modules (has the new packages).
 - 21 Dec 05:05: round 3 started with 8 agents.
+- 21 Dec 05:20: all 8 round 3 agents hit the 5-hour usage limit before committing anything; the machine also ran out of memory once. Nothing to keep from that attempt.
+- 22 Dec 09:55: resumed. Round 3 restarted leaner (a 324-line extract of gstack design-review instead of the full file, targeted reads, jest with 2 workers), 6 agents first, then nav and more. Cap ends 22 Dec 23:14.
