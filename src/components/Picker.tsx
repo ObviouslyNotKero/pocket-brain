@@ -1,12 +1,15 @@
 import { X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Modal, Pressable, Text, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Modal, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { dayWords } from '../logic';
 import { useApp } from '../state';
-import { colors, space, type, ui } from '../theme';
+import { space, type, ui } from '../theme';
 import { Kind, PlanExercise } from '../types';
 import { Button, Chip, IconButton } from './Button';
+import { Card } from './Card';
 import { Input } from './Input';
+import { Divider, ListRow } from './List';
 
 type Props = {
   visible: boolean;
@@ -52,42 +55,38 @@ export function Picker({ visible, title, onClose, onPick }: Props) {
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <KeyboardAvoidingView behavior="padding" style={[ui.screen, { paddingTop: insets.top + space.m, paddingHorizontal: space.m }]}>
-        <View style={[ui.row, { justifyContent: 'space-between', marginBottom: 12 }]}>
-          <Text accessibilityRole="header" style={[type.h2, { flex: 1 }]}>
+        <View style={[ui.row, { gap: space.m, marginBottom: space.m }]}>
+          <Text accessibilityRole="header" style={[type.heading, { flex: 1 }]}>
             {title}
           </Text>
           <IconButton icon={X} label="Close" onPress={onClose} filled />
         </View>
-        <Input value={q} onChangeText={setQ} placeholder="Search exercises" autoFocus style={{ marginBottom: space.m }} />
+        <Input value={q} onChangeText={setQ} placeholder="Search exercises" accessibilityLabel="Search exercises" autoFocus style={{ marginBottom: space.m }} />
         {q.trim() && !exact ? (
-          <View style={[ui.card, { marginBottom: 12 }]}>
-            <Text style={[type.body, { marginBottom: 8 }]}>New exercise: {q.trim()}</Text>
-            <View style={[ui.row, { gap: 6, flexWrap: 'wrap', marginBottom: 8 }]}>
+          <Card title="New exercise">
+            <Text style={[type.strong, { marginBottom: space.m }]}>{q.trim()}</Text>
+            <View style={[ui.wrap, { marginBottom: space.m }]}>
               {kinds.map((k) => (
                 <Chip key={k.kind} label={k.label} selected={kind === k.kind} onPress={() => setKind(k.kind)} />
               ))}
             </View>
             <Button
-              title="Add it"
+              title="Create exercise"
               onPress={() => {
                 onPick(q.trim(), kind);
                 setQ('');
               }}
             />
-          </View>
+          </Card>
         ) : null}
         <FlatList
           data={shown}
           keyExtractor={(n) => n}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-          ListEmptyComponent={q.trim() ? undefined : <Text style={type.dim}>Type a name to add your first exercise.</Text>}
-          renderItem={({ item }) => (
-            <Pressable accessibilityRole="button" onPress={() => pick(item)} style={({ pressed }) => ({ minHeight: 56, justifyContent: 'center', paddingVertical: space.s, borderBottomWidth: 1, borderColor: colors.line, opacity: pressed ? 0.7 : 1 })}>
-              <Text style={type.body}>{item}</Text>
-              {brain.last[item] ? <Text style={type.dim}>Last done {brain.last[item].date}</Text> : null}
-            </Pressable>
-          )}
+          contentContainerStyle={{ paddingBottom: insets.bottom + space.l }}
+          ItemSeparatorComponent={Divider}
+          ListEmptyComponent={q.trim() ? undefined : <Text style={type.caption}>Type a name to add your first exercise.</Text>}
+          renderItem={({ item }) => <ListRow label={item} detail={brain.last[item] ? `Last done ${dayWords(brain.last[item].date)}` : undefined} onPress={() => pick(item)} chevron={false} />}
         />
       </KeyboardAvoidingView>
     </Modal>
