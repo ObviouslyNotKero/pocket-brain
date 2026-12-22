@@ -1,6 +1,6 @@
-import { Minus, Pencil, Plus } from 'lucide-react-native';
+import { Minus, Plus } from 'lucide-react-native';
 import { ReactNode, useRef, useState } from 'react';
-import { Keyboard, Pressable, Text, View } from 'react-native';
+import { Keyboard, Text, View } from 'react-native';
 import { Button, Chip, IconButton } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { Input } from '../../components/Input';
@@ -9,8 +9,8 @@ import { dayLabel, fromYmd, tz, ymd } from '../../dates';
 import { haptic } from '../../lib/haptics';
 import { outbox } from '../../lib/queue';
 import { useApp } from '../../state';
-import { colors, radius, space, stroke, touch, type, ui } from '../../theme';
-import { build, categoriesOf, Draft, Entry, fmtRange, lastEnd, parseTime, preview, shift, Times, timesOf } from './logic';
+import { colors, space, touch, type, ui } from '../../theme';
+import { build, categoriesOf, categoryFor, Draft, Entry, lastEnd, parseTime, preview, shift, shownCategories, Times, timesOf } from './logic';
 
 const step = 5;
 const settle = 1000;
@@ -55,6 +55,8 @@ export function LogForm({ entries, now, onSaved }: { entries: Entry[]; now: Date
   const [activity, setActivity] = useState('');
   const [category, setCategory] = useState('');
   const [naming, setNaming] = useState(false);
+  const [chosen, setChosen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [notes, setNotes] = useState('');
   const [draft, setDraft] = useState<Draft>({ mode: 'auto' });
   const [problem, setProblem] = useState<string | null>(null);
@@ -66,7 +68,16 @@ export function LogForm({ entries, now, onSaved }: { entries: Entry[]; now: Date
   const times = timesOf(draft, last, now);
   const categories = categoriesOf(entries);
   const mode = draft.mode === 'auto' ? (last ? 'since' : 'now') : draft.mode;
-  const summary = times.start === times.end ? times.start : `${fmtRange(times)}, ${preview(times, now)}`;
+  const shown = shownCategories(categories, naming ? '' : category, expanded);
+  const when = mode === 'now' ? `At ${times.start}` : `Until ${times.end}, ${preview(times, now)}`;
+
+  const typeActivity = (v: string) => {
+    setActivity(v);
+    setProblem(null);
+    if (chosen) return;
+    setCategory(categoryFor(entries, v) ?? '');
+    setNaming(false);
+  };
 
   const pickMode = (next: Draft['mode']) => {
     setProblem(null);
@@ -99,6 +110,8 @@ export function LogForm({ entries, now, onSaved }: { entries: Entry[]; now: Date
       setActivity('');
       setCategory('');
       setNaming(false);
+      setChosen(false);
+      setExpanded(false);
       setNotes('');
       setDraft({ mode: 'auto' });
       setProblem(null);
@@ -116,17 +129,14 @@ export function LogForm({ entries, now, onSaved }: { entries: Entry[]; now: Date
       <Input
         label="What did you do?"
         value={activity}
-        onChangeText={(v) => {
-          setActivity(v);
-          setProblem(null);
-        }}
+        onChangeText={typeActivity}
         placeholder="Walk, lunch, emails"
         maxLength={300}
         returnKeyType="done"
       />
       <Field label="Category">
         <View style={ui.wrap}>
-          {categories.map((c) => (
+          {shown.chips.map((c) => (
             <Chip
               key={c}
               label={c}
@@ -134,30 +144,33 @@ export function LogForm({ entries, now, onSaved }: { entries: Entry[]; now: Date
               onPress={() => {
                 setCategory(!naming && category === c ? '' : c);
                 setNaming(false);
+                setChosen(true);
               }}
             />
           ))}
-          <Chip
-            label="New category"
-            selected={naming}
-            onPress={() => {
-              setCategory('');
-              setNaming(!naming);
-            }}
-          />
+          {shown.more ? <Chip label="More" onPress={() => setExpanded(true)} /> : null}
+          {shown.more ? null : (
+            <Chip
+              label="New category"
+              selected={naming}
+              onPress={() => {
+                setCategory('');
+                setNaming(!naming);
+                setChosen(true);
+              }}
+            />
+          )}
         </View>
       </Field>
       {naming ? <Input label="Category name" value={category} onChangeText={setCategory} placeholder="Reading" maxLength={60} autoFocus /> : null}
 
       <Field label="When">
-        {last || mode === 'custom' ? (
-          <Segmented<Draft['mode']>
-            label="When"
-            options={[{ value: 'now', label: 'Just now' }, ...(last ? [{ value: 'since' as const, label: `Since ${last}` }] : [])]}
-            value={mode}
-            onChange={pickMode}
-          />
-        ) : null}
+        <Segmented<Draft['mode']>
+          label="When did you do it"
+          options={[{ value: 'now', label: 'Just now' }, ...(last ? [{ value: 'since' as const, label: `Since ${last}` }] : []), { value: 'custom', label: 'Set times' }]}
+          value={mode}
+          onChange={pickMode}
+        />
         {mode === 'custom' ? (
           <>
             <TimeField label="Start" value={times.start} onChange={(start) => setTimes({ start })} />
@@ -165,18 +178,7 @@ export function LogForm({ entries, now, onSaved }: { entries: Entry[]; now: Date
             <Text style={type.caption}>{preview(times, now)}</Text>
           </>
         ) : (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Change times, ${summary}`}
-            onPress={() => pickMode('custom')}
-            style={({ pressed }) => [
-              ui.row,
-              { minHeight: touch, gap: space.s, paddingHorizontal: space.m, paddingVertical: space.s, borderRadius: radius.field, borderWidth: stroke.hair, borderStyle: 'dashed', borderColor: colors.faint, opacity: pressed ? 0.7 : 1 },
-            ]}
-          >
-            <Text style={[type.strong, { flex: 1, fontVariant: ['tabular-nums'] }]}>{summary}</Text>
-            <Pencil size={16} color={colors.dim} />
-          </Pressable>
+          <Text style={[type.caption, { fontVariant: ['tabular-nums'] }]}>{when}</Text>
         )}
       </Field>
 

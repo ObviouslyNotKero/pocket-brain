@@ -168,6 +168,25 @@ export const categoriesOf = (entries: Entry[]): string[] => {
   return used.length > 0 ? used.slice(0, maxCategories).map((c) => c.label) : defaultCategories;
 };
 
+const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+export function categoryFor(entries: Entry[], activity: string): string | null {
+  if (!activity.trim()) return null;
+  const matches = entries.filter((e) => e.category && sameText(e.activity, activity));
+  if (matches.length === 0) return null;
+  const at = (e: Entry) => `${e.date} ${e.start}`;
+  return matches.reduce((a, b) => (at(b) > at(a) ? b : a)).category;
+}
+
+const shownFirst = 4;
+
+export function shownCategories(categories: string[], selected: string, expanded: boolean): { chips: string[]; more: boolean } {
+  const all = expanded || categories.length <= shownFirst + 1;
+  const base = all ? categories : categories.slice(0, shownFirst);
+  const chips = selected && !base.some((c) => sameText(c, selected)) ? [...base, selected] : base;
+  return { chips, more: !all };
+}
+
 export const timeByCategory = (entries: Entry[]) =>
   tally(entries, (e) => e.mins)
     .filter((c) => c.n > 0)

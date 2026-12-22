@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight, Undo2 } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { AppState, Text, View } from 'react-native';
-import { IconButton } from '../../components/Button';
+import { Button, IconButton } from '../../components/Button';
 import { Card, Problem, Waiting } from '../../components/Card';
 import { HeatGrid, ProgressBar } from '../../components/Charts';
 import { EmptyState } from '../../components/EmptyState';
@@ -149,6 +149,7 @@ export function DayLogScreen() {
       <View style={{ display: day === today ? 'flex' : 'none' }}>
         <LogForm entries={entries} now={now} onSaved={(at) => setCheckedAt(at.getTime())} />
       </View>
+      {day === today ? null : <Button title="Back to today" kind="ghost" onPress={() => setPicked(null)} style={{ marginBottom: space.m }} />}
 
       <Section title={day === today ? "Today's entries" : 'Entries'} style={{ marginTop: day === today ? space.m : 0 }}>
         {error || elsewhere > 0 ? (

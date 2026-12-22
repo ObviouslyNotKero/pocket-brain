@@ -3,7 +3,7 @@ import { DemoBackend } from '../../../demo/backend';
 import { demo, seed } from '../../../demo/data';
 import { createOutbox, OutboxItem } from '../../../lib/outbox';
 import { Settings } from '../../../types';
-import { build, categoriesOf, DayLogPayload, defaultCategories, Entry, fmtMins, Form, lastEnd, onDay, parseTable, preview, timeByCategory, timesOf, withPending } from '../logic';
+import { build, categoriesOf, categoryFor, DayLogPayload, defaultCategories, Entry, fmtMins, Form, lastEnd, onDay, parseTable, preview, shownCategories, timeByCategory, timesOf, withPending } from '../logic';
 import { sendDayLog } from '../send';
 import { loadDayLog } from '../sheet';
 
@@ -341,4 +341,27 @@ test('of two identical entries the sent one stays on show while the other waits'
   expect(shown([sent], { second: 1 })).toEqual(['sent', 'second']);
   expect(shown([sent, sent], { second: 1 })).toEqual(['sent', 'second']);
   expect(shown([sent], { second: 0 })).toEqual(['second']);
+});
+
+test('typing an activity logged before picks the category it had last time', () => {
+  const entries = [
+    entry({ date: '2026-12-05', start: '09:00', activity: 'Wrote the report', category: 'Study' }),
+    entry({ date: '2026-12-06', start: '08:00', activity: 'wrote the report ', category: 'Work' }),
+    entry({ date: '2026-12-06', start: '07:00', activity: 'Wrote the report', category: 'Chores' }),
+    entry({ date: '2026-12-06', start: '10:00', activity: 'Walk', category: '' }),
+  ];
+  expect(categoryFor(entries, '  Wrote The Report')).toBe('Work');
+  expect(categoryFor(entries, 'Walk')).toBeNull();
+  expect(categoryFor(entries, 'Lunch')).toBeNull();
+  expect(categoryFor(entries, '')).toBeNull();
+});
+
+test('the form shows the four most used categories with More for the rest', () => {
+  const eight = ['Work', 'Sleep', 'Meals', 'Exercise', 'Chores', 'Social', 'Rest', 'Travel'];
+  expect(shownCategories(eight, '', false)).toEqual({ chips: ['Work', 'Sleep', 'Meals', 'Exercise'], more: true });
+  expect(shownCategories(eight, 'Travel', false)).toEqual({ chips: ['Work', 'Sleep', 'Meals', 'Exercise', 'Travel'], more: true });
+  expect(shownCategories(eight, 'Reading', false)).toEqual({ chips: ['Work', 'Sleep', 'Meals', 'Exercise', 'Reading'], more: true });
+  expect(shownCategories(eight, '', true)).toEqual({ chips: eight, more: false });
+  expect(shownCategories(eight.slice(0, 3), 'Reading', false)).toEqual({ chips: [...eight.slice(0, 3), 'Reading'], more: false });
+  expect(shownCategories(eight.slice(0, 5), '', false)).toEqual({ chips: eight.slice(0, 5), more: false });
 });
