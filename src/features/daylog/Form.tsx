@@ -1,5 +1,5 @@
-import { Check, Minus, Pencil, Plus } from 'lucide-react-native';
-import { useRef, useState } from 'react';
+import { Minus, Pencil, Plus } from 'lucide-react-native';
+import { ReactNode, useRef, useState } from 'react';
 import { Keyboard, Pressable, Text, View } from 'react-native';
 import { Button, Chip, IconButton } from '../../components/Button';
 import { Card } from '../../components/Card';
@@ -9,11 +9,20 @@ import { dayLabel, fromYmd, tz, ymd } from '../../dates';
 import { haptic } from '../../lib/haptics';
 import { outbox } from '../../lib/queue';
 import { useApp } from '../../state';
-import { colors, radius, space, type, ui } from '../../theme';
+import { colors, radius, space, stroke, touch, type, ui } from '../../theme';
 import { build, categoriesOf, Draft, Entry, fmtRange, lastEnd, parseTime, preview, shift, Times, timesOf } from './logic';
 
 const step = 5;
 const settle = 1000;
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <View style={{ gap: space.s, marginBottom: space.m }}>
+      <Text style={type.label}>{label}</Text>
+      {children}
+    </View>
+  );
+}
 
 function TimeField({ label, value, onChange }: { label: string; value: string; onChange: (time: string) => void }) {
   const time = parseTime(value);
@@ -34,8 +43,7 @@ function TimeField({ label, value, onChange }: { label: string; value: string; o
         keyboardType="number-pad"
         maxLength={5}
         selectTextOnFocus
-        maxFontSizeMultiplier={1.3}
-        style={{ width: 88, textAlign: 'center', fontVariant: ['tabular-nums'] }}
+        style={{ minWidth: touch * 2, textAlign: 'center', fontVariant: ['tabular-nums'] }}
       />
       <IconButton icon={Plus} label={`${label} ${step} minutes later`} filled disabled={!time} onPress={() => move(step)} />
     </View>
@@ -77,6 +85,7 @@ export function LogForm({ entries, now, onSaved }: { entries: Entry[]; now: Date
     const built = build({ ...timesOf(draft, last, at), activity, category, notes }, categories, at, tz());
     if (!built.ok) {
       setProblem(built.problem);
+      haptic('reject');
       return;
     }
     busy.current = true;
@@ -95,7 +104,8 @@ export function LogForm({ entries, now, onSaved }: { entries: Entry[]; now: Date
       setProblem(null);
       if (built.entry.date !== ymd(at)) setMessage(`Logged under ${dayLabel(fromYmd(built.entry.date))}`);
     } catch {
-      setProblem('Could not save that on this phone');
+      setProblem("Couldn't save that on this phone. Try again.");
+      haptic('reject');
     }
     busy.current = false;
     setSaving(false);
@@ -114,10 +124,11 @@ export function LogForm({ entries, now, onSaved }: { entries: Entry[]; now: Date
         maxLength={300}
         returnKeyType="done"
       />
-      <View style={[ui.wrap, { marginBottom: space.m }]}>
-        {categories.map((c) => (
-          <View key={c} style={{ maxWidth: '100%' }}>
+      <Field label="Category">
+        <View style={ui.wrap}>
+          {categories.map((c) => (
             <Chip
+              key={c}
               label={c}
               selected={!naming && category === c}
               onPress={() => {
@@ -125,57 +136,57 @@ export function LogForm({ entries, now, onSaved }: { entries: Entry[]; now: Date
                 setNaming(false);
               }}
             />
-          </View>
-        ))}
-        <Chip
-          label="New category"
-          selected={naming}
-          onPress={() => {
-            setCategory('');
-            setNaming(!naming);
-          }}
-        />
-      </View>
+          ))}
+          <Chip
+            label="New category"
+            selected={naming}
+            onPress={() => {
+              setCategory('');
+              setNaming(!naming);
+            }}
+          />
+        </View>
+      </Field>
       {naming ? <Input label="Category name" value={category} onChangeText={setCategory} placeholder="Reading" maxLength={60} autoFocus /> : null}
 
-      {last || mode === 'custom' ? (
-        <View style={{ marginBottom: space.m }}>
+      <Field label="When">
+        {last || mode === 'custom' ? (
           <Segmented<Draft['mode']>
             label="When"
             options={[{ value: 'now', label: 'Just now' }, ...(last ? [{ value: 'since' as const, label: `Since ${last}` }] : [])]}
             value={mode}
             onChange={pickMode}
           />
-        </View>
-      ) : null}
-      {mode === 'custom' ? (
-        <View style={{ gap: space.s, marginBottom: space.m }}>
-          <TimeField label="Start" value={times.start} onChange={(start) => setTimes({ start })} />
-          <TimeField label="End" value={times.end} onChange={(end) => setTimes({ end })} />
-          <Text style={[type.dim, { textAlign: 'center' }]}>{preview(times, now)}</Text>
-        </View>
-      ) : (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Change times, ${summary}`}
-          onPress={() => pickMode('custom')}
-          style={({ pressed }) => [
-            ui.row,
-            { minHeight: 48, gap: space.s, paddingHorizontal: 14, paddingVertical: space.s, marginBottom: space.m, borderRadius: radius.tile, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.faint, opacity: pressed ? 0.7 : 1 },
-          ]}
-        >
-          <Text style={[type.strong, { flex: 1, fontVariant: ['tabular-nums'] }]}>{summary}</Text>
-          <Pencil size={16} color={colors.dim} />
-        </Pressable>
-      )}
+        ) : null}
+        {mode === 'custom' ? (
+          <>
+            <TimeField label="Start" value={times.start} onChange={(start) => setTimes({ start })} />
+            <TimeField label="End" value={times.end} onChange={(end) => setTimes({ end })} />
+            <Text style={type.caption}>{preview(times, now)}</Text>
+          </>
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Change times, ${summary}`}
+            onPress={() => pickMode('custom')}
+            style={({ pressed }) => [
+              ui.row,
+              { minHeight: touch, gap: space.s, paddingHorizontal: space.m, paddingVertical: space.s, borderRadius: radius.field, borderWidth: stroke.hair, borderStyle: 'dashed', borderColor: colors.faint, opacity: pressed ? 0.7 : 1 },
+            ]}
+          >
+            <Text style={[type.strong, { flex: 1, fontVariant: ['tabular-nums'] }]}>{summary}</Text>
+            <Pencil size={16} color={colors.dim} />
+          </Pressable>
+        )}
+      </Field>
 
-      <Input label="Notes" value={notes} onChangeText={setNotes} placeholder="Optional" maxLength={2000} />
+      <Input label="Notes" value={notes} onChangeText={setNotes} maxLength={2000} />
       {problem ? (
-        <Text accessibilityLiveRegion="polite" style={[type.dim, { color: colors.danger, marginBottom: space.s }]}>
+        <Text accessibilityLiveRegion="polite" style={[type.caption, { color: colors.danger, marginBottom: space.m }]}>
           {problem}
         </Text>
       ) : null}
-      <Button title="Log it" icon={Check} onPress={save} disabled={saving} />
+      <Button title="Log activity" onPress={save} disabled={saving} />
     </Card>
   );
 }
