@@ -45,28 +45,30 @@ function Row({ e, now, soon }: { e: CalEvent; now: number; soon: string | null }
   );
 }
 
-export function CalendarCard() {
-  const { account, settings, access, signIn, allow, setSettings } = useApp();
-  const now = useToday();
-  const [expanded, setExpanded] = useState(false);
-  const ready = !!account && settings.calendar && access.calendar;
-  const day = dayKey(new Date(now));
-  const { data, error } = useRemote<CalEvent[]>(ready ? `calendar.${day}` : null, () => fetchToday(new Date(now)));
+export function useCalendarReady() {
+  const { account, settings, access } = useApp();
+  return !!account && settings.calendar && access.calendar;
+}
 
+export function CalendarSetup() {
+  const { account, settings, access, signIn, allow, setSettings } = useApp();
   const connect = async () => {
     if (!account) await signIn();
     if (!(await allow('calendar'))) return;
     setSettings({ ...settings, calendar: true });
   };
+  const detail = !account ? "Sign in with Google to see today's events" : !access.calendar ? "Allow Google access to see today's events" : "Turn it on to see today's events";
+  return <ListRow label="Calendar" detail={detail} onPress={connect} chevron={false} />;
+}
 
-  if (!ready) {
-    const detail = !account ? "Sign in with Google to see today's events" : !access.calendar ? "Allow Google access to see today's events" : "Turn it on to see today's events";
-    return (
-      <View style={{ marginTop: space.l }}>
-        <ListRow label="Calendar" detail={detail} onPress={connect} chevron={false} />
-      </View>
-    );
-  }
+export function CalendarCard() {
+  const ready = useCalendarReady();
+  const now = useToday();
+  const [expanded, setExpanded] = useState(false);
+  const day = dayKey(new Date(now));
+  const { data, error } = useRemote<CalEvent[]>(ready ? `calendar.${day}` : null, () => fetchToday(new Date(now)));
+
+  if (!ready) return null;
 
   const events = data ?? [];
   const { allDay, timed, over } = split(events, now, limit, expanded);

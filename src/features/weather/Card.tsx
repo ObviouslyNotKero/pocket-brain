@@ -8,7 +8,7 @@ import { useNow } from '../../useNow';
 import { useWeather } from './data';
 import { SkyIcon } from './Icon';
 import { ageWords, Forecast, degrees, differsFromDevice, localClock, rainWords, skyFor } from './logic';
-import { Access, locateMe, openSettings } from './store';
+import { Access, locateMe, openSettings, useWeatherState } from './store';
 
 export function WeatherCard() {
   const router = useRouter();
@@ -18,14 +18,7 @@ export function WeatherCard() {
   const hasAny = !!here || saved.length > 0;
   const f = here?.forecast ?? null;
 
-  if (!hasAny) {
-    if (!state.loaded) return null;
-    return (
-      <View style={{ marginBottom: space.m }}>
-        <LocateRow access={state.access} locating={state.locating} failed={state.failed} />
-      </View>
-    );
-  }
+  if (!hasAny) return null;
 
   return (
     <Card title="Weather" meta={since == null ? undefined : ageWords(since, now)} onOpen={open}>
@@ -42,6 +35,16 @@ export function WeatherCard() {
       <Problem subject="the weather" text={remote.error} />
     </Card>
   );
+}
+
+export function useWeatherSetup() {
+  const s = useWeatherState();
+  return s.loaded && !s.here && s.places.length === 0;
+}
+
+export function WeatherSetup() {
+  const s = useWeatherState();
+  return <LocateRow access={s.access} locating={s.locating} failed={s.failed} />;
 }
 
 function LocateRow({ access, locating, failed }: { access: Access; locating: boolean; failed: boolean }) {

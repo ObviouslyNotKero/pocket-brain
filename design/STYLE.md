@@ -127,7 +127,7 @@ Import these from `src/components`. Change a part here before working around it 
 
 Each screen has one display number or one primary button, never both competing.
 
-- Today: the day at a glance first; the top section alone gets display size. Reordering by time of day changes behaviour, so it waits for the owner.
+- Today: capture and the week stay on top; the rest follows the time of day (`src/screens/todayOrder.ts`): from 04:00 the brief, calendar, tasks and ring lead; from 12:00 calendar, tasks, workout and food; from 18:00 the debrief prompt, food and day log. Setup prompts (Calendar, Weather) sit together in a "Set up" section at the bottom.
 - Gym: "Start" on the next routine is the one primary button. The stats become one line.
 - Food: kcal left is the one number. The always-open meal form keeps its place.
 - Day log: the log form. The day pager and date sit in the header, as on Food, and the time logged is `metric` size. Journal: the latest entry, with the debrief form below it.
@@ -160,7 +160,7 @@ Each screen has one display number or one primary button, never both competing.
 
 ### Empty, loading and error states
 
-- Empty: one sentence on what will show here and the one action that fills it. Setup prompts live in Settings or shrink to one row on Today.
+- Empty: one sentence on what will show here and the one action that fills it. Setup prompts live in Settings or shrink to one row in Today's "Set up" section.
 - Loading: "Loading your day log", no dots, no spinner over the whole screen.
 - Error: what went wrong and what is safe. "Couldn't save: Google is busy. Your text is still here."
 - Toast only for what the screen does not already show: an error, an undo, a change made in the background. Never for a load that worked.
