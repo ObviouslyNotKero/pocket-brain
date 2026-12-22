@@ -306,6 +306,23 @@ test('a routine saved during a pull is kept when its waiting flag is stored afte
 
 const pulling = (url: string) => decodeURIComponent(url).includes('sessions!A1:ZZ');
 
+test('the history loads at start without a message and a reload the user asks for says what loaded', async () => {
+  await open();
+  expect(app.brain.pulledAt).toBeTruthy();
+  expect(app.message).toBeNull();
+  await run(() => app.refresh());
+  expect(app.message).toMatch(/^Loaded \d+ exercises? from your sheet$/);
+});
+
+test('the history loading at start shows no busy line while it loads', async () => {
+  const release = hold(pulling);
+  await open();
+  expect(app.busy).toBeNull();
+  await release();
+  await settle();
+  expect(app.brain.pulledAt).toBeTruthy();
+});
+
 test('a workout finished while the history is being pulled keeps its last-time sets and PRs', async () => {
   await open();
   const release = hold(pulling);
@@ -417,7 +434,7 @@ test('a send that keeps failing is tried once more for a pass asked for meanwhil
   expect(sends.tries()).toBe(2);
   expect(sentTitles()).toEqual([]);
   expect(app.finished.map((f) => f.synced)).toEqual([false, false]);
-  expect(app.message).toContain('saved on your phone');
+  expect(app.message).toContain('stay on this phone');
 });
 
 const otherSheet = 'demo-other-sheet-00000000';

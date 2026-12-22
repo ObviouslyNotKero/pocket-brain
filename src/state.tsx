@@ -183,7 +183,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           failures += 1;
         }
       } while (syncAgain.current && failures < 2);
-      if (failed) setMessage(`Couldn't send yet: ${describe(failed)}. It's saved on your phone and will try again.`);
+      if (failed) setMessage(`Couldn't send yet: ${describe(failed)}. Workouts stay on this phone and send when they can.`);
       else if (sent > 0) setMessage(sent === 1 ? 'Sent to your sheet' : `Sent ${sent} workouts to your sheet`);
     } finally {
       syncing.current = false;
@@ -286,23 +286,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const refresh = useCallback(async () => {
+  const load = useCallback(async (announce: boolean) => {
     const { settings: s, account: acc, finished: list } = latest.current;
     if (!acc) {
       setMessage('Sign in with Google to load your history');
       return;
     }
     if (!s.sheetId) {
-      setMessage('Add your Google Sheet link in Settings to load your history');
+      setMessage('Add your Gym log link in Settings to load your history');
       return;
     }
     if (!google.granted().sheets) {
-      setMessage('Allow Google Sheets access in Settings to load your history');
+      setMessage('Tap Allow access under Gym log in Settings to load your history');
       return;
     }
     const op = contextOf(generation.current, latest.current);
     const sent = new Set(list.filter((x) => x.synced).map((x) => x.id));
-    setBusy('Loading your history');
+    if (announce) setBusy('Loading your history');
     try {
       await ensureTabs(s.sheetId);
       let b = await pull(s.sheetId);
@@ -313,14 +313,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
       putBrain(b);
       await syncRoutines();
       const n = Object.keys(b.last).length;
-      setMessage(`Loaded ${n} ${n === 1 ? 'exercise' : 'exercises'} from your sheet`);
+      if (announce) setMessage(`Loaded ${n} ${n === 1 ? 'exercise' : 'exercises'} from your sheet`);
     } catch (e) {
       setMessage(`Couldn't load history: ${describe(e)}`);
     } finally {
-      setBusy(null);
+      if (announce) setBusy(null);
     }
     await syncQuietly();
   }, [syncQuietly]);
+
+  const refresh = useCallback(() => load(true), [load]);
 
   const signIn = async () => {
     try {
@@ -348,7 +350,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (latest.current.account && !google.hasAccount()) await signIn();
     const ok = await google.askFor(a);
     setAccess(google.granted());
-    if (!ok) setMessage('Google permission was not given, so this stays off');
+    if (!ok) setMessage("You didn't allow Google access, so this stays off");
     return ok;
   };
 
@@ -366,9 +368,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!ready || !account || !access.sheets || !settings.sheetId || brain.pulledAt) return;
-    const soon = setTimeout(refresh, 0);
+    const soon = setTimeout(() => load(false), 0);
     return () => clearTimeout(soon);
-  }, [ready, account, access.sheets, settings.sheetId, brain.pulledAt, refresh]);
+  }, [ready, account, access.sheets, settings.sheetId, brain.pulledAt, load]);
 
   return (
     <C.Provider
