@@ -5,7 +5,7 @@ import { createOutbox } from '../../../lib/outbox';
 import { mutateRemote, refreshRemote } from '../../../lib/remote';
 import { Settings } from '../../../types';
 import { loadMacros, macrosKey } from '../data';
-import { afterMeal, amountText, blankDraft, dayEntries, Draft, Food, FoodLog, LogEntry, mealAt, MealPayload, noAmounts, pickFood, readDraft, recentFoods, searchFoods, setField, setName, standing, stepQty, totalOf, undoMessage } from '../logic';
+import { afterMeal, amountText, amountWords, blankDraft, dayEntries, Draft, Food, FoodLog, LogEntry, mealAt, MealPayload, noAmounts, pickFood, readDraft, recentFoods, searchFoods, setField, setName, standing, stepQty, totalOf, undoMessage } from '../logic';
 import { sendMeal } from '../send';
 
 const sheet = demoIds.macros;
@@ -380,4 +380,8 @@ test('a lost meal is still recognised after another meal was sent', async () => 
   await sendMeal(item('bread', 0), settings);
   await sendMeal(item('soup', 1), settings);
   expect(demo.rows('mixed', 'log').map((r) => r[3])).toEqual(['food', 'soup', 'bread']);
+});
+
+test('one of a counted serving shows the serving alone', () => {
+  expect([amountWords('1 x 1 plate'), amountWords('2 x 1 plate'), amountWords('1 x bowl'), amountWords('')]).toEqual(['1 plate', '2 x 1 plate', '1 x bowl', '']);
 });
