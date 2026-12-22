@@ -278,7 +278,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             store.saveRoutines(fresh);
           }
         } catch (e) {
-          setMessage(`Couldn't sync routines: ${describe(e)}`);
+          setMessage(`Couldn't update your routines: ${describe(e)}`);
         }
       } while (lock.again);
     } finally {

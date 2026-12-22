@@ -105,9 +105,9 @@ test('a build without updates never checks', async () => {
 });
 
 test('the label shows the built-in bundle or the running update and the channel', () => {
-  expect(updateLabel()).toBe('App code: built-in · preview channel');
+  expect(updateLabel()).toBe('App code: built-in, preview channel');
   mockState.updateId = '0a1b2c3d-4e5f-6789-abcd-ef0123456789';
-  expect(updateLabel()).toBe('App code: update 0a1b2c3d · preview channel');
+  expect(updateLabel()).toBe('App code: update 0a1b2c3d, preview channel');
   mockState.channel = null;
-  expect(updateLabel()).toBe('App code: update 0a1b2c3d · no channel');
+  expect(updateLabel()).toBe('App code: update 0a1b2c3d, no channel');
 });
