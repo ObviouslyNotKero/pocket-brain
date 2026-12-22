@@ -33,7 +33,7 @@ Unslop the app and make it look great, then cut its storage on the phone. Five r
 | 0 | Branch, screenshot script, before shots, this file | done |
 | 1 | Research: slop tells, great apps, Android and Material 3, audit of the current app, copy audit, storage baseline, UX laws | done |
 | 2 | Design system: STYLE.md, tokens, shared components | done |
-| 3 | Restyle every screen, one agent per area | in progress (8 agents) |
+| 3 | Restyle every screen, one agent per area | Today, Gym, Food, Day log and Journal merged; Settings, Navigation and Tasks/Weather/Ring left |
 | 4 | Storage and speed: size, on-device data, Settings storage line, safe clear cache | 4a done (cache caps, pruning, no-store header, storageUsed and clearCache, tree shaking, arm64 only, R8, dark system UI, predictive back, embedded fonts); 4b (Settings line and Clear cache button, after numbers) after round 3 |
 | 5 | Independent review and fixes | not started |
 
@@ -76,12 +76,10 @@ Made by the lead from the research and the owner's direction. Behaviour stays th
 
 ## Left
 
-- Round 3 (running), round 4b, round 5.
+- Round 3: Settings (agent restarted 22 Dec 12:55), Navigation, Tasks/Weather/Ring; then the after shots in docs/design-before-after/after/.
+- Shared fixes after round 3: HeatGrid needs a "current" flag so older days are grey (Day log passes a tiny level for now); `Problem` should take a subject ("Couldn't load your Briefs doc"); src/components/Tiles.tsx may now be unused.
+- Round 4b, round 5.
 - Owner questions so far: cap phone-only workouts? smaller offline day log and macros copies? haptics switch in Settings? Today order by time of day? clean the calorie example from pushed history?
-
-## Old left list
-
-- Rounds 2, 3, 4 (4a running), 5.
 
 ## Log
 
@@ -94,3 +92,5 @@ Made by the lead from the research and the owner's direction. Behaviour stays th
 - 21 Dec 05:05: round 3 started with 8 agents.
 - 21 Dec 05:20: all 8 round 3 agents hit the 5-hour usage limit before committing anything; the machine also ran out of memory once. Nothing to keep from that attempt.
 - 22 Dec 09:55: resumed. Round 3 restarted leaner (a 324-line extract of gstack design-review instead of the full file, targeted reads, jest with 2 workers), 6 agents first, then nav and more. Cap ends 22 Dec 23:14.
+- 22 Dec 10:30: Day log, Food and Journal agents finished and committed. The other agents hit the weekly usage limit (resets 24 Dec 08:00).
+- 22 Dec 12:50: resumed. Today and Gym had uncommitted work that type-checked clean; finished, checked and committed (8329bdb, dc52c4e). Nothing discarded. Today, Gym, Food, Day log and Journal merged into design/unslop with all checks passing after each (466 tests). Settings agent restarted.
