@@ -1,30 +1,26 @@
-import { Check } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 import { addDays, weekdays, ymd } from '../dates';
-import { colors, radius, type, ui } from '../theme';
+import { colors, radius, space, stroke, touch, type, ui } from '../theme';
+
+const disc = touch - space.s;
 
 export function DayDisc({ day, done, today, later }: { day: number; done?: boolean; today?: boolean; later?: boolean }) {
   return (
     <View
       style={{
-        width: 38,
-        height: 38,
+        width: disc,
+        height: disc,
         borderRadius: radius.pill,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: colors.raised,
-        borderWidth: today || done ? 1.5 : 0,
-        borderColor: today ? colors.white : colors.accent,
+        backgroundColor: done ? colors.accent : colors.bg,
+        borderWidth: today ? stroke.focus : stroke.hair,
+        borderColor: today ? colors.text : done ? colors.accent : colors.hairline,
       }}
     >
-      <Text maxFontSizeMultiplier={1.2} style={[type.strong, { fontVariant: ['tabular-nums'], color: today ? colors.accent : later ? colors.dim : colors.text }]}>
+      <Text maxFontSizeMultiplier={1.2} style={[type.strong, { fontVariant: ['tabular-nums'], color: done ? colors.accentInk : later ? colors.dim : colors.text }]}>
         {day}
       </Text>
-      {done ? (
-        <View style={{ position: 'absolute', top: -5, right: -5, width: 18, height: 18, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent }}>
-          <Check size={12} color={colors.accentInk} strokeWidth={3.5} />
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -40,9 +36,9 @@ export function WeekDots({ hit }: { hit: string[] }) {
         const key = ymd(d);
         const done = hit.includes(key);
         return (
-          <View key={key} accessible accessibilityLabel={`${weekdays[d.getDay()]} ${d.getDate()}, ${done ? 'trained' : 'no workout'}`} style={{ alignItems: 'center', gap: 6 }}>
+          <View key={key} accessible accessibilityLabel={`${weekdays[d.getDay()]} ${d.getDate()}, ${done ? 'trained' : 'no workout'}`} style={{ alignItems: 'center', gap: space.s }}>
             <DayDisc day={d.getDate()} done={done} today={key === today} later={key > today} />
-            <Text maxFontSizeMultiplier={1.2} style={[type.label, key === today ? { color: colors.text } : null]}>
+            <Text maxFontSizeMultiplier={1.2} style={[type.small, key === today ? { color: colors.text } : null]}>
               {weekdays[d.getDay()]}
             </Text>
           </View>

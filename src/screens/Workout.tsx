@@ -1,28 +1,34 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { useRouter } from 'expo-router';
-import { ChevronDown, Ellipsis, Plus } from 'lucide-react-native';
+import { ChevronDown, Ellipsis } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, IconButton } from '../components/Button';
 import { ProgressBar } from '../components/Charts';
+import { EmptyState } from '../components/EmptyState';
 import { ExerciseCard } from '../components/ExerciseCard';
 import { Input } from '../components/Input';
 import { Picker } from '../components/Picker';
+import { Screen } from '../components/Screen';
 import { Sheet, SheetItem } from '../components/Sheet';
+import { Shine } from '../components/Shine';
 import { haptic } from '../lib/haptics';
 import { useRestAlert } from '../lib/restAlert';
 import { addSet, cycleType, fillFromHints, fmtClock, newExercise, restAfter } from '../logic';
 import { useApp } from '../state';
-import { colors, radius, space, type, ui } from '../theme';
+import { colors, radius, space, stroke, touch, type, ui } from '../theme';
 import { useNow } from '../useNow';
 import { Kind, LiveExercise, LiveSet, PlanExercise, Workout as W } from '../types';
+import { count, finishNote } from '../words';
 
 type Rest = { endAt: number; total: number } | null;
 
 const restFor = (secs: number) => ({ endAt: Date.now() + secs * 1000, total: secs });
 
 const restChoices = [0, 30, 45, 60, 90, 120, 180, 240];
+
+const restSpace = 200;
 
 export function Workout() {
   useKeepAwake();
@@ -50,10 +56,9 @@ export function Workout() {
 
   if (!w) {
     return (
-      <View style={[ui.screen, { justifyContent: 'center', alignItems: 'center' }]}>
-        <Text style={type.body}>No workout running.</Text>
-        <Button title="Back" kind="ghost" onPress={back} style={{ marginTop: 12 }} />
-      </View>
+      <Screen title="Workout">
+        <EmptyState text="No workout running." action={{ title: 'Go to Gym', onPress: () => router.navigate('/gym') }} />
+      </Screen>
     );
   }
 
@@ -129,17 +134,20 @@ export function Workout() {
 
   const finish = () => {
     if (doneCount === 0) {
+      haptic('reject');
       Alert.alert('Nothing ticked yet', 'Tick at least one set, or discard the workout.');
       return;
     }
     const open = w.exercises.reduce((a, e) => a + e.sets.filter((s) => !s.done).length, 0);
-    Alert.alert('Finish workout?', open > 0 ? `${open} sets aren't ticked and won't be saved.` : `${doneCount} sets logged.`, [
+    Alert.alert('Finish workout?', finishNote(open, doneCount), [
       { text: 'Keep going', style: 'cancel' },
       {
         text: 'Finish',
         onPress: () => {
           const f = app.finish();
-          if (f) router.replace({ pathname: '/summary/[id]', params: { id: f.id } });
+          if (!f) return;
+          haptic('success');
+          router.replace({ pathname: '/summary/[id]', params: { id: f.id } });
         },
       },
     ]);
@@ -149,13 +157,13 @@ export function Workout() {
     setMenu({
       title: w.title,
       items: [
-        { label: w.routineId ? 'Update routine with today' : 'Save as routine', onPress: () => app.saveAsRoutine(w) },
+        { label: w.routineId ? 'Update routine with this workout' : 'Save as routine', onPress: () => app.saveAsRoutine(w) },
         { label: 'Minimise', onPress: back },
         {
           label: 'Discard workout',
           danger: true,
           onPress: () =>
-            Alert.alert('Discard workout?', 'Everything in this workout will be deleted.', [
+            Alert.alert('Discard workout?', 'This deletes every set in this workout.', [
               { text: 'Cancel', style: 'cancel' },
               {
                 text: 'Discard',
@@ -174,23 +182,32 @@ export function Workout() {
 
   return (
     <KeyboardAvoidingView style={ui.screen} behavior="padding">
+      <Shine />
       <View style={[ui.row, { gap: space.s, paddingTop: insets.top + space.s, paddingHorizontal: space.m, paddingBottom: space.s }]}>
         <IconButton icon={ChevronDown} label="Minimise workout" filled onPress={back} />
-        <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit style={[type.num, { flex: 1, textAlign: 'center' }]}>{fmtClock((now - w.startedAt) / 1000)}</Text>
+        <Text accessibilityLabel={`Workout time ${fmtClock((now - w.startedAt) / 1000)}`} maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit style={[type.metric, { flex: 1, textAlign: 'center' }]}>
+          {fmtClock((now - w.startedAt) / 1000)}
+        </Text>
         <IconButton icon={Ellipsis} label="Workout options" filled onPress={topMenu} />
-        <Button title="Finish" onPress={finish} style={{ minHeight: 44 }} />
+        <Button title="Finish" onPress={finish} />
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.m, paddingBottom: insets.bottom + (rest ? 180 : space.xl) }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.m, paddingBottom: insets.bottom + (rest ? restSpace : space.xl) }}>
         <TextInput
           accessibilityLabel="Workout name"
           value={w.title}
           onChangeText={(t) => app.edit((x) => ({ ...x, title: t }))}
-          style={[type.h1, { minWidth: 0, marginBottom: space.m, paddingHorizontal: space.m, paddingVertical: space.s, borderRadius: radius.tile, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.faint }]}
+          selectionColor={colors.accent}
+          style={[type.title, { minWidth: 0, minHeight: touch, marginBottom: space.l, paddingHorizontal: space.m, paddingVertical: space.s, borderRadius: radius.field, backgroundColor: colors.raised }]}
         />
-        <ProgressBar value={setCount ? doneCount / setCount : 0} label="Sets done" />
-        <Text style={[type.dim, { marginTop: space.m, marginBottom: space.m }]}>
-          {setCount === 0 ? 'Add an exercise to start logging sets.' : `${doneCount} of ${setCount} sets done. Tap a set number to mark it as a warm-up, failure or drop set. Hold it to delete.`}
-        </Text>
+        {setCount === 0 ? (
+          <Text style={[type.caption, { marginBottom: space.l }]}>Add an exercise to start logging sets.</Text>
+        ) : (
+          <View style={{ gap: space.s, marginBottom: space.xl }}>
+            <Text style={type.strong}>{`${doneCount} of ${count(setCount, 'set')} done`}</Text>
+            <ProgressBar value={doneCount / setCount} label={`${doneCount} of ${count(setCount, 'set')} done`} />
+            {doneCount === 0 ? <Text style={type.caption}>Tap a set number to change its type. Hold it to delete.</Text> : null}
+          </View>
+        )}
         {w.exercises.map((ex, ei) => (
           <ExerciseCard
             key={ex.id}
@@ -203,13 +220,13 @@ export function Workout() {
             onMenu={() => exMenu(ei)}
           />
         ))}
-        <Button title="Add exercise" icon={Plus} kind="ghost" onPress={() => setPicker({ mode: 'add' })} style={{ marginBottom: 12 }} />
-        <Input value={w.notes} onChangeText={(t) => app.edit((x) => ({ ...x, notes: t }))} placeholder="Workout notes" multiline style={{ backgroundColor: colors.card }} />
+        <Button title="Add exercise" kind="ghost" onPress={() => setPicker({ mode: 'add' })} style={{ marginBottom: space.xl }} />
+        <Input label="Notes" value={w.notes} onChangeText={(t) => app.edit((x) => ({ ...x, notes: t }))} multiline />
       </ScrollView>
       {rest ? (
-        <View style={{ position: 'absolute', left: space.m, right: space.m, bottom: insets.bottom + space.m, padding: space.m, gap: space.m, backgroundColor: colors.card, borderRadius: radius.card, borderWidth: 1, borderColor: colors.line }}>
+        <View style={{ position: 'absolute', left: space.m, right: space.m, bottom: insets.bottom + space.m, padding: space.m, gap: space.m, backgroundColor: colors.bg, borderRadius: radius.card, borderWidth: stroke.hair, borderColor: colors.hairline }}>
           <View style={[ui.row, { gap: space.m }]}>
-            <Text maxFontSizeMultiplier={1.3} style={[type.h1, { fontVariant: ['tabular-nums'] }]}>
+            <Text accessibilityLabel={`Rest ${fmtClock(left)} left`} maxFontSizeMultiplier={1.2} style={type.display}>
               {fmtClock(left)}
             </Text>
             <View style={{ flex: 1 }}>
@@ -217,8 +234,8 @@ export function Workout() {
             </View>
           </View>
           <View style={[ui.row, { gap: space.s, alignItems: 'stretch' }]}>
-            <Button title="-15 s" kind="ghost" style={{ flex: 1, paddingHorizontal: space.s }} onPress={() => setRest({ ...rest, endAt: rest.endAt - 15000 })} />
-            <Button title="+15 s" kind="ghost" style={{ flex: 1, paddingHorizontal: space.s }} onPress={() => setRest({ endAt: rest.endAt + 15000, total: rest.total + 15 })} />
+            <Button title="-15s" kind="ghost" style={{ flex: 1, paddingHorizontal: space.s }} onPress={() => setRest({ ...rest, endAt: rest.endAt - 15000 })} />
+            <Button title="+15s" kind="ghost" style={{ flex: 1, paddingHorizontal: space.s }} onPress={() => setRest({ endAt: rest.endAt + 15000, total: rest.total + 15 })} />
             <Button title="Skip" kind="ghost" onPress={() => setRest(null)} style={{ flex: 1, paddingHorizontal: space.s }} />
           </View>
         </View>
