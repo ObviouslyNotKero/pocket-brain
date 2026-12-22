@@ -1,7 +1,7 @@
 import { Minus, Plus, Search, X } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
-import { Button, Chip, IconButton } from '../../components/Button';
+import { Pressable, Text, View } from 'react-native';
+import { Button, IconButton } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { Input } from '../../components/Input';
 import { List, ListRow } from '../../components/List';
@@ -9,7 +9,7 @@ import { tz } from '../../dates';
 import { haptic } from '../../lib/haptics';
 import { outbox } from '../../lib/queue';
 import { useApp } from '../../state';
-import { colors, space, touch, type, ui } from '../../theme';
+import { colors, radius, space, touch, type, ui } from '../../theme';
 import { Amount } from './Amount';
 import { afterMeal, Amounts, blankDraft, Draft, fmt, Food, LogEntry, Macro, macroInfo, mealAt, meals, pickFood, readDraft, recentFoods, searchFoods, sentence, setField, setName, stepQty, tidy } from './logic';
 
@@ -18,6 +18,32 @@ type Props = { now: Date; foods: Food[]; log: LogEntry[]; eaten: Record<Macro, n
 const about = (f: Food) => [f.kcal == null ? '' : `${fmt(tidy('kcal', f.kcal))} kcal`, f.serving].filter(Boolean).join(', ');
 
 const fieldLabel = (m: Macro) => `${macroInfo[m].label} (${macroInfo[m].unit})${m === 'kcal' ? ', required' : ''}`;
+
+const chipHeight = 36;
+
+function MealChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      hitSlop={(touch - chipHeight) / 2}
+      style={({ pressed }) => ({
+        flexGrow: 1,
+        minHeight: chipHeight,
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingHorizontal: space.s,
+        paddingVertical: space.s,
+        borderRadius: radius.pill,
+        backgroundColor: selected ? colors.selected : colors.raised,
+        opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <Text style={[type.label, { color: colors.text, textAlign: 'center' }]}>{label}</Text>
+    </Pressable>
+  );
+}
 
 export function MealForm({ now, foods, log, eaten, targets }: Props) {
   const { setMessage } = useApp();
@@ -103,7 +129,7 @@ export function MealForm({ now, foods, log, eaten, targets }: Props) {
       <View style={[ui.row, { alignItems: 'flex-end', gap: space.s }]}>{(['protein_g', 'carbs_g', 'fat_g'] as const).map(field)}</View>
       <View style={[ui.wrap, { marginBottom: space.m }]}>
         {meals.map((m) => (
-          <Chip key={m} label={sentence(m)} selected={(draft.meal ?? mealAt(now)) === m} onPress={() => change({ ...draft, meal: m })} />
+          <MealChip key={m} label={sentence(m)} selected={(draft.meal ?? mealAt(now)) === m} onPress={() => change({ ...draft, meal: m })} />
         ))}
       </View>
       {after ? (
