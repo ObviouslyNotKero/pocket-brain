@@ -33,11 +33,13 @@ export function MacrosCard({ half, full }: { half?: StyleProp<ViewStyle>; full?:
     <Card title="Food" style={data ? half : full} onOpen={() => router.push('/food')}>
       {data ? (
         <View style={{ gap: space.s }}>
-          {kcal.number ? (
-            <Metric value={kcal.number} compare={kcal.words} tone={kcal.state === 'over' ? 'danger' : 'default'} />
-          ) : (
-            <Text style={type.strong}>{kcal.words}</Text>
-          )}
+          <View importantForAccessibility={kcal.share == null ? 'auto' : 'no-hide-descendants'}>
+            {kcal.number ? (
+              <Metric value={kcal.number} compare={kcal.words} tone={kcal.state === 'over' ? 'danger' : 'default'} />
+            ) : (
+              <Text style={type.strong}>{kcal.words}</Text>
+            )}
+          </View>
           {kcal.share == null ? null : <ProgressBar value={kcal.share} label={`${macroInfo.kcal.label}, ${kcal.text}`} hue={kcal.state === 'over' ? colors.danger : colors.accent} />}
           <View style={{ gap: space.xs }}>
             <Text style={type.caption}>{macroInfo.protein_g.label}</Text>
