@@ -64,7 +64,7 @@ export function TabBar({ state, emitter, navigateToTab }: Props) {
               <View style={{ paddingHorizontal: space.m, paddingVertical: space.xs, borderRadius: radius.pill, backgroundColor: focused ? colors.selected : 'transparent' }}>
                 <tab.icon size={24} color={focused ? colors.text : colors.dim} strokeWidth={2} />
               </View>
-              <Text numberOfLines={1} style={[type.small, focused ? { color: colors.text } : null]}>
+              <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[type.small, focused ? { color: colors.text } : null]}>
                 {tab.label}
               </Text>
             </Pressable>
