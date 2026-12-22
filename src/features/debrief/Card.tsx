@@ -31,7 +31,7 @@ export function DebriefCard() {
   if (weather) {
     const [first, ...rest] = weather.lines;
     return (
-      <Card title="Morning brief" meta="Weather">
+      <Card title="Morning brief">
         {first ? (
           <Text selectable style={type.strong}>
             {first.text}
