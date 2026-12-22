@@ -68,7 +68,7 @@ export function Summary() {
           <Text style={type.body}>{f.notes}</Text>
         </Section>
       ) : null}
-      <Button title="Done" onPress={() => router.navigate('/gym')} style={{ marginTop: space.xl }} />
+      <Button title="Done" kind="ghost" onPress={() => router.navigate('/gym')} style={{ marginTop: space.xl }} />
     </Screen>
   );
 }
