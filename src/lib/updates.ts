@@ -36,5 +36,5 @@ export function useUpdateCheck(workoutActive: boolean) {
 export function updateLabel() {
   const code = Updates.updateId ? `update ${Updates.updateId.slice(0, 8)}` : 'built-in';
   const channel = Updates.channel ? `${Updates.channel} channel` : 'no channel';
-  return `App code: ${code} · ${channel}`;
+  return `App code: ${code}, ${channel}`;
 }
