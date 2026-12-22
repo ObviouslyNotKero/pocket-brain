@@ -8,7 +8,7 @@ export async function fetchForecasts(places: Place[]): Promise<(Forecast | null)
   const timer = setTimeout(() => ctl.abort(), 10000);
   try {
     const res = await fetch(forecastUrl(places), { signal: ctl.signal });
-    if (!res.ok) throw new Error(`weather service said ${res.status}`);
+    if (!res.ok) throw new Error("the weather service isn't working. Try again later");
     const list = parseForecasts(await res.json());
     if (list.length !== places.length || list.every((f) => f == null)) throw new Error('weather service sent something unexpected');
     return list;
