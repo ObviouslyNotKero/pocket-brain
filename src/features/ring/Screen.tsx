@@ -90,7 +90,7 @@ export function RingScreen() {
       ) : error ? null : (
         <EmptyState text={emptyWords(loading)} />
       )}
-      <Problem text={error} />
+      <Problem subject="your ring data" text={error} />
       <Text style={[type.caption, { marginTop: space.xl }]}>
         Data from {source.credit}
         {day && at ? `, updated ${dayLabel(new Date(at))} ${hm(new Date(at))}` : ''}

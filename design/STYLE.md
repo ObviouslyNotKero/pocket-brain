@@ -112,7 +112,7 @@ Import these from `src/components`. Change a part here before working around it 
 - **Section** (`List.tsx`): a `heading` with an optional `action`, 32 above and 8 below, then its content.
 - **List, ListRow, Divider** (`List.tsx`): rows of one kind. A row is at least 48 high: `label`, optional `detail` under it, a trailing `value` or `accessory`, an optional bare `leading` icon. `onPress` adds a chevron (`chevron={false}` for rows that act in place). `List` puts a hairline between rows.
 - **Card**: a hairline box on black. Use it only for one tap target, a form that saves together or one Today module. Title row: quiet `title` left, `meta` or `action` right. `onOpen` adds a chevron and makes the row 48 high. `icon` and `hue` are ignored.
-- **Metric**: a number with its `unit`, a `label` above and an optional `compare` below. Sizes `display`, `metric` and `inline`. `tone` is `danger`, `warn` or `good` when the number carries state. `Stat`, `MetricTile` and `Amount` now wrap it; use `Metric` directly when you touch a screen.
+- **Metric**: a number with its `unit`, a `label` above and an optional `compare` below. Sizes `display`, `metric` and `inline`. `tone` is `danger`, `warn` or `good` when the number carries state. `Stat` and `Amount` now wrap it; use `Metric` directly when you touch a screen.
 - **Button**: `primary` (the one accent fill on a screen), `ghost` (`raised`) and `danger` (`raised` with `danger` text). 48 high, pill. An icon is optional and sits inline; most buttons need none.
 - **IconButton**: 44 visual, 48 touch. Always has a label for TalkBack.
 - **Chip** and **Segmented**: 48 touch. Selected is a `selected` fill with `text`. Segmented holds two or three choices.

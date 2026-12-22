@@ -1,11 +1,8 @@
 import { useRouter } from 'expo-router';
-import { ArrowDown, ArrowUp, Droplet, MapPin } from 'lucide-react-native';
 import { Text, View } from 'react-native';
-import { Button } from '../../components/Button';
 import { Card, Problem } from '../../components/Card';
 import { List, ListRow } from '../../components/List';
 import { Metric } from '../../components/Metric';
-import { Fact } from '../../components/Tiles';
 import { colors, space, touch, type, ui } from '../../theme';
 import { useNow } from '../../useNow';
 import { useWeather } from './data';
@@ -42,7 +39,7 @@ export function WeatherCard() {
           ))}
         </List>
       ) : null}
-      <Problem text={remote.error} />
+      <Problem subject="the weather" text={remote.error} />
     </Card>
   );
 }
@@ -71,43 +68,6 @@ function Glance({ name, f }: { name: string; f: Forecast }) {
 export function Age({ since, now }: { since: number | null; now: Date }) {
   if (since == null) return null;
   return <Text style={[type.caption, { marginTop: space.s }]}>{ageWords(since, now)}</Text>;
-}
-
-export function Locate({ access, locating, failed }: { access: Access; locating: boolean; failed: boolean }) {
-  if (access === 'blocked' || access === 'denied') {
-    return (
-      <View style={{ gap: space.m }}>
-        <Text style={type.caption}>Location is off. Turn it on in your phone settings to see weather where you are. Saved places still work.</Text>
-        <Button title={access === 'blocked' ? 'Open settings' : 'Use my location'} kind="ghost" icon={MapPin} onPress={access === 'blocked' ? openSettings : locateMe} />
-      </View>
-    );
-  }
-  return (
-    <View style={{ gap: space.m }}>
-      <Text style={type.caption}>{failed ? "Couldn't find where you are. Try again." : 'See the weather where you are.'}</Text>
-      <Button title={locating ? 'Finding you' : 'Use my location'} kind="ghost" icon={MapPin} disabled={locating} onPress={locateMe} />
-    </View>
-  );
-}
-
-export function Now({ caption, f }: { caption: string; f: Forecast }) {
-  const rain = rainWords(f.rain);
-  return (
-    <View>
-      <View style={[ui.row, { gap: space.m }]}>
-        <View style={{ flex: 1 }}>
-          <Text style={type.display}>{degrees(f.temp)}</Text>
-          <Text style={type.caption}>{caption}</Text>
-        </View>
-        <SkyIcon code={f.code} isDay={f.isDay} size={56} color={colors.dim} />
-      </View>
-      <View style={[ui.wrap, { marginTop: space.m }]}>
-        <Fact icon={ArrowUp} text={`High ${degrees(f.high)}`} />
-        <Fact icon={ArrowDown} text={`Low ${degrees(f.low)}`} />
-        {rain ? <Fact icon={Droplet} text={rain} /> : null}
-      </View>
-    </View>
-  );
 }
 
 export function PlaceRow({ name, f, now }: { name: string; f: Forecast | null; now: Date }) {

@@ -29,7 +29,7 @@ export function TasksScreen() {
     <Screen title="Tasks" refreshing={remote.loading} onRefresh={remote.refresh}>
       <UndoBar undo={undo} />
       <FailedTicks pending={pending} onRemove={remove} />
-      <Problem text={remote.error} />
+      <Problem subject="your Tasks doc" text={remote.error} />
       {groups.map((g, i) => (
         <Section key={g.title} title={g.title} style={i === 0 ? { marginTop: space.s } : null}>
           <List>

@@ -1,6 +1,5 @@
 import { useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
-import { Button } from '../../components/Button';
 import { Card, Problem } from '../../components/Card';
 import { ListRow } from '../../components/List';
 import { Metric } from '../../components/Metric';
@@ -9,16 +8,6 @@ import { space, type, ui } from '../../theme';
 import { useNow } from '../../useNow';
 import { latestDay, sleepWords } from './logic';
 import { useRing } from './store';
-
-export function RingPrompt() {
-  const router = useRouter();
-  return (
-    <>
-      <Text style={[type.caption, { marginBottom: space.m }]}>Connect your Ultrahuman ring in Settings to see sleep and recovery.</Text>
-      <Button title="Open Settings" kind="ghost" onPress={() => router.push('/settings')} />
-    </>
-  );
-}
 
 export const emptyWords = (loading: boolean) => (loading ? 'Loading your ring data' : 'No ring data for the last 7 days. Sync your ring in the Ultrahuman app.');
 
@@ -47,7 +36,7 @@ export function RingCard() {
         </View>
       ) : null}
       {!day && !error ? <Text style={type.caption}>{emptyWords(loading)}</Text> : null}
-      <Problem text={error} />
+      <Problem subject="your ring data" text={error} />
     </Card>
   );
 }

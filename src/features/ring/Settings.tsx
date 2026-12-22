@@ -59,7 +59,7 @@ export function RingSettings() {
         importantForAutofill="no"
       />
       {note ? <Text style={[type.caption, { color: colors.danger, marginTop: space.s }]}>{note}</Text> : null}
-      {on ? <Problem text={error} /> : null}
+      {on ? <Problem subject="your ring data" text={error} /> : null}
       <View style={[ui.wrap, { marginTop: space.m }]}>
         {text.trim() || !on ? <Button title="Save token" kind="ghost" disabled={!text.trim()} onPress={save} /> : <Button title="Open Ring" kind="ghost" onPress={() => router.push('/ring')} />}
         {on ? <Button title="Remove token" kind="danger" onPress={remove} /> : null}

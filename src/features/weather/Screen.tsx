@@ -50,7 +50,7 @@ export function WeatherScreen() {
       {here && !f ? <EmptyState text={remote.loading ? `Loading the forecast for ${here.here.name}` : `No forecast yet for ${here.here.name}.`} /> : null}
       {!here && state.loaded ? <Locate access={state.access} locating={state.locating} failed={state.failed} /> : null}
       {here && f ? null : <Age since={since} now={now} />}
-      <Problem text={here || saved.length ? remote.error : null} />
+      <Problem subject="the weather" text={here || saved.length ? remote.error : null} />
       <Section title="Saved places">
         {saved.length === 0 ? (
           <EmptyState text="Cities you add show here and on Today." />

@@ -35,7 +35,7 @@ export function TasksCard() {
       {shown.length === 0 ? <Text style={type.caption}>{remote.data ? 'No open tasks.' : remote.loading ? 'Loading your tasks' : 'Pull down to load your tasks.'}</Text> : null}
       <UndoBar undo={undo} />
       <FailedTicks pending={pending} onRemove={remove} />
-      <Problem text={remote.error} />
+      <Problem subject="your Tasks doc" text={remote.error} />
     </Section>
   );
 }
