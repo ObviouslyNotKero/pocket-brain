@@ -78,7 +78,7 @@ Made by the lead from the research and the owner's direction. Behaviour stays th
 
 - Nothing in the five rounds. The swarm stopped and waits for the owner.
 - Phone checks, owner questions and next steps are in the final report (and below).
-- Owner questions still open: cap phone-only workouts (at what number)? trim the phone copies of the day log and food log to 60 days? Today order by time of day and/or setup rows at the bottom? which Day log ideas? force-push the cleaned history to GitHub?
+- Owner question still open: force-push the cleaned history to all 16 branches on GitHub, main included? Scratch folders /home/claude/rewrite.git and rewrite2.git can be deleted.
 - Next: Latin subset of Manrope (about −197 KB), a `fields` mask on `getDoc`, a Chip fill option so MealForm drops its local chip, a shared back button part, inline `fmtMins` and `sleepWords` into `duration`.
 
 ## Log
@@ -98,3 +98,4 @@ Made by the lead from the research and the owner's direction. Behaviour stays th
 - 22 Dec 14:05: review done. Fixed at once: the owner's calorie figure as a STYLE.md unit example (now 2,000 kcal; it stays in unpushed local history of round 2), the middle dot in the app code line and "sync" in the routines error. Four fix agents started.
 - 22 Dec 15:10: all four fix groups merged (a11y, cleanup, copy, screens) with all checks after each. Lead follow-ups: failed ticks name the task without its date, workout card duration, unused Spark and gauge shapes removed. A shared git stash swapped two agents' uncommitted changes once; both changes ended on the right branches and agents stopped using stash. Final: 507 tests, tsc, lint, expo-doctor 20/20, scan clean. Android bytecode 4,745,684 B to 2,715,888 B. After shots retaken. Swarm stopped.
 - 22 Dec 14:25: owner answers. Done: vibration switch in Settings (rest alert still buzzes); Journal opens on today's brief before 18:00 and from Today's brief link; swarm worktrees deleted; calorie figure removed from all local history (backup bundle in /home/claude/backup). Waiting on the owner: force-push of the cleaned history to GitHub, workout cap, phone copy trim, Today order, Day log ideas.
+- 22 Dec 15:10: owner answers. Done: phone-only workouts capped at the newest 60; phone copies of the day log and food log left as they are; Today ordered by time of day (src/screens/todayOrder.ts) with a "Set up" section at the bottom; all four Day log ideas. After shots retaken. 518 tests.

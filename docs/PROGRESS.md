@@ -54,6 +54,7 @@ The single source of truth for who is doing what. Update it after every feature.
 | 28 | Storage and size: tree shaking, arm64 only, R8, embedded fonts, cache caps, workout pruning, Storage row with Clear cache (`docs/storage.md`) | `design/unslop` | done, not pushed, APK size needs a build |
 | 29 | Independent review (design, code, qa) and fixes | `design/unslop` | done |
 | 30 | Vibration switch in Settings; Journal opens on today's brief before 18:00 and from the brief link on Today | `design/unslop` | done, not pushed |
+| 31 | Phone-only workouts capped at the newest 60; Today ordered by time of day with setup prompts at the bottom; Day log: one time control, top four categories with More, category from the last matching entry, Back to today | `design/unslop` | done, not pushed |
 
 "Done" means built, reviewed, tested against the fake Google and merged. Nothing here has run on a phone or against a real Google account yet.
 
