@@ -83,7 +83,7 @@ Light: `Shine` is in every `Screen`. Nothing else glows. No shadows, no blur, no
 ## Motion
 
 - **First ask whether it should move.** Tab switches, scrolling, typing and toggles never animate. Press feedback is an instant 0.7 opacity.
-- **Durations**, `motion.duration`: `press` 100, `state` 200, `enter` 250. Nothing longer. Screen changes use the native stack default; sheets fade.
+- **Durations**, `motion.duration`: `press` 100, `state` 200, `enter` 250. Nothing longer. Screen changes use the native stack default. Sheets fade. The exercise picker slides up, or fades with reduced motion.
 - **Easing**, `motion.easing`: `out` (Material emphasized decelerate) for things that enter or leave, `move` (Material standard) for things that move on screen. Never ease-in. No bounce.
 - **Only opacity and transform**, with the native driver. Do not add an animation library in this round: Reanimated is a size decision for round 4.
 - **Reduced motion**: `useReducedMotion()` from `src/lib/motion.ts`. When it is on, drop movement and scale, keep opacity changes at the `state` duration and set values without sweeping.
