@@ -205,8 +205,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await syncQuietly();
   }, [syncQuietly]);
 
-  const refresh = useCallback(() => load(true), [load]);
-
   const syncAll = async () => {
     const { settings: s, account: acc } = latest.current;
     if (acc && s.writeToSheet && s.sheetId && !google.granted().sheets && !(await allow('sheets'))) return;
@@ -323,6 +321,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
     await syncQuietly();
   }, [syncQuietly]);
+
+  const refresh = useCallback(() => load(true), [load]);
 
   const signIn = async () => {
     try {
