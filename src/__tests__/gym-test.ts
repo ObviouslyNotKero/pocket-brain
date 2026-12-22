@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { demo, seed } from '../demo/data';
 import { demoIds } from '../demo/ids';
-import { absorbWorkout, e1rm, emptyBrain, fillFromHints, findPrs, finishWorkout, fmtSet, newExercise, nextRoutine, recordWords, routineOf, setWords, startWorkout } from '../logic';
+import { absorbWorkout, e1rm, emptyBrain, fillFromHints, findPrs, finishWorkout, fmtSet, newExercise, nextRoutine, recordWords, routineOf, setWords, startWorkout, weekWords } from '../logic';
 import { docIdFrom, sheetIdFrom } from '../links';
 import { rowsToRoutines, routinesToRows } from '../routineSheet';
 import { seedRoutines } from '../data/routines';
@@ -394,4 +394,8 @@ test('every set reads the same way', () => {
   expect(fmtSet({ type: 'normal', weight: 40, reps: null, meters: 20, seconds: null }, 'carry')).toBe('40 kg × 20 m');
   expect([recordWords('61.25x5'), recordWords('')]).toEqual(['61.25 kg × 5', '']);
   expect(findPrs(squats([['60', '8']]).sets, {}, '2026-01-01', 'a').lines).toEqual(['Squat (Barbell): first record 60 kg × 8']);
+});
+
+test('the week goal reads as workouts left of the goal', () => {
+  expect([weekWords(0), weekWords(2), weekWords(3), weekWords(4)]).toEqual(['3 left of 3 workouts', '1 left of 3 workouts', 'Week goal done, 3 workouts', 'Week goal done, 4 workouts']);
 });

@@ -311,6 +311,11 @@ export const weekDays = (dates: string[], now = new Date()) => {
 
 export const weekGoal = 3;
 
+export const weekWords = (done: number) => {
+  const left = weekGoal - done;
+  return left > 0 ? `${left} left of ${weekGoal} workouts` : `Week goal done, ${done} workouts`;
+};
+
 export const dayWords = (date: string) => {
   const d = /^\d{4}-\d{2}-\d{2}$/.test(date) ? fromYmd(date) : null;
   return d && ymd(d) === date ? dayLabel(d) : date;

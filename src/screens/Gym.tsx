@@ -8,7 +8,7 @@ import { List, ListRow, Section } from '../components/List';
 import { Metric } from '../components/Metric';
 import { Screen } from '../components/Screen';
 import { dayLabel, fromYmd, weekdays, ymd } from '../dates';
-import { compact, recentDays, trainedDates, weekDays, weekGoal, weekSets } from '../logic';
+import { compact, recentDays, trainedDates, weekDays, weekSets, weekWords } from '../logic';
 import { useApp } from '../state';
 import { colors, space, type, ui } from '../theme';
 import { FinishedWorkout } from '../types';
@@ -88,7 +88,7 @@ export function Gym() {
 
       <Section title="Last 30 days">
         <HeatGrid label={`Trained on ${trained} of the last 30 days`} cells={month.map((d, i) => ({ key: d.date, level: d.hit ? 1 : 0, today: i === month.length - 1 }))} />
-        <Text style={[type.caption, { marginTop: space.s }]}>{`Trained on ${count(trained, 'day')}, ${weekDays(dates).length} of ${weekGoal} this week`}</Text>
+        <Text style={[type.caption, { marginTop: space.s }]}>{`Trained on ${count(trained, 'day')}. ${weekWords(weekDays(dates).length)} this week.`}</Text>
       </Section>
 
       <Trends finished={app.finished} />
