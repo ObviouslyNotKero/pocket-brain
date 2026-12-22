@@ -205,6 +205,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await syncQuietly();
   }, [syncQuietly]);
 
+  const refresh = useCallback(() => load(true), [load]);
+
   const syncAll = async () => {
     const { settings: s, account: acc } = latest.current;
     if (acc && s.writeToSheet && s.sheetId && !google.granted().sheets && !(await allow('sheets'))) return;
@@ -286,7 +288,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const refresh = useCallback(async () => {
+  const load = useCallback(async (announce: boolean) => {
     const { settings: s, account: acc, finished: list } = latest.current;
     if (!acc) {
       setMessage('Sign in with Google to load your history');
@@ -313,7 +315,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       putBrain(b);
       await syncRoutines();
       const n = Object.keys(b.last).length;
-      setMessage(`Loaded ${n} ${n === 1 ? 'exercise' : 'exercises'} from your sheet`);
+      if (announce) setMessage(`Loaded ${n} ${n === 1 ? 'exercise' : 'exercises'} from your sheet`);
     } catch (e) {
       setMessage(`Couldn't load history: ${describe(e)}`);
     } finally {
@@ -366,9 +368,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!ready || !account || !access.sheets || !settings.sheetId || brain.pulledAt) return;
-    const soon = setTimeout(refresh, 0);
+    const soon = setTimeout(() => load(false), 0);
     return () => clearTimeout(soon);
-  }, [ready, account, access.sheets, settings.sheetId, brain.pulledAt, refresh]);
+  }, [ready, account, access.sheets, settings.sheetId, brain.pulledAt, load]);
 
   return (
     <C.Provider
