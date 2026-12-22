@@ -314,6 +314,15 @@ test('the history loads at start without a message and a reload the user asks fo
   expect(app.message).toMatch(/^Loaded \d+ exercises? from your sheet$/);
 });
 
+test('the history loading at start shows no busy line while it loads', async () => {
+  const release = hold(pulling);
+  await open();
+  expect(app.busy).toBeNull();
+  await release();
+  await settle();
+  expect(app.brain.pulledAt).toBeTruthy();
+});
+
 test('a workout finished while the history is being pulled keeps its last-time sets and PRs', async () => {
   await open();
   const release = hold(pulling);

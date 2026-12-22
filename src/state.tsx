@@ -304,7 +304,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
     const op = contextOf(generation.current, latest.current);
     const sent = new Set(list.filter((x) => x.synced).map((x) => x.id));
-    setBusy('Loading your history');
+    if (announce) setBusy('Loading your history');
     try {
       await ensureTabs(s.sheetId);
       let b = await pull(s.sheetId);
@@ -319,7 +319,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       setMessage(`Couldn't load history: ${describe(e)}`);
     } finally {
-      setBusy(null);
+      if (announce) setBusy(null);
     }
     await syncQuietly();
   }, [syncQuietly]);
