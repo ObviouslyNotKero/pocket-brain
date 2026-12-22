@@ -140,4 +140,5 @@ export interface Settings {
   links: Record<LinkKey, string>;
   taskDone: 'strike' | 'delete';
   calendar: boolean;
+  haptics: boolean;
 }

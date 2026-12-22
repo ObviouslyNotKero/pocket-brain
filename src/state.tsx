@@ -3,6 +3,7 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useLayout
 import { Access, noAccess } from './access';
 import * as google from './google';
 import { describe } from './lib/api';
+import { setHaptics } from './lib/haptics';
 import { outbox } from './lib/queue';
 import { adopt, claim, isMine, offer, routinesEdited, routinesMine } from './owner';
 import { absorbWorkout, emptyBrain, finishWorkout, routineOf, startWorkout } from './logic';
@@ -67,6 +68,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     links: config.links,
     taskDone: 'strike',
     calendar: false,
+    haptics: true,
   });
   const [active, setActive] = useState<Workout | null>(null);
   const [finished, setFinished] = useState<FinishedWorkout[]>([]);
@@ -107,6 +109,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => google.onAccess(() => setAccess(google.granted())), []);
+
+  useEffect(() => setHaptics(settings.haptics), [settings.haptics]);
 
   useEffect(() => {
     if (!ready) return;

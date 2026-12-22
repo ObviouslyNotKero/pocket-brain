@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { Platform, Vibration } from 'react-native';
-import { haptic } from '../haptics';
+import { haptic, setHaptics } from '../haptics';
 
 jest.mock('expo-haptics', () => ({
   AndroidHaptics: { Confirm: 'confirm', Reject: 'reject', Toggle_On: 'toggle-on' },
@@ -18,6 +18,7 @@ const on = (os: 'android' | 'ios' | 'web') => jest.replaceProperty(Platform, 'OS
 beforeEach(() => {
   jest.clearAllMocks();
   jest.restoreAllMocks();
+  setHaptics(true);
 });
 
 test('on Android each meaning uses the native haptic constant, never the vibrator', async () => {
@@ -59,4 +60,21 @@ test('a haptic that fails never throws into the screen', async () => {
   on('web');
   mocked.notificationAsync.mockRejectedValueOnce(new Error('unavailable'));
   await expect(haptic('success')).resolves.toBeUndefined();
+});
+
+test('with vibration off taps and saves stay silent but the rest alert still buzzes', async () => {
+  on('android');
+  const vibrate = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {});
+  setHaptics(false);
+  await haptic('tick');
+  await haptic('success');
+  await haptic('reject');
+  await haptic('attention');
+  expect(mocked.performAndroidHapticsAsync).not.toHaveBeenCalled();
+  expect(mocked.impactAsync).not.toHaveBeenCalled();
+  expect(mocked.notificationAsync).not.toHaveBeenCalled();
+  expect(vibrate).toHaveBeenCalledTimes(1);
+  setHaptics(true);
+  await haptic('tick');
+  expect(mocked.performAndroidHapticsAsync).toHaveBeenCalledTimes(1);
 });

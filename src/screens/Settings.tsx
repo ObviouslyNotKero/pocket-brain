@@ -204,6 +204,7 @@ export function SettingsScreen() {
               onChange={(taskDone) => setSettings({ ...s, taskDone })}
             />
           </View>
+          <Toggle label="Vibrate on taps and saves" detail="The rest timer still buzzes when rest ends." value={s.haptics} onChange={(haptics) => setSettings({ ...s, haptics })} />
           <StorageRow />
         </List>
         <Text style={[type.caption, { marginTop: space.m }]}>{updateLabel()}</Text>

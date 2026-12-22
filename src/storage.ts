@@ -119,6 +119,7 @@ export const store = {
       },
       taskDone: saved.taskDone ?? 'strike',
       calendar: saved.calendar ?? false,
+      haptics: saved.haptics ?? true,
     };
   },
   saveSettings: (s: Settings) => write(keys.settings, s),

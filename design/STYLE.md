@@ -92,7 +92,7 @@ Light: `Shine` is in every `Screen`. Nothing else glows. No shadows, no blur, no
 
 ## Haptics
 
-One helper, `haptic(kind)` from `src/lib/haptics.ts`, with four meanings. On Android it uses the native `performAndroidHapticsAsync` constants, which follow the phone's touch feedback setting and need no vibrator; elsewhere it uses the plain expo-haptics calls.
+One helper, `haptic(kind)` from `src/lib/haptics.ts`, with four meanings. On Android it uses the native `performAndroidHapticsAsync` constants, which follow the phone's touch feedback setting and need no vibrator; elsewhere it uses the plain expo-haptics calls. Settings has "Vibrate on taps and saves" (on by default): off silences `tick`, `success` and `reject`; `attention` (rest over) always buzzes.
 
 | Kind | When | Android |
 | --- | --- | --- |

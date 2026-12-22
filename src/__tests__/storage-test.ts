@@ -16,6 +16,12 @@ test('an upgrade keeps the links saved on the phone and fills a new one from the
   expect(links).toEqual({ hub: 'saved-hub', journal: 'saved-journal', briefs: demoIds.briefs, dayLog: demoIds.dayLog, macros: 'saved-macros' });
 });
 
+test('vibration is on unless it was turned off', async () => {
+  expect((await store.loadSettings()).haptics).toBe(true);
+  await AsyncStorage.setItem('pb.settings', JSON.stringify({ haptics: false }));
+  expect((await store.loadSettings()).haptics).toBe(false);
+});
+
 test('a saved briefs link wins over the build setting', async () => {
   await AsyncStorage.setItem('pb.settings', JSON.stringify({ links: { briefs: 'saved-briefs' } }));
   expect((await store.loadSettings()).links.briefs).toBe('saved-briefs');

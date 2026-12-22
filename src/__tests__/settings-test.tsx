@@ -37,6 +37,7 @@ const base = (): Settings => ({
   links: { hub: 'tasksdoc0000000000000000', dayLog: '', macros: 'foodsheet00000000000000', journal: 'journaldoc000000000000', briefs: '' },
   taskDone: 'strike',
   calendar: false,
+  haptics: true,
 });
 
 beforeEach(() => {
@@ -122,4 +123,13 @@ test('the App section shows how much this phone stores and offers to clear the c
   const tree = await render();
   expect(texts(tree)).toContain('Storage');
   expect(buttons(tree, 'Clear cache')).toHaveLength(1);
+});
+
+test('the vibration switch turns haptics off in settings', async () => {
+  const tree = await render();
+  const toggle = tree.queryAll((n) => n.props.accessibilityLabel === 'Vibrate on taps and saves' && typeof n.props.onChange === 'function')[0];
+  expect(toggle).toBeDefined();
+  expect(toggle.props.value).toBe(true);
+  await act(async () => toggle.props.onChange({ nativeEvent: { value: false } }));
+  expect(mockApp.setSettings).toHaveBeenCalledWith(expect.objectContaining({ haptics: false }));
 });
