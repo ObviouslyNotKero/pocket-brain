@@ -150,8 +150,8 @@ Leave `enableBundleCompression` off: it would save about 1.6 MB after the icon f
 
 | Measure | Baseline (20 Dec) | After | Change | How measured |
 | --- | --- | --- | --- | --- |
-| Hermes bytecode in an Android export (`.hbc`) | 4,745,684 B | 2,736,988 B | −2,008,696 B (−42.3%) | `expo export -p android --source-maps`, byte count |
-| Same, gzip −9 (what an update downloads) | 1,549,080 B | 1,159,696 B | −25.1% | gzip −9 of the `.hbc` |
+| Hermes bytecode in an Android export (`.hbc`) | 4,745,684 B | 2,715,888 B | −2,029,796 B (−42.8%) | `expo export -p android --source-maps`, byte count, at the end of round 5 (2,736,988 B after round 4a) |
+| Same, gzip −9 (what an update downloads) | 1,549,080 B | 1,148,287 B | −25.9% | gzip −9 of the `.hbc`, end of round 5 |
 | JS bundle embedded in the APK | 4,432,702 B | 2,075,994 B | −2,356,708 B (−53.2%) | `expo export:embed`, stored uncompressed in the APK |
 | Assets shipped with each update | 29 files, 316,946 B | 26 files, 22,750 B | −92.8% | `metadata.json` of the export; fonts now embedded at build time |
 | Modules left in the bundle | 3,681 | 1,443 | −60.8% | source map; lucide icons 2,214 to 84 |
