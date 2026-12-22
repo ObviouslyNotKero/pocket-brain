@@ -8,7 +8,7 @@ import { EmptyState } from '../../components/EmptyState';
 import { List, ListRow, Section } from '../../components/List';
 import { Metric } from '../../components/Metric';
 import { Screen } from '../../components/Screen';
-import { addDays, dayLabel, fromYmd, ymd } from '../../dates';
+import { addDays, fromYmd, months, ymd } from '../../dates';
 import { outbox } from '../../lib/queue';
 import { recentDays } from '../../logic';
 import { ConnectPrompt } from '../../source';
@@ -24,7 +24,7 @@ function Summary({ entries }: { entries: Entry[] }) {
   if (total === 0) return null;
   return (
     <View style={{ gap: space.m, marginBottom: space.m }}>
-      <Metric value={fmtMins(total)} unit="logged" size="display" />
+      <Metric value={fmtMins(total)} unit="logged" />
       {timeByCategory(entries).map((c) => (
         <View key={c.label} style={{ gap: space.s }}>
           <View style={[ui.between, { gap: space.m }]}>
@@ -101,13 +101,14 @@ export function DayLogScreen() {
 
   const today = ymd(now);
   const day = picked ?? today;
+  const shownDay = fromYmd(day);
   const shown = onDay(entries, day);
   const first = firstDay(entries);
   const covered = loaded && !error && !!first && (uncut || first <= ymd(addDays(now, -29)));
   const elsewhere = waiting - shown.filter((e) => e.waiting).length;
 
   const move = (by: number) => {
-    const next = ymd(addDays(fromYmd(day), by));
+    const next = ymd(addDays(shownDay, by));
     setPicked(next >= today ? null : next);
   };
 
@@ -132,21 +133,24 @@ export function DayLogScreen() {
   };
 
   return (
-    <Screen title="Day log" tab refreshing={refreshing} onRefresh={pull}>
+    <Screen
+      title="Day log"
+      aside={`${shownDay.getDate()} ${months[shownDay.getMonth()]}`}
+      tab
+      refreshing={refreshing}
+      onRefresh={pull}
+      action={
+        <View style={[ui.row, { gap: space.s }]}>
+          <IconButton icon={ChevronLeft} label="Previous day" filled disabled={!first || first >= day} onPress={() => move(-1)} />
+          <IconButton icon={ChevronRight} label="Next day" filled disabled={day === today} onPress={() => move(1)} />
+        </View>
+      }
+    >
       <View style={{ display: day === today ? 'flex' : 'none' }}>
         <LogForm entries={entries} now={now} onSaved={(at) => setCheckedAt(at.getTime())} />
       </View>
 
-      <Section
-        title={day === today ? 'Today' : dayLabel(fromYmd(day))}
-        style={{ marginTop: day === today ? space.m : 0 }}
-        action={
-          <View style={[ui.row, { gap: space.s }]}>
-            <IconButton icon={ChevronLeft} label="Previous day" filled disabled={!first || first >= day} onPress={() => move(-1)} />
-            <IconButton icon={ChevronRight} label="Next day" filled disabled={day === today} onPress={() => move(1)} />
-          </View>
-        }
-      >
+      <Section title={day === today ? "Today's entries" : 'Entries'} style={{ marginTop: day === today ? space.m : 0 }}>
         {error || elsewhere > 0 ? (
           <View style={{ marginBottom: space.m }}>
             <Problem subject="your Day log sheet" text={error} />
