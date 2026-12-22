@@ -288,7 +288,8 @@ describe('what the screen says', () => {
     const usual = { recoveryScore: 70, hrvMs: 50, sleepMinutes: 420, restingHeartRateBpm: 58 };
     const days = [1, 2, 3].map((n) => day(n, usual));
     const last = day(4, { recoveryScore: 60, hrvMs: 60, sleepMinutes: 300, restingHeartRateBpm: 58 });
-    expect(recoveryWords([...days, last], last)).toBe('Recovery below your week');
+    expect(recoveryWords([...days, last], last)).toBe('Recovery lower than usual');
+    expect(recoveryWords([...days, day(4, { recoveryScore: 72 })], day(4, { recoveryScore: 72 }))).toBe('Recovery about usual');
     expect(summary([...days, last], last)).toBe('Compared with the days before, your sleep is shorter and HRV is higher.');
     expect(summary(days, day(4, usual))).toBe('Your sleep, HRV and resting heart rate are close to the days before.');
     expect(compare([days[0], last], last, 'hrvMs', () => 1)).toBeNull();

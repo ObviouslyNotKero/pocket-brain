@@ -8,7 +8,7 @@ import { fetchTasks, tasksKey } from './remote';
 export const sendTask: Send = async (item: OutboxItem<Tick>, settings) => {
   const { payload } = item;
   const id = settings.links.hub;
-  if (!id) throw new Error('link a doc in Settings');
+  if (!id) throw new Error('add your Tasks doc link in Settings');
   const seen = await tally(item, id);
   let changed = false;
   await editDoc(id, async (doc) => {
