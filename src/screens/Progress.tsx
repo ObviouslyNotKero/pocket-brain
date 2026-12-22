@@ -54,7 +54,7 @@ export function Progress() {
   const [open, setOpen] = useState<string | null>(names[0] ?? null);
 
   return (
-    <Screen title="Progress" subtitle="Estimated one-rep max, last 24 workouts">
+    <Screen title="Progress" subtitle="Estimated one-rep max">
       {names.length === 0 ? (
         <EmptyState
           text={account ? 'Finish a workout with weight and reps to see progress here.' : 'Sign in with Google to load your history, or finish a workout to start one.'}
