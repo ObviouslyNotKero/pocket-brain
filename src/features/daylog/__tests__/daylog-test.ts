@@ -187,7 +187,7 @@ test('a day lists newest first with time per category', () => {
     ['work', 140],
     ['no category', 15],
   ]);
-  expect([fmtMins(80), fmtMins(120), fmtMins(5)]).toEqual(['1h 20m', '2h', '5m']);
+  expect([fmtMins(80), fmtMins(120), fmtMins(5)]).toEqual(['1h 20m', '2h', '5 min']);
 });
 
 test('a waiting entry shows at once and a retry that already landed shows once', () => {

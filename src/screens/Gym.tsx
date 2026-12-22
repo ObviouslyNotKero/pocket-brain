@@ -12,7 +12,7 @@ import { compact, recentDays, trainedDates, weekDays, weekGoal, weekSets } from 
 import { useApp } from '../state';
 import { colors, space, type, ui } from '../theme';
 import { FinishedWorkout } from '../types';
-import { change, count } from '../words';
+import { change, count, duration } from '../words';
 import { exerciseNames, useBegin, WorkoutCard } from './WorkoutCard';
 
 export const sendState = (f: FinishedWorkout) => (f.trial ? 'kept on this phone only' : f.synced ? 'sent' : 'waiting to send');
@@ -100,9 +100,9 @@ export function Gym() {
             <ListRow
               key={f.id}
               label={f.title}
-              detail={`${dayLabel(fromYmd(f.date))}, ${f.mins} min, ${compact(f.volume)} kg`}
+              detail={`${dayLabel(fromYmd(f.date))}, ${duration(f.mins)}, ${compact(f.volume)} kg`}
               accessory={<Status f={f} />}
-              accessibilityLabel={`${f.title}, ${dayLabel(fromYmd(f.date))}, ${f.mins} min, ${compact(f.volume)} kg, ${sendState(f)}`}
+              accessibilityLabel={`${f.title}, ${dayLabel(fromYmd(f.date))}, ${duration(f.mins)}, ${compact(f.volume)} kg, ${sendState(f)}`}
               onPress={() => router.push({ pathname: '/summary/[id]', params: { id: f.id } })}
             />
           ))}

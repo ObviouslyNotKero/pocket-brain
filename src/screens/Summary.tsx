@@ -11,7 +11,7 @@ import { compact, fmtKg, setWords } from '../logic';
 import { useApp } from '../state';
 import { colors, space, type, ui } from '../theme';
 import { DoneSet } from '../types';
-import { count } from '../words';
+import { count, duration } from '../words';
 
 const show = (s: DoneSet) => {
   if (s.seconds != null) return `${s.seconds}s`;
@@ -34,10 +34,10 @@ export function Summary() {
   }
   const groups = new Map<string, DoneSet[]>();
   for (const s of f.sets) groups.set(s.exercise, [...(groups.get(s.exercise) ?? []), s]);
-  const facts = [f.mins ? `${f.mins} min` : null, count(f.workSets, 'set'), count(f.exercises, 'exercise')].filter(Boolean).join(', ');
+  const facts = [f.mins ? duration(f.mins) : null, count(f.workSets, 'set'), count(f.exercises, 'exercise')].filter(Boolean).join(', ');
   return (
     <Screen title={f.title} aside={dayLabel(fromYmd(f.date))} subtitle={`${f.start}${f.end ? ` to ${f.end}` : ''}`}>
-      {f.volume > 0 ? <Metric size="display" value={compact(f.volume)} unit="kg" label="Volume" compare={facts} /> : <Metric size="display" value={String(f.workSets)} unit={f.workSets === 1 ? 'set' : 'sets'} compare={f.mins ? `${f.mins} min` : undefined} />}
+      {f.volume > 0 ? <Metric size="display" value={compact(f.volume)} unit="kg" label="Volume" compare={facts} /> : <Metric size="display" value={String(f.workSets)} unit={f.workSets === 1 ? 'set' : 'sets'} compare={f.mins ? duration(f.mins) : undefined} />}
       {f.trial ? <Text style={[type.caption, { marginTop: space.s }]}>Kept on this phone only.</Text> : f.synced ? <Text style={[type.caption, { marginTop: space.s }]}>Sent to your Gym log.</Text> : <Waiting count={1} />}
       {f.newPrs.length > 0 ? (
         <Section title={f.newPrs.length === 1 ? 'New record' : `${f.newPrs.length} new records`}>

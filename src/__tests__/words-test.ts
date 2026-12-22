@@ -1,4 +1,4 @@
-import { change, count, finishNote } from '../words';
+import { change, count, duration, finishNote } from '../words';
 
 describe('count', () => {
   it('uses the singular for one', () => {
@@ -42,5 +42,11 @@ describe('finishNote', () => {
   it('counts the logged sets when every set is ticked', () => {
     expect(finishNote(0, 1)).toBe('1 set logged.');
     expect(finishNote(0, 9)).toBe('9 sets logged.');
+  });
+});
+
+describe('duration', () => {
+  test('minutes under an hour, hours and minutes from an hour', () => {
+    expect([duration(5), duration(45), duration(60), duration(80), duration(165), duration(420)]).toEqual(['5 min', '45 min', '1h', '1h 20m', '2h 45m', '7h']);
   });
 });

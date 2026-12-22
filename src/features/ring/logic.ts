@@ -1,4 +1,5 @@
 import { addDays } from '../../dates';
+import { duration } from '../../words';
 import { Metric, RingDay } from './types';
 
 export const daysShown = 7;
@@ -160,6 +161,6 @@ export function summary(days: RingDay[], day: RingDay): string | null {
   return `Compared with the days before, your ${joined(words)}.`;
 }
 
-export const sleepWords = (mins: number) => `${Math.floor(mins / 60)}h ${mins % 60}m`;
+export const sleepWords = duration;
 
 export const signed = (n: number) => `${n > 0 ? '+' : ''}${n.toFixed(1)}`;

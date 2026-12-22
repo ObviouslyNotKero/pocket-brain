@@ -1,5 +1,12 @@
 export const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
+export const duration = (mins: number) => {
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h}h` : `${h}h ${m}m`;
+};
+
 export const change = (from: number, to: number) => {
   if (!from) return null;
   const pct = Math.round(((to - from) / from) * 100);
