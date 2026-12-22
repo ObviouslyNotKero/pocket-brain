@@ -42,7 +42,7 @@ export function RingCard() {
       {day ? (
         <View style={[ui.row, { alignItems: 'flex-start', gap: space.m }]}>
           <Metric value={day.recoveryScore == null ? '–' : String(day.recoveryScore)} compare="Recovery" style={{ flex: 1 }} />
-          <Metric value={day.sleepMinutes == null ? '–' : sleepWords(day.sleepMinutes)} compare="Sleep" style={{ flex: 1 }} />
+          <Metric value={day.sleepMinutes == null ? '–' : sleepWords(day.sleepMinutes)} compare="Sleep" style={{ flex: 1.4 }} />
           <Metric value={day.hrvMs == null ? '–' : String(day.hrvMs)} unit={day.hrvMs == null ? undefined : 'ms'} compare="HRV" style={{ flex: 1 }} />
         </View>
       ) : null}

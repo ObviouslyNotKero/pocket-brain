@@ -1,4 +1,4 @@
-import { ArrowUp, X } from 'lucide-react-native';
+import { Plus, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { IconButton } from '../../components/Button';
@@ -45,7 +45,7 @@ export function CaptureCard() {
           style={{ flex: 1, borderRadius: radius.pill, paddingHorizontal: space.l }}
         />
         <IconButton
-          icon={ArrowUp}
+          icon={Plus}
           label="Save capture"
           onPress={save}
           disabled={!text.trim() || saving}

@@ -49,7 +49,7 @@ export function WeatherCard() {
 
 function LocateRow({ access, locating, failed }: { access: Access; locating: boolean; failed: boolean }) {
   const off = access === 'blocked' || access === 'denied';
-  const detail = locating ? 'Finding you' : off ? 'Location is off. Saved places still work.' : failed ? "Couldn't find where you are. Try again." : 'Use your location to see it here';
+  const detail = locating ? 'Finding you' : off ? 'Location is off. Saved places still work.' : failed ? "Couldn't find where you are. Try again." : 'Use your location to see the forecast';
   return <ListRow label="Weather" detail={detail} onPress={locating ? undefined : access === 'blocked' ? openSettings : locateMe} />;
 }
 
