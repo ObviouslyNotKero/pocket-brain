@@ -17,10 +17,13 @@ export function StorageRow() {
 
   const clear = async () => {
     setClearing(true);
-    await clearCache();
-    void haptic('success');
+    const cleared = await clearCache().then(
+      () => true,
+      () => false,
+    );
     setUsage(await storageUsed());
     setClearing(false);
+    void haptic(cleared ? 'success' : 'reject');
   };
 
   const ask = () =>

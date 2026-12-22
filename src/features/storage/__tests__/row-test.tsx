@@ -12,7 +12,7 @@ const waiting: [string, string] = ['pb.outbox', JSON.stringify([{ id: 'a', kind:
 const workout: [string, string] = ['pb.finished', JSON.stringify([{ id: 'w', synced: false }])];
 const cached: [string, string] = ['pb.remote.food', 'x'.repeat(339_986)];
 
-let alerts: { title: string; buttons: AlertButton[] }[] = [];
+let alerts: { title?: string | null; buttons: AlertButton[] }[] = [];
 let root: Root | null = null;
 
 beforeEach(async () => {
@@ -96,4 +96,15 @@ test('the button is off while the cache is being cleared', async () => {
   removing.open();
   await settle();
   expect(words()[1]).toBe('1 KB on this phone, nothing to clear');
+});
+
+test('a clear that fails says so and the button works again', async () => {
+  await AsyncStorage.multiSet([waiting, cached]);
+  await open();
+  jest.spyOn(AsyncStorage, 'multiRemove').mockRejectedValueOnce(new Error('disk full'));
+  await tap(button());
+  await answer('Clear');
+  expect(haptic).toHaveBeenCalledWith('reject');
+  expect(words()[1]).toBe('340 KB on this phone, 340 KB of it cache');
+  expect(button().props.accessibilityState).toEqual({ disabled: false });
 });
