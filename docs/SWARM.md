@@ -33,9 +33,9 @@ Unslop the app and make it look great, then cut its storage on the phone. Five r
 | 0 | Branch, screenshot script, before shots, this file | done |
 | 1 | Research: slop tells, great apps, Android and Material 3, audit of the current app, copy audit, storage baseline, UX laws | done |
 | 2 | Design system: STYLE.md, tokens, shared components | done |
-| 3 | Restyle every screen, one agent per area | Today, Gym, Food, Day log and Journal merged; Settings, Navigation and Tasks/Weather/Ring left |
-| 4 | Storage and speed: size, on-device data, Settings storage line, safe clear cache | 4a done (cache caps, pruning, no-store header, storageUsed and clearCache, tree shaking, arm64 only, R8, dark system UI, predictive back, embedded fonts); 4b (Settings line and Clear cache button, after numbers) after round 3 |
-| 5 | Independent review and fixes | not started |
+| 3 | Restyle every screen, one agent per area | done: all areas merged, after shots in docs/design-before-after/after/ |
+| 4 | Storage and speed: size, on-device data, Settings storage line, safe clear cache | done: 4a (cache caps, pruning, no-store header, tree shaking, arm64 only, R8, dark system UI, predictive back, embedded fonts) and 4b (Storage row with Clear cache in Settings, After table in docs/storage.md) |
+| 5 | Independent review and fixes | running: three reviewers (design, code, qa) with /home/claude/swarm/ROUND5.md |
 
 ## Plugins and where they are used
 
@@ -76,10 +76,9 @@ Made by the lead from the research and the owner's direction. Behaviour stays th
 
 ## Left
 
-- Round 3: Settings (agent restarted 22 Dec 12:55), Navigation, Tasks/Weather/Ring; then the after shots in docs/design-before-after/after/.
-- Shared fixes after round 3: HeatGrid needs a "current" flag so older days are grey (Day log passes a tiny level for now); `Problem` should take a subject ("Couldn't load your Briefs doc"); src/components/Tiles.tsx may now be unused.
-- Round 4b, round 5.
-- Owner questions so far: cap phone-only workouts? smaller offline day log and macros copies? haptics switch in Settings? Today order by time of day? clean the calorie example from pushed history?
+- Round 5: three reviewers report findings only; then fix agents; then the final report to the owner.
+- Known small fixes for round 5: the middle dot in `updateLabel()` (src/lib/updates.ts); meal chips wrap "Snack" alone; "Couldn't sync routines" uses the banned word "sync"; EmptyState can only show a ghost button; a shared back button part; a track token for the Switch off state.
+- Owner questions so far: cap phone-only workouts? smaller offline day log and macros copies? haptics switch in Settings? Today order by time of day? clean the calorie example from pushed history? Day log ideas (one time control, top four category chips, category from the last entry, Back to today)? Journal brief first before evening?
 
 ## Log
 
@@ -94,3 +93,4 @@ Made by the lead from the research and the owner's direction. Behaviour stays th
 - 22 Dec 09:55: resumed. Round 3 restarted leaner (a 324-line extract of gstack design-review instead of the full file, targeted reads, jest with 2 workers), 6 agents first, then nav and more. Cap ends 22 Dec 23:14.
 - 22 Dec 10:30: Day log, Food and Journal agents finished and committed. The other agents hit the weekly usage limit (resets 24 Dec 08:00).
 - 22 Dec 12:50: resumed. Today and Gym had uncommitted work that type-checked clean; finished, checked and committed (8329bdb, dc52c4e). Nothing discarded. Today, Gym, Food, Day log and Journal merged into design/unslop with all checks passing after each (466 tests). Settings agent restarted.
+- 22 Dec 13:20: Settings, shared fixes (HeatGrid current day, Problem subject, unused tile exports removed), Storage row, Tasks/Weather/Ring and Navigation merged. The Storage row is wired into Settings. Tiles.tsx removed. After shots committed. 497 tests pass. Round 5 started.
