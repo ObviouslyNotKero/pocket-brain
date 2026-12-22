@@ -84,7 +84,7 @@ export function CalendarCard() {
           <Text style={type.link}>{expanded ? 'Show less' : `Show ${over} more`}</Text>
         </Pressable>
       ) : null}
-      <Problem text={error} />
+      <Problem subject="your calendar" text={error} />
     </Section>
   );
 }

@@ -67,12 +67,12 @@ export function Waiting({ count, error }: { count: number; error?: string | null
   );
 }
 
-export function Problem({ text }: { text: string | null | undefined }) {
+export function Problem({ text, subject }: { text: string | null | undefined; subject?: string }) {
   if (!text) return null;
   return (
     <View style={[ui.row, { gap: space.s, marginTop: space.s }]}>
       <TriangleAlert size={16} color={colors.danger} />
-      <Text style={[type.caption, { color: colors.danger, flex: 1 }]}>Couldn&apos;t load: {text}</Text>
+      <Text style={[type.caption, { color: colors.danger, flex: 1 }]}>{subject ? `Couldn't load ${subject}: ${text}` : `Couldn't load: ${text}`}</Text>
     </View>
   );
 }

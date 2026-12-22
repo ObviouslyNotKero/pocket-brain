@@ -149,7 +149,7 @@ export function DayLogScreen() {
       >
         {error || elsewhere > 0 ? (
           <View style={{ marginBottom: space.m }}>
-            <Problem text={error} />
+            <Problem subject="your Day log sheet" text={error} />
             {elsewhere > 0 ? <Text style={[type.caption, { color: colors.warn, marginTop: space.s }]}>{elsewhere} waiting to send on another day</Text> : null}
           </View>
         ) : null}

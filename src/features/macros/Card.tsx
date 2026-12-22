@@ -47,7 +47,7 @@ export function MacrosCard({ half, full }: { half?: StyleProp<ViewStyle>; full?:
       ) : remote.error ? null : (
         <Text style={type.caption}>Loading your food log</Text>
       )}
-      <Problem text={remote.error} />
+      <Problem subject="your Food sheet" text={remote.error} />
       <Waiting count={pending.length} error={pending.find((p) => p.error)?.error} />
     </Card>
   );

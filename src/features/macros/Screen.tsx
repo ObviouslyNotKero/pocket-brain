@@ -126,7 +126,7 @@ export function MacrosScreen() {
         ) : remote.error ? null : (
           <Text style={type.caption}>Loading your food log</Text>
         )}
-        <Problem text={remote.error} />
+        <Problem subject="your Food sheet" text={remote.error} />
       </View>
 
       <Section title={isToday ? "Today's meals" : 'Meals'}>
