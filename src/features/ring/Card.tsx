@@ -1,20 +1,21 @@
 import { useRouter } from 'expo-router';
-import { HeartPulse } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 import { Button } from '../../components/Button';
-import { Card, Problem, Stat } from '../../components/Card';
+import { Card, Problem } from '../../components/Card';
+import { ListRow } from '../../components/List';
+import { Metric } from '../../components/Metric';
 import { dayLabel, fromYmd, ymd } from '../../dates';
-import { hues, space, type, ui } from '../../theme';
+import { space, type, ui } from '../../theme';
 import { useNow } from '../../useNow';
 import { latestDay, sleepWords } from './logic';
-import { source, useRing } from './store';
+import { useRing } from './store';
 
 export function RingPrompt() {
   const router = useRouter();
   return (
     <>
-      <Text style={[type.dim, { marginBottom: space.m }]}>Add your Ultrahuman token to see your sleep and recovery.</Text>
-      <Button title="Add the token" kind="ghost" onPress={() => router.push('/settings')} />
+      <Text style={[type.caption, { marginBottom: space.m }]}>Connect your Ultrahuman ring in Settings to see sleep and recovery.</Text>
+      <Button title="Open Settings" kind="ghost" onPress={() => router.push('/settings')} />
     </>
   );
 }
@@ -27,29 +28,26 @@ export function RingCard() {
   const { link, days, loading, error } = useRing();
   const day = latestDay(days);
 
+  if (link === 'checking') return null;
+  if (link === 'off') {
+    return (
+      <View style={{ marginBottom: space.m }}>
+        <ListRow label="Ring" detail="Connect it in Settings to see sleep and recovery" onPress={() => router.push('/settings')} />
+      </View>
+    );
+  }
+
   return (
-    <Card title="Ring" icon={HeartPulse} hue={hues.recovery} onOpen={() => router.push('/ring')}>
-      {link === 'off' ? <RingPrompt /> : null}
-      {link === 'on' && day ? (
-        <>
-          <View style={[ui.row, { gap: space.m }]}>
-            <View style={{ flex: 1 }}>
-              <Stat value={day.recoveryScore == null ? '–' : String(day.recoveryScore)} caption="Recovery" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Stat value={day.sleepMinutes == null ? '–' : sleepWords(day.sleepMinutes)} caption="Sleep" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Stat value={day.hrvMs == null ? '–' : String(day.hrvMs)} unit={day.hrvMs == null ? undefined : 'ms'} caption="HRV" />
-            </View>
-          </View>
-          <Text style={[type.label, { marginTop: space.s }]}>
-            {day.date === today ? 'Today' : dayLabel(fromYmd(day.date))}, data from {source.credit}
-          </Text>
-        </>
+    <Card title="Ring" meta={day ? (day.date === today ? 'Today' : dayLabel(fromYmd(day.date))) : undefined} onOpen={() => router.push('/ring')}>
+      {day ? (
+        <View style={[ui.row, { alignItems: 'flex-start', gap: space.m }]}>
+          <Metric value={day.recoveryScore == null ? '–' : String(day.recoveryScore)} compare="Recovery" style={{ flex: 1 }} />
+          <Metric value={day.sleepMinutes == null ? '–' : sleepWords(day.sleepMinutes)} compare="Sleep" style={{ flex: 1.4 }} />
+          <Metric value={day.hrvMs == null ? '–' : String(day.hrvMs)} unit={day.hrvMs == null ? undefined : 'ms'} compare="HRV" style={{ flex: 1 }} />
+        </View>
       ) : null}
-      {link === 'on' && !day && !error ? <Text style={type.dim}>{emptyWords(loading)}</Text> : null}
-      {link === 'on' ? <Problem text={error} /> : null}
+      {!day && !error ? <Text style={type.caption}>{emptyWords(loading)}</Text> : null}
+      <Problem text={error} />
     </Card>
   );
 }

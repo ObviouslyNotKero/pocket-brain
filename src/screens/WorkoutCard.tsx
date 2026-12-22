@@ -1,15 +1,14 @@
 import { useRouter } from 'expo-router';
-import { ChevronDown, Dumbbell, Layers, Play, Timer, Weight } from 'lucide-react-native';
+import { ChevronDown } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, Text } from 'react-native';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Sheet } from '../components/Sheet';
-import { Fact, Tag } from '../components/Tiles';
 import { ymd } from '../dates';
 import { compact, fmtClock, nextRoutine, trainedDates } from '../logic';
 import { useApp } from '../state';
-import { colors, radius, space, type, ui } from '../theme';
+import { colors, radius, space, touch, type, ui } from '../theme';
 import { Routine } from '../types';
 import { useNow } from '../useNow';
 
@@ -54,30 +53,19 @@ export function WorkoutCard({ pick }: { pick?: boolean }) {
   if (active) {
     const all = active.exercises.flatMap((e) => e.sets);
     return (
-      <Card>
-        <Tag text="In progress" />
-        <Text style={[type.h1, { marginTop: space.s }]}>{active.title}</Text>
-        <View style={[ui.wrap, { marginVertical: space.m }]}>
-          <Fact icon={Timer} text={fmtClock((now - active.startedAt) / 1000)} />
-          <Fact icon={Layers} text={`${all.filter((s) => s.done).length} of ${count(all.length, 'set')}`} />
-        </View>
-        <Button title="Resume workout" icon={Play} onPress={() => router.push('/workout')} />
+      <Card title="Workout in progress" meta={fmtClock((now - active.startedAt) / 1000)}>
+        <Text style={type.heading}>{active.title}</Text>
+        <Text style={[type.caption, { marginTop: space.xs, marginBottom: space.m }]}>{`${all.filter((s) => s.done).length} of ${count(all.length, 'set')} done`}</Text>
+        <Button title="Resume workout" onPress={() => router.push('/workout')} />
       </Card>
     );
   }
 
   if (trained && !pick) {
     return (
-      <Card title={done?.title ?? 'Workout done'} icon={Dumbbell} hue={colors.mono} onOpen={() => router.push('/gym')}>
-        {done ? (
-          <View style={ui.wrap}>
-            <Fact icon={Timer} text={`${done.mins} min`} />
-            <Fact icon={Layers} text={count(done.workSets, 'set')} />
-            <Fact icon={Weight} text={`${compact(done.volume)} kg`} />
-          </View>
-        ) : (
-          <Text style={type.dim}>Trained today.</Text>
-        )}
+      <Card title="Workout done" onOpen={() => router.push('/gym')}>
+        <Text style={type.heading}>{done?.title ?? 'Trained today'}</Text>
+        {done ? <Text style={[type.caption, { marginTop: space.xs }]}>{`${done.mins} min, ${count(done.workSets, 'set')}, ${compact(done.volume)} kg`}</Text> : null}
       </Card>
     );
   }
@@ -85,8 +73,7 @@ export function WorkoutCard({ pick }: { pick?: boolean }) {
   if (!next) return null;
   const canPick = !!pick && routines.length > 1;
   return (
-    <Card>
-      <Text style={type.dim}>Next workout</Text>
+    <Card title="Next workout" meta={`${count(next.exercises.length, 'exercise')}, ${count(workSets(next), 'set')}`}>
       {canPick ? (
         <Pressable
           accessibilityRole="button"
@@ -94,23 +81,19 @@ export function WorkoutCard({ pick }: { pick?: boolean }) {
           onPress={() => setMenu(true)}
           style={({ pressed }) => [
             ui.row,
-            { alignSelf: 'flex-start', maxWidth: '100%', gap: space.s, marginTop: space.s, paddingHorizontal: space.m, paddingVertical: space.s, borderRadius: radius.tile, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.faint, opacity: pressed ? 0.7 : 1 },
+            { alignSelf: 'flex-start', maxWidth: '100%', minHeight: touch, gap: space.s, paddingHorizontal: space.m, borderRadius: radius.field, backgroundColor: colors.raised, opacity: pressed ? 0.7 : 1 },
           ]}
         >
-          <Text style={[type.h1, { flexShrink: 1 }]}>{next.title}</Text>
+          <Text style={[type.heading, { flexShrink: 1 }]}>{next.title}</Text>
           <ChevronDown size={20} color={colors.dim} />
         </Pressable>
       ) : (
-        <Text style={type.h1}>{next.title}</Text>
+        <Text style={type.heading}>{next.title}</Text>
       )}
-      <Text style={[type.dim, { marginTop: space.s }]} numberOfLines={2}>
+      <Text style={[type.caption, { marginTop: space.s, marginBottom: space.m }]} numberOfLines={2}>
         {exerciseNames(next)}
       </Text>
-      <View style={[ui.wrap, { marginVertical: space.m }]}>
-        <Fact icon={Dumbbell} text={count(next.exercises.length, 'exercise')} />
-        <Fact icon={Layers} text={count(workSets(next), 'set')} />
-      </View>
-      <Button title="Start workout" icon={Play} onPress={() => begin(next)} />
+      <Button title="Start workout" onPress={() => begin(next)} />
       <Sheet visible={menu} title="Pick a routine" items={routines.map((r) => ({ label: r.title, onPress: () => setChosen(r.id) }))} onClose={() => setMenu(false)} />
     </Card>
   );

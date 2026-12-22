@@ -1,12 +1,10 @@
-import { CalendarDays } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { AppState, Pressable, Text, useWindowDimensions, View } from 'react-native';
-import { Button } from '../../components/Button';
-import { Card, Problem } from '../../components/Card';
-import { Tag } from '../../components/Tiles';
+import { Problem } from '../../components/Card';
+import { ListRow, Section } from '../../components/List';
 import { useRemote } from '../../lib/remote';
 import { useApp } from '../../state';
-import { colors, hues, radius, space, type, ui } from '../../theme';
+import { colors, space, touch, type, ui } from '../../theme';
 import { useNow } from '../../useNow';
 import { fetchToday } from './fetch';
 import { CalEvent, clock, dayKey, eventKey, nextLabel, phase, split } from './logic';
@@ -25,29 +23,24 @@ function useToday(): number {
   return Math.max(ticked, resumed);
 }
 
-const Dot = ({ color }: { color: string | null }) => (
-  <View style={{ width: 8, height: 8, borderRadius: radius.pill, backgroundColor: color ?? colors.dim }} />
-);
-
 function Row({ e, now, soon }: { e: CalEvent; now: number; soon: string | null }) {
   const p = phase(e, now);
   const live = p === 'now';
   const { fontScale } = useWindowDimensions();
   return (
-    <View style={[ui.row, { gap: space.m, minHeight: 48, paddingVertical: space.xs }]}>
-      <Text style={[type.dim, { width: 72 * Math.max(1, fontScale), fontVariant: ['tabular-nums'] }, live ? { color: colors.accent } : null]}>{clock(e.start)}</Text>
-      <Dot color={p === 'done' ? colors.bar : e.color} />
+    <View style={[ui.row, { gap: space.m, minHeight: touch, paddingVertical: space.xs }]}>
+      <Text style={[type.caption, { width: 72 * Math.max(1, fontScale), fontVariant: ['tabular-nums'] }, live ? { color: colors.accent } : null]}>{e.allDay ? 'All day' : clock(e.start)}</Text>
       <View style={{ flex: 1 }}>
         <Text style={[type.strong, p === 'done' ? { color: colors.dim } : null]} numberOfLines={2}>
           {e.title}
         </Text>
         {e.location ? (
-          <Text style={type.dim} numberOfLines={1}>
+          <Text style={type.caption} numberOfLines={1}>
             {e.location}
           </Text>
         ) : null}
       </View>
-      {live ? <Tag text="Now" /> : soon ? <Text style={type.label}>{soon}</Text> : null}
+      {live ? <Text style={[type.label, { color: colors.accent }]}>Now</Text> : soon ? <Text style={type.label}>{soon}</Text> : null}
     </View>
   );
 }
@@ -67,13 +60,11 @@ export function CalendarCard() {
   };
 
   if (!ready) {
-    const text = !account ? "Sign in with Google to see today's events." : !access.calendar ? "Allow Google access to see today's events." : "Turn on your calendar to see today's events.";
-    const title = !account ? 'Sign in' : !access.calendar ? 'Allow access' : 'Show my calendar';
+    const detail = !account ? "Sign in with Google to see today's events" : !access.calendar ? "Allow Google access to see today's events" : "Turn it on to see today's events";
     return (
-      <Card title="Calendar" icon={CalendarDays} hue={hues.calendar}>
-        <Text style={[type.dim, { marginBottom: space.m }]}>{text}</Text>
-        <Button title={title} kind="ghost" onPress={connect} />
-      </Card>
+      <View style={{ marginTop: space.l }}>
+        <ListRow label="Calendar" detail={detail} onPress={connect} />
+      </View>
     );
   }
 
@@ -82,30 +73,18 @@ export function CalendarCard() {
   const soon = nextLabel(events, now);
 
   return (
-    <Card title="Calendar" icon={CalendarDays} hue={hues.calendar}>
-      {data == null && !error ? <Text style={type.dim}>Loading your calendar.</Text> : null}
-      {data != null && events.length === 0 ? <Text style={type.dim}>Nothing on your calendar today.</Text> : null}
-      {allDay.length > 0 ? (
-        <View style={[ui.wrap, { marginBottom: timed.length > 0 ? space.s : 0 }]}>
-          {allDay.map((e) => (
-            <View key={eventKey(e)} style={[ui.row, { gap: space.s, backgroundColor: colors.raised, borderRadius: radius.pill, paddingHorizontal: space.m, minHeight: 32, maxWidth: '100%' }]}>
-              <Dot color={e.color} />
-              <Text style={[type.label, { color: colors.text, flexShrink: 1 }]} numberOfLines={1}>
-                {e.title}
-              </Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
-      {timed.map((e) => (
+    <Section title="Calendar">
+      {data == null && !error ? <Text style={type.caption}>Loading your calendar</Text> : null}
+      {data != null && events.length === 0 ? <Text style={type.caption}>Nothing on your calendar today.</Text> : null}
+      {[...allDay, ...timed].map((e) => (
         <Row key={eventKey(e)} e={e} now={now} soon={soon?.key === eventKey(e) ? soon.text : null} />
       ))}
       {over > 0 ? (
-        <Pressable accessibilityRole="button" onPress={() => setExpanded(!expanded)} style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-          <Text style={type.link}>{expanded ? 'Show less' : `Show all (${over} more)`}</Text>
+        <Pressable accessibilityRole="button" onPress={() => setExpanded(!expanded)} style={({ pressed }) => ({ minHeight: touch, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+          <Text style={type.link}>{expanded ? 'Show less' : `Show ${over} more`}</Text>
         </Pressable>
       ) : null}
       <Problem text={error} />
-    </Card>
+    </Section>
   );
 }
