@@ -7,7 +7,7 @@ import { EmptyState } from '../components/EmptyState';
 import { Divider, ListRow } from '../components/List';
 import { Metric } from '../components/Metric';
 import { Screen } from '../components/Screen';
-import { dayWords, fmtKg } from '../logic';
+import { dayWords, fmtKg, recordWords, setWords } from '../logic';
 import { useApp } from '../state';
 import { colors, space, type, ui } from '../theme';
 import { Point, Pr } from '../types';
@@ -37,8 +37,8 @@ function Detail({ points, pr }: { points: Point[]; pr?: Pr }) {
       </View>
       {pr ? (
         <View style={[ui.wrap, { gap: space.xl, marginTop: space.l }]}>
-          <Metric size="inline" label="Heaviest set" value={`${fmtKg(pr.weight)} kg × ${pr.reps}`} />
-          <Metric size="inline" label="Best estimated max" value={`${fmtKg(pr.e1rm)} kg`} compare={`${pr.e1rmSet}, ${dayWords(pr.date)}`} />
+          <Metric size="inline" label="Heaviest set" value={setWords(pr.weight, pr.reps)} />
+          <Metric size="inline" label="Best estimated max" value={`${fmtKg(pr.e1rm)} kg`} compare={`${recordWords(pr.e1rmSet)}, ${dayWords(pr.date)}`} />
         </View>
       ) : null}
     </View>

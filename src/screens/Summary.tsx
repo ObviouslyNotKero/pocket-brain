@@ -7,7 +7,7 @@ import { List, ListRow, Section } from '../components/List';
 import { Metric } from '../components/Metric';
 import { Screen } from '../components/Screen';
 import { dayLabel, fromYmd } from '../dates';
-import { compact, fmtKg } from '../logic';
+import { compact, fmtKg, setWords } from '../logic';
 import { useApp } from '../state';
 import { colors, space, type, ui } from '../theme';
 import { DoneSet } from '../types';
@@ -16,7 +16,7 @@ import { count } from '../words';
 const show = (s: DoneSet) => {
   if (s.seconds != null) return `${s.seconds}s`;
   if (s.meters != null) return `${fmtKg(s.weight)} kg × ${s.meters} m`;
-  if (s.weight) return `${fmtKg(s.weight)} kg × ${s.reps ?? ''}`;
+  if (s.weight) return setWords(s.weight, s.reps);
   return `${s.reps ?? ''} reps`;
 };
 
