@@ -63,7 +63,7 @@ export function CalendarCard() {
     const detail = !account ? "Sign in with Google to see today's events" : !access.calendar ? "Allow Google access to see today's events" : "Turn it on to see today's events";
     return (
       <View style={{ marginTop: space.l }}>
-        <ListRow label="Calendar" detail={detail} onPress={connect} />
+        <ListRow label="Calendar" detail={detail} onPress={connect} chevron={false} />
       </View>
     );
   }

@@ -58,6 +58,12 @@ test('a row that acts in place can drop the chevron and a plain row is not a but
   expect(find(plain, (p) => p.accessibilityRole === 'button')).toHaveLength(0);
 });
 
+test('a plain info row reads as one item and is never announced as disabled', async () => {
+  const tree = await render(<ListRow label="Breakfast" detail="Oats" value="320 kcal" />);
+  expect(find(tree, (p) => p.accessible === true).map((n) => n.props.accessibilityLabel)).toEqual(['Breakfast, Oats, 320 kcal']);
+  expect(find(tree, (p) => p.disabled === true || p.accessibilityState?.disabled === true || p['aria-disabled'] === true)).toHaveLength(0);
+});
+
 test('a metric reads as one phrase and colours an over-target number', async () => {
   const tree = await render(<Metric label="Protein" value="12" unit="over 160 g" compare="up 5 from yesterday" tone="danger" />);
   expect(find(tree, (p) => p.accessible === true).map((n) => n.props.accessibilityLabel)).toEqual(['Protein, 12 over 160 g, up 5 from yesterday']);

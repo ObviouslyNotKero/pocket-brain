@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { Settings } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { IconButton } from '../components/Button';
 import { Screen } from '../components/Screen';
 import { dayLabel } from '../dates';
@@ -29,6 +29,7 @@ const styles = StyleSheet.create({
 export function Today() {
   const router = useRouter();
   const [refreshing, setRefreshing] = useState(false);
+  const half = useWindowDimensions().fontScale >= 1.3 ? styles.full : styles.half;
   const refresh = async () => {
     setRefreshing(true);
     await outbox.flush();
@@ -51,8 +52,8 @@ export function Today() {
       <View style={styles.modules}>
         <WorkoutCard />
         <View style={styles.pair}>
-          <MacrosCard half={styles.half} full={styles.full} />
-          <DayLogCard half={styles.half} full={styles.full} />
+          <MacrosCard half={half} full={styles.full} />
+          <DayLogCard half={half} full={styles.full} />
         </View>
         <RingCard />
         <WeatherCard />

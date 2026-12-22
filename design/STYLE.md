@@ -61,7 +61,7 @@ Manrope from `@expo-google-fonts/manrope`, weights 400, 600 and 700 only. Take e
 - Old names: `hero` is `display`, `h1` is `title`, `num` is `metric`, `h2` is `heading`, `dim` is `caption`.
 - Sentence case everywhere. No capitals for emphasis, no letter spacing on labels, no monospace.
 - Numbers that change or line up use tabular figures (`Metric` does this).
-- Text scales with the phone's font size. Cap only `display` numbers at 1.2 (`maxFontSizeMultiplier`). Body, labels and buttons grow freely. Side-by-side numbers wrap to a column at large sizes instead of shrinking.
+- Text scales with the phone's font size. Cap only `display` numbers at 1.2 and tab bar labels at 1.3 (`maxFontSizeMultiplier`), so five labels stay whole in one row. Body, labels and buttons grow freely. Side-by-side numbers wrap to a column at large sizes instead of shrinking.
 
 ## Space, shape and touch
 

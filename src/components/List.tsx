@@ -53,16 +53,9 @@ type RowProps = {
 
 export function ListRow({ label, detail, value, accessory, leading, tone = 'default', onPress, onLongPress, chevron = true, accessibilityLabel, accessibilityHint }: RowProps) {
   const tappable = !!(onPress || onLongPress);
-  return (
-    <Pressable
-      accessibilityRole={tappable ? 'button' : undefined}
-      accessibilityLabel={accessibilityLabel ?? [label, detail, value].filter(Boolean).join(', ')}
-      accessibilityHint={accessibilityHint}
-      disabled={!tappable}
-      onPress={onPress}
-      onLongPress={onLongPress}
-      style={({ pressed }) => [ui.row, { minHeight: touch, paddingVertical: space.s, gap: space.m, opacity: pressed ? 0.7 : 1 }]}
-    >
+  const spoken = accessibilityLabel ?? [label, detail, value].filter(Boolean).join(', ');
+  const body = (
+    <>
       {leading}
       <View style={{ flex: 1 }}>
         <Text style={[type.strong, tone === 'danger' ? { color: colors.danger } : null]}>{label}</Text>
@@ -71,6 +64,26 @@ export function ListRow({ label, detail, value, accessory, leading, tone = 'defa
       {value ? <Text style={[type.body, { color: colors.dim, fontVariant: ['tabular-nums'], flexShrink: 1, textAlign: 'right' }]}>{value}</Text> : null}
       {accessory}
       {onPress && chevron ? <ChevronRight size={20} color={colors.dim} /> : null}
+    </>
+  );
+  const frame = [ui.row, { minHeight: touch, paddingVertical: space.s, gap: space.m }];
+  if (!tappable) {
+    return (
+      <View accessible accessibilityLabel={spoken} accessibilityHint={accessibilityHint} style={frame}>
+        {body}
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={spoken}
+      accessibilityHint={accessibilityHint}
+      onPress={onPress}
+      onLongPress={onLongPress}
+      style={({ pressed }) => [...frame, { opacity: pressed ? 0.7 : 1 }]}
+    >
+      {body}
     </Pressable>
   );
 }
