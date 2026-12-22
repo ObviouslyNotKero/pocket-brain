@@ -2,6 +2,7 @@ import { act, ReactElement } from 'react';
 import { StyleSheet } from 'react-native';
 import { createRoot, TestInstance } from 'test-renderer';
 import { colors, stroke } from '../../theme';
+import { HeatGrid } from '../Charts';
 import { List, ListRow } from '../List';
 import { Metric } from '../Metric';
 
@@ -58,4 +59,21 @@ test('a metric reads as one phrase and colours an over-target number', async () 
   expect(find(tree, (p) => p.accessible === true).map((n) => n.props.accessibilityLabel)).toEqual(['Protein, 12 over 160 g, up 5 from yesterday']);
   const numbers = find(tree, (p) => flat(p).color === colors.danger);
   expect(numbers.length).toBeGreaterThan(0);
+});
+
+test('a heat grid lights only the current day and greys older filled days', async () => {
+  const cells = [
+    { key: 'a', level: 0 },
+    { key: 'b', level: 1 },
+    { key: 'c', level: 1, current: true },
+  ];
+  const tree = await render(<HeatGrid label="Logged on 2 of the last 3 days" cells={cells} columns={3} />);
+  expect(find(tree, (p) => flat(p).backgroundColor === colors.chart)).toHaveLength(1);
+  expect(find(tree, (p) => flat(p).backgroundColor === colors.accent && flat(p).opacity === 1)).toHaveLength(1);
+});
+
+test('a heat grid with no current day lights every filled day', async () => {
+  const tree = await render(<HeatGrid label="Trained on 2 of the last 2 days" cells={[{ key: 'a', level: 1 }, { key: 'b', level: 1 }]} columns={2} />);
+  expect(find(tree, (p) => flat(p).backgroundColor === colors.accent)).toHaveLength(2);
+  expect(find(tree, (p) => flat(p).backgroundColor === colors.chart)).toHaveLength(0);
 });

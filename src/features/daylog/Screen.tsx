@@ -63,7 +63,7 @@ function Month({ entries, now }: { entries: Shown[]; now: Date }) {
   const words = `Logged on ${logged} of the last 30 days`;
   return (
     <Section title={words}>
-      <HeatGrid label={words} cells={days.map((d, i) => ({ key: d.date, level: !d.hit ? 0 : i === newest ? 1 : Number.EPSILON, today: i === days.length - 1 }))} />
+      <HeatGrid label={words} cells={days.map((d, i) => ({ key: d.date, level: d.hit ? 1 : 0, current: i === newest, today: i === days.length - 1 }))} />
     </Section>
   );
 }

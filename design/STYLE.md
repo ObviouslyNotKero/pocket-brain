@@ -118,7 +118,7 @@ Import these from `src/components`. Change a part here before working around it 
 - **Chip** and **Segmented**: 48 touch. Selected is a `selected` fill with `text`. Segmented holds two or three choices.
 - **EmptyState**: one sentence and at most one action.
 - **Gauge**: arc in `accent`, segments not reached in `chart`, the marker in `text`. `live` adds the glow. At most one per screen, only for progress to a target.
-- **Charts**: `Bars` with the current bar in `accent`, the rest in `chart` and values on top. `HeatGrid` with filled cells in `accent`, empty ones in `hairline` and today ringed in `text`. `ProgressBar` filling in `accent` or `danger` on a `hairline` track.
+- **Charts**: `Bars` with the current bar in `accent`, the rest in `chart` and values on top. `HeatGrid` with filled cells in `accent`, empty ones in `hairline` and today ringed in `text`. Mark one cell `current` and only it stays `accent`, with the other filled cells in `chart`. `ProgressBar` filling in `accent` or `danger` on a `hairline` track.
 - **Input**: label above in `label`, `raised` fill, 48 high. **Sheet**: `raised`, rows 48 high. **Toast**: `raised`, one line, tap to dismiss.
 - **Waiting** and **Problem**: one status line with an icon, in `warn` and `danger`.
 

@@ -74,10 +74,11 @@ export function Bars({ data, label, hue = colors.accent, highlight, height = 64,
   );
 }
 
-export type Cell = { key: string; level: number; today?: boolean };
+export type Cell = { key: string; level: number; today?: boolean; current?: boolean };
 
 export function HeatGrid({ cells, label, columns = 10, hue }: { cells: Cell[]; label: string; columns?: number; hue?: string }) {
   const rows = Array.from({ length: Math.ceil(cells.length / columns) }, (_, i) => cells.slice(i * columns, (i + 1) * columns));
+  const marked = cells.some((c) => c.current);
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ gap: space.xs }}>
       {rows.map((row) => (
@@ -87,7 +88,7 @@ export function HeatGrid({ cells, label, columns = 10, hue }: { cells: Cell[]; l
             if (!cell) return <View key={i} style={{ flex: 1 }} />;
             return (
               <View key={cell.key} style={{ flex: 1, height: 20, borderRadius: radius.cell, backgroundColor: colors.hairline, borderWidth: cell.today ? stroke.focus : 0, borderColor: colors.text, overflow: 'hidden' }}>
-                {cell.level > 0 ? <View style={{ flex: 1, backgroundColor: hue ?? colors.accent, opacity: 0.35 + 0.65 * Math.min(1, cell.level) }} /> : null}
+                {cell.level > 0 ? <View style={marked ? { flex: 1, backgroundColor: cell.current ? (hue ?? colors.accent) : colors.chart, opacity: 1 } : { flex: 1, backgroundColor: hue ?? colors.accent, opacity: 0.35 + 0.65 * Math.min(1, cell.level) }} /> : null}
               </View>
             );
           })}
