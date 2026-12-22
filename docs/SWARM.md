@@ -35,7 +35,7 @@ Unslop the app and make it look great, then cut its storage on the phone. Five r
 | 2 | Design system: STYLE.md, tokens, shared components | done |
 | 3 | Restyle every screen, one agent per area | done: all areas merged, after shots in docs/design-before-after/after/ |
 | 4 | Storage and speed: size, on-device data, Settings storage line, safe clear cache | done: 4a (cache caps, pruning, no-store header, tree shaking, arm64 only, R8, dark system UI, predictive back, embedded fonts) and 4b (Storage row with Clear cache in Settings, After table in docs/storage.md) |
-| 5 | Independent review and fixes | running: three reviewers (design, code, qa) with /home/claude/swarm/ROUND5.md |
+| 5 | Independent review and fixes | review done (design, code, qa); four fix agents running from /home/claude/swarm/ROUND5-FIX.md (fix-a11y, fix-cleanup, fix-copy, fix-screens) |
 
 ## Plugins and where they are used
 
@@ -76,9 +76,8 @@ Made by the lead from the research and the owner's direction. Behaviour stays th
 
 ## Left
 
-- Round 5: three reviewers report findings only; then fix agents; then the final report to the owner.
-- Known small fixes for round 5: the middle dot in `updateLabel()` (src/lib/updates.ts); meal chips wrap "Snack" alone; "Couldn't sync routines" uses the banned word "sync"; EmptyState can only show a ghost button; a shared back button part; a track token for the Switch off state.
-- Owner questions so far: cap phone-only workouts? smaller offline day log and macros copies? haptics switch in Settings? Today order by time of day? clean the calorie example from pushed history? Day log ideas (one time control, top four category chips, category from the last entry, Back to today)? Journal brief first before evening?
+- Round 5 fixes: merge swarm/fix-a11y, fix-cleanup, fix-copy and fix-screens one at a time with all checks; if an agent stopped, restart it on its worktree with its group in /home/claude/swarm/ROUND5-FIX.md. Then retake the after shots and send the final report.
+- Owner questions so far: cap phone-only workouts? smaller offline day log and macros copies? haptics switch in Settings? Today order by time of day, with setup rows (Calendar, Weather) at the bottom? Journal brief first before evening, and "Full brief in Journal" opening the brief? clean the calorie example from pushed history (docs/PLAN.md on integration) and from the unpushed round 2 commit of STYLE.md? Day log ideas (one time control, top four category chips, category from the last entry, Back to today)?
 
 ## Log
 
@@ -94,3 +93,4 @@ Made by the lead from the research and the owner's direction. Behaviour stays th
 - 22 Dec 10:30: Day log, Food and Journal agents finished and committed. The other agents hit the weekly usage limit (resets 24 Dec 08:00).
 - 22 Dec 12:50: resumed. Today and Gym had uncommitted work that type-checked clean; finished, checked and committed (8329bdb, dc52c4e). Nothing discarded. Today, Gym, Food, Day log and Journal merged into design/unslop with all checks passing after each (466 tests). Settings agent restarted.
 - 22 Dec 13:20: Settings, shared fixes (HeatGrid current day, Problem subject, unused tile exports removed), Storage row, Tasks/Weather/Ring and Navigation merged. The Storage row is wired into Settings. Tiles.tsx removed. After shots committed. 497 tests pass. Round 5 started.
+- 22 Dec 14:05: review done. Fixed at once: the owner's calorie figure as a STYLE.md unit example (now 2,000 kcal; it stays in unpushed local history of round 2), the middle dot in the app code line and "sync" in the routines error. Four fix agents started.
