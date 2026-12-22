@@ -35,7 +35,7 @@ Unslop the app and make it look great, then cut its storage on the phone. Five r
 | 2 | Design system: STYLE.md, tokens, shared components | done |
 | 3 | Restyle every screen, one agent per area | done: all areas merged, after shots in docs/design-before-after/after/ |
 | 4 | Storage and speed: size, on-device data, Settings storage line, safe clear cache | done: 4a (cache caps, pruning, no-store header, tree shaking, arm64 only, R8, dark system UI, predictive back, embedded fonts) and 4b (Storage row with Clear cache in Settings, After table in docs/storage.md) |
-| 5 | Independent review and fixes | review done (design, code, qa); four fix agents running from /home/claude/swarm/ROUND5-FIX.md (fix-a11y, fix-cleanup, fix-copy, fix-screens) |
+| 5 | Independent review and fixes | done: three reviewers (design, code, qa), four fix agents, follow-ups by the lead, final shots retaken |
 
 ## Plugins and where they are used
 
@@ -76,8 +76,10 @@ Made by the lead from the research and the owner's direction. Behaviour stays th
 
 ## Left
 
-- Round 5 fixes: merge swarm/fix-a11y, fix-cleanup, fix-copy and fix-screens one at a time with all checks; if an agent stopped, restart it on its worktree with its group in /home/claude/swarm/ROUND5-FIX.md. Then retake the after shots and send the final report.
-- Owner questions so far: cap phone-only workouts? smaller offline day log and macros copies? haptics switch in Settings? Today order by time of day, with setup rows (Calendar, Weather) at the bottom? Journal brief first before evening, and "Full brief in Journal" opening the brief? clean the calorie example from pushed history (docs/PLAN.md on integration) and from the unpushed round 2 commit of STYLE.md? Day log ideas (one time control, top four category chips, category from the last entry, Back to today)?
+- Nothing in the five rounds. The swarm stopped and waits for the owner.
+- Phone checks, owner questions and next steps are in the final report (and below).
+- Owner questions: cap phone-only workouts? smaller offline day log and macros copies? haptics switch in Settings? Today order by time of day, with setup rows (Calendar, Weather) at the bottom? Journal brief first before evening, and "Full brief in Journal" opening the brief? clean the calorie example from pushed history (docs/PLAN.md on integration) and from the unpushed round 2 commit of STYLE.md? Day log ideas (one time control, top four category chips, category from the last entry, Back to today)? delete the swarm worktrees in /home/claude/swarm?
+- Next: Latin subset of Manrope (about −197 KB), a `fields` mask on `getDoc`, a Chip fill option so MealForm drops its local chip, a shared back button part, inline `fmtMins` and `sleepWords` into `duration`.
 
 ## Log
 
@@ -94,3 +96,4 @@ Made by the lead from the research and the owner's direction. Behaviour stays th
 - 22 Dec 12:50: resumed. Today and Gym had uncommitted work that type-checked clean; finished, checked and committed (8329bdb, dc52c4e). Nothing discarded. Today, Gym, Food, Day log and Journal merged into design/unslop with all checks passing after each (466 tests). Settings agent restarted.
 - 22 Dec 13:20: Settings, shared fixes (HeatGrid current day, Problem subject, unused tile exports removed), Storage row, Tasks/Weather/Ring and Navigation merged. The Storage row is wired into Settings. Tiles.tsx removed. After shots committed. 497 tests pass. Round 5 started.
 - 22 Dec 14:05: review done. Fixed at once: the owner's calorie figure as a STYLE.md unit example (now 2,000 kcal; it stays in unpushed local history of round 2), the middle dot in the app code line and "sync" in the routines error. Four fix agents started.
+- 22 Dec 15:10: all four fix groups merged (a11y, cleanup, copy, screens) with all checks after each. Lead follow-ups: failed ticks name the task without its date, workout card duration, unused Spark and gauge shapes removed. A shared git stash swapped two agents' uncommitted changes once; both changes ended on the right branches and agents stopped using stash. Final: 507 tests, tsc, lint, expo-doctor 20/20, scan clean. Android bytecode 4,745,684 B to 2,715,888 B. After shots retaken. Swarm stopped.
