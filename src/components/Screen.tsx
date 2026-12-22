@@ -1,10 +1,9 @@
-import { useRouter } from 'expo-router';
+import { useRouter, useScrollToTop } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
-import { ReactNode } from 'react';
-import { KeyboardAvoidingView, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { ReactNode, useRef } from 'react';
+import { KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, ScrollViewInstance, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, space, tabBarSpace, type, ui } from '../theme';
-import { IconButton } from './Button';
+import { colors, space, tabBarSpace, touch, type, ui } from '../theme';
 import { Shine } from './Shine';
 
 type Props = {
@@ -18,29 +17,43 @@ type Props = {
   children: ReactNode;
 };
 
+const backInset = touch - space.m;
+
 export function Screen({ title, aside, subtitle, tab, action, refreshing, onRefresh, children }: Props) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const scroll = useRef<ScrollViewInstance>(null);
+  useScrollToTop(scroll);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
     <KeyboardAvoidingView style={ui.screen} behavior="padding">
       <Shine />
       <ScrollView
+        ref={scroll}
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingTop: insets.top + space.m, paddingHorizontal: space.m, paddingBottom: insets.bottom + (tab ? tabBarSpace : space.xl) }}
-        refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.dim} colors={[colors.ink]} progressBackgroundColor={colors.accent} progressViewOffset={insets.top} /> : undefined}
+        refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.dim} colors={[colors.accentInk]} progressBackgroundColor={colors.accent} progressViewOffset={insets.top} /> : undefined}
       >
-        {tab ? null : <IconButton icon={ChevronLeft} label="Back" onPress={back} filled style={{ marginBottom: space.s }} />}
-        <View style={[ui.row, { marginBottom: space.m, gap: space.m, minHeight: 44 }]}>
-          <View style={{ flex: 1 }}>
-            <Text accessibilityRole="header" style={type.h1}>
+        <View style={{ marginBottom: space.m }}>
+          <View style={[ui.row, { minHeight: touch, gap: space.m }]}>
+            {tab ? null : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Back"
+                onPress={back}
+                style={({ pressed }) => ({ width: touch, height: touch, marginLeft: -space.m, marginRight: -space.m, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
+              >
+                <ChevronLeft size={24} color={colors.text} />
+              </Pressable>
+            )}
+            <Text accessibilityRole="header" style={[type.title, { flex: 1 }]}>
               {aside ? `${title}, ` : title}
               {aside ? <Text style={{ color: colors.dim }}>{aside}</Text> : null}
             </Text>
-            {subtitle ? <Text style={type.dim}>{subtitle}</Text> : null}
+            {action}
           </View>
-          {action}
+          {subtitle ? <Text style={[type.caption, tab ? null : { marginLeft: backInset }]}>{subtitle}</Text> : null}
         </View>
         {children}
       </ScrollView>
