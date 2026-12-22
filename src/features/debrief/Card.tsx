@@ -1,11 +1,9 @@
 import { useRouter } from 'expo-router';
-import { Moon, Sunrise } from 'lucide-react-native';
-import { Text } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
-import { hues, space, type } from '../../theme';
+import { space, touch, type } from '../../theme';
 import { useNow } from '../../useNow';
-import { WeatherCard } from './BriefCards';
 import { weatherOf } from './briefs';
 import { cardState } from './logic';
 import { useBriefs } from './useBriefs';
@@ -24,22 +22,34 @@ export function DebriefCard() {
   const open = () => router.push('/journal');
   if (state.show === 'evening') {
     return (
-      <Card title="Evening debrief" icon={Moon} hue={hues.journal}>
-        <Button title="Fill tonight's debrief" kind="ghost" onPress={open} />
+      <Card title="Evening debrief">
+        <Button title="Write tonight's debrief" kind="ghost" onPress={open} />
       </Card>
     );
   }
   const weather = weatherOf(state.brief.brief);
   if (weather) {
-    const link = (
-      <Text accessibilityRole="link" onPress={open} style={[type.link, { marginTop: space.m, paddingVertical: space.s }]}>
-        Full brief in Journal
-      </Text>
+    const [first, ...rest] = weather.lines;
+    return (
+      <Card title="Morning brief" meta="Weather">
+        {first ? (
+          <Text selectable style={type.strong}>
+            {first.text}
+          </Text>
+        ) : null}
+        {rest.map((line, i) => (
+          <Text key={i} selectable style={[type.caption, { marginTop: space.xs }]}>
+            {line.text}
+          </Text>
+        ))}
+        <Pressable accessibilityRole="link" onPress={open} style={({ pressed }) => ({ minHeight: touch, justifyContent: 'center', marginTop: space.xs, opacity: pressed ? 0.7 : 1 })}>
+          <Text style={type.link}>Full brief in Journal</Text>
+        </Pressable>
+      </Card>
     );
-    return <WeatherCard section={weather} footer={link} />;
   }
   return (
-    <Card title="Morning brief" icon={Sunrise} hue={hues.journal} onOpen={open}>
+    <Card title="Morning brief" onOpen={open}>
       <Text style={type.body} numberOfLines={8}>
         {state.brief.lines.join('\n')}
       </Text>

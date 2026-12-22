@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { Settings } from 'lucide-react-native';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { IconButton } from '../components/Button';
 import { Screen } from '../components/Screen';
 import { dayLabel } from '../dates';
@@ -14,10 +14,17 @@ import { RingCard } from '../features/ring/Card';
 import { TasksCard } from '../features/tasks/Card';
 import { WeatherCard } from '../features/weather/Card';
 import { outbox } from '../lib/queue';
-import { space } from '../theme';
 import { refreshAll } from '../lib/remote';
+import { space } from '../theme';
 import { WeekHero } from './WeekHero';
 import { WorkoutCard } from './WorkoutCard';
+
+const styles = StyleSheet.create({
+  modules: { marginTop: space.xl },
+  pair: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.m },
+  half: { flexGrow: 1, flexBasis: '40%' },
+  full: { flexGrow: 1, flexBasis: '100%' },
+});
 
 export function Today() {
   const router = useRouter();
@@ -39,20 +46,18 @@ export function Today() {
     >
       <CaptureCard />
       <WeekHero />
-      <RingCard />
-      <WeatherCard />
       <CalendarCard />
       <TasksCard />
-      <WorkoutCard />
-      <View style={{ flexDirection: 'row', gap: space.m }}>
-        <View style={{ flex: 1 }}>
-          <MacrosCard style={{ flex: 1 }} />
+      <View style={styles.modules}>
+        <WorkoutCard />
+        <View style={styles.pair}>
+          <MacrosCard half={styles.half} full={styles.full} />
+          <DayLogCard half={styles.half} full={styles.full} />
         </View>
-        <View style={{ flex: 1 }}>
-          <DayLogCard style={{ flex: 1 }} />
-        </View>
+        <RingCard />
+        <WeatherCard />
+        <DebriefCard />
       </View>
-      <DebriefCard />
     </Screen>
   );
 }

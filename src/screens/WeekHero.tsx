@@ -1,28 +1,21 @@
 import { Text, View } from 'react-native';
-import { Gauge } from '../components/Gauge';
 import { WeekDots } from '../components/WeekDots';
 import { trainedDates, weekDays, weekGoal } from '../logic';
 import { useApp } from '../state';
-import { space, type } from '../theme';
+import { space, type, ui } from '../theme';
 
 export function WeekHero() {
   const { brain, finished } = useApp();
   const week = weekDays(trainedDates(brain, finished));
   const left = weekGoal - week.length;
+  const words = left > 0 ? `${left} left of ${weekGoal} workouts` : `Week goal done, ${week.length} workouts`;
   return (
-    <View style={{ marginTop: space.s, marginBottom: space.l }}>
-      <Gauge value={week.length / weekGoal} segments={Array.from({ length: weekGoal }, () => 1)} label={`${week.length} of ${weekGoal} workouts this week`}>
-        <Text maxFontSizeMultiplier={1.2} style={type.hero}>
-          {week.length}
-          <Text style={[type.num, { letterSpacing: 0 }]}>/{weekGoal}</Text>
-        </Text>
-        <Text maxFontSizeMultiplier={1.2} style={type.dim}>
-          {left > 0 ? `${left} more workout${left === 1 ? '' : 's'} this week` : 'Week goal done'}
-        </Text>
-      </Gauge>
-      <View style={{ marginTop: space.m }}>
-        <WeekDots hit={week} />
+    <View style={{ marginTop: space.l, gap: space.s }}>
+      <View accessible accessibilityLabel={`This week, ${words}`} style={[ui.between, { flexWrap: 'wrap', columnGap: space.m }]}>
+        <Text style={type.label}>This week</Text>
+        <Text style={[type.strong, { fontVariant: ['tabular-nums'] }]}>{words}</Text>
       </View>
+      <WeekDots hit={week} />
     </View>
   );
 }

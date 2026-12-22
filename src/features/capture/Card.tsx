@@ -7,7 +7,7 @@ import { Input } from '../../components/Input';
 import { haptic } from '../../lib/haptics';
 import { outbox, usePending } from '../../lib/queue';
 import { useApp } from '../../state';
-import { colors, radius, space, type, ui } from '../../theme';
+import { colors, radius, space, touch, type, ui } from '../../theme';
 import { Capture, captureOf } from './logic';
 
 export function CaptureCard() {
@@ -24,16 +24,16 @@ export function CaptureCard() {
       await outbox.add('capture', captureOf(text, new Date()));
       setText('');
       haptic('success');
-      setMessage(ready ? 'Captured' : 'Saved on your phone. Link a doc in Settings to send it.');
+      setMessage(ready ? 'Captured' : 'Saved on this phone. Add your Tasks doc in Settings to send it.');
     } catch {
-      setMessage('Could not save that on your phone. Try again.');
+      setMessage("Couldn't save that on this phone. Try again.");
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <View style={{ marginBottom: space.m }}>
+    <View>
       <View style={[ui.row, { gap: space.s }]}>
         <Input
           value={text}
@@ -42,20 +42,21 @@ export function CaptureCard() {
           placeholder="Capture a thought"
           returnKeyType="send"
           submitBehavior="submit"
-          style={{ flex: 1, minHeight: 52, borderRadius: radius.pill, paddingHorizontal: space.l }}
+          style={{ flex: 1, borderRadius: radius.pill, paddingHorizontal: space.l }}
         />
         <IconButton
           icon={ArrowUp}
-          label="Save to quick capture"
+          label="Save capture"
           onPress={save}
           disabled={!text.trim() || saving}
-          color={colors.accentInk}
-          style={{ width: 52, height: 52, borderRadius: radius.pill, backgroundColor: colors.accent }}
+          filled
+          color={text.trim() ? colors.accentInk : colors.dim}
+          style={[{ width: touch, height: touch }, text.trim() ? { backgroundColor: colors.accent } : null]}
         />
       </View>
       {pending.map((p) => (
         <View key={p.id} style={[ui.row, { marginTop: space.s, paddingLeft: space.l }]}>
-          <Text style={[type.dim, { flex: 1 }]} numberOfLines={2}>
+          <Text style={[type.caption, { flex: 1 }]} numberOfLines={2}>
             {p.payload.line}
           </Text>
           <IconButton icon={X} label="Remove this capture" color={colors.dim} onPress={() => outbox.remove(p.id)} />
