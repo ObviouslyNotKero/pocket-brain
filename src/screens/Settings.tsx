@@ -172,7 +172,7 @@ export function SettingsScreen() {
           />
           <Toggle
             label="Send workouts to this sheet"
-            detail={s.writeToSheet ? undefined : 'Turn this on once you stop logging workouts in another app, or each workout lands in the sheet twice. Until then workouts stay on this phone.'}
+            detail={s.writeToSheet ? undefined : 'Turn this on once you stop logging workouts in another app, or each workout lands in the sheet twice. Until then the newest 60 workouts stay on this phone.'}
             value={s.writeToSheet}
             onChange={(v) => setSettings({ ...s, writeToSheet: v })}
           />

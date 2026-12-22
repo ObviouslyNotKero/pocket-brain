@@ -57,11 +57,18 @@ test('only the newest 30 workouts already in the sheet stay on the phone', async
   expect(ids(await store.loadFinished())).toEqual(ids(synced(11, 40).reverse()));
 });
 
-test('workouts waiting to send or kept on the phone only are never pruned, however old', async () => {
+test('workouts waiting to send are never pruned, however old', async () => {
   const waiting = [workout('w1', 1, { synced: false }), workout('w2', 2, { synced: false })];
   const phoneOnly = [workout('t1', 3, { synced: false, trial: true }), workout('t2', 4, { synced: false, trial: true })];
   await store.saveFinished([...waiting, ...phoneOnly, ...synced(101, 140)]);
   expect(ids(await store.loadFinished())).toEqual(['w1', 'w2', 't1', 't2', ...ids(synced(111, 140))]);
+});
+
+test('only the newest 60 workouts kept on this phone only stay', async () => {
+  const phoneOnly = Array.from({ length: 70 }, (_, i) => workout(`t${i + 1}`, i + 1, { synced: false, trial: true }));
+  const waiting = workout('w', 0, { synced: false });
+  await store.saveFinished([waiting, ...phoneOnly]);
+  expect(ids(await store.loadFinished())).toEqual(['w', ...ids(phoneOnly.slice(10))]);
 });
 
 test('a workout just marked as sent stays and the oldest sent one makes room', async () => {

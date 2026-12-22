@@ -109,7 +109,7 @@ Growth, assuming 4 workouts a week, 1 brief and 1 debrief a day, 10 day log rows
 - The total nears 6 MB in about two years. After that every write fails, outbox saves included.
 - Each cache refresh rewrites the whole value: a 1.6 MB briefs value on every refresh, the whole workout list on every finish.
 - `getDoc` asks for the full Docs API JSON with no `fields` mask. OkHttp caches it too. Not measured.
-- With "Send workouts to this sheet" off, workouts stay on the phone and are never pruned: about 58 KB a month.
+- With "Send workouts to this sheet" off, workouts stay on the phone: about 58 KB a month. Since 22 Dec only the newest 60 stay (about 3 to 4 months, roughly 250 KB at most); older ones also leave Progress and records after the next history load unless the Gym log has them.
 - SQLite is never vacuumed, so Android's figure may not drop after pruning even though growth stops.
 
 ### Safe to prune and never to delete
@@ -159,7 +159,7 @@ Leave `enableBundleCompression` off: it would save about 1.6 MB after the icon f
 | Native code in the APK | 4 ABIs | arm64-v8a only | about 30 to 40 MB off (estimate) | needs a build |
 | Dex and resources | no R8 | R8 and resource shrinking on | a few MB (estimate) | needs a build |
 | On-phone data at 12 months | about 3.3 MB | about 1.2 MB | about −64% (estimate) | model in this file with the round 4a caps: one copy per cache, values over 512 KB skipped, briefs 60, journal 120 entries and 60 moods, newest 30 synced workouts |
-| Growth after 12 months | about 2.9 MB a year, nears the 6 MB cap in about two years | flat apart from unsynced and phone-only workouts | stops the cap risk | same model |
+| Growth after 12 months | about 2.9 MB a year, nears the 6 MB cap in about two years | flat: phone-only workouts capped at the newest 60, only unsent workouts can grow | stops the cap risk | same model |
 | HTTP cache of Google responses | not measured | `Cache-Control: no-store` on native requests | up to 10 MB (estimate) | needs the phone |
 
 The APK size itself and Android's app storage figures need a build and the phone; see "Needs a real build or the phone" above.

@@ -42,18 +42,22 @@ let activeTurn = 0;
 let finishing: Promise<void> = Promise.resolve();
 
 const sentKept = 30;
+const phoneKept = 60;
 
 const inSheet = (f: FinishedWorkout) => f.synced && !f.trial;
 
-function prune(all: FinishedWorkout[]): FinishedWorkout[] {
-  const newest = new Set(
-    all
-      .filter(inSheet)
+const newest = (list: FinishedWorkout[], keep: number) =>
+  new Set(
+    [...list]
       .reverse()
       .sort((a, b) => b.endedAt - a.endedAt)
-      .slice(0, sentKept),
+      .slice(0, keep),
   );
-  return all.filter((f) => !inSheet(f) || newest.has(f));
+
+function prune(all: FinishedWorkout[]): FinishedWorkout[] {
+  const sent = newest(all.filter(inSheet), sentKept);
+  const phone = newest(all.filter((f) => f.trial), phoneKept);
+  return all.filter((f) => (inSheet(f) ? sent.has(f) : f.trial ? phone.has(f) : true));
 }
 
 async function writeFinished(list: FinishedWorkout[]) {
