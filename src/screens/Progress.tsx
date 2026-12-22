@@ -1,60 +1,47 @@
 import { useRouter } from 'expo-router';
-import { Dumbbell } from 'lucide-react-native';
+import { ChevronDown, ChevronUp } from 'lucide-react-native';
 import { Fragment, useState } from 'react';
 import { Text, View } from 'react-native';
-import { Button } from '../components/Button';
-import { Card } from '../components/Card';
 import { Bars } from '../components/Charts';
+import { EmptyState } from '../components/EmptyState';
+import { Divider, ListRow } from '../components/List';
+import { Metric } from '../components/Metric';
 import { Screen } from '../components/Screen';
-import { Delta, Fact, MetricTile } from '../components/Tiles';
 import { dayWords, fmtKg } from '../logic';
 import { useApp } from '../state';
-import { hues, space, type, ui } from '../theme';
+import { colors, space, type, ui } from '../theme';
 import { Point, Pr } from '../types';
+import { change, count } from '../words';
 
-function Detail({ name, points, pr }: { name: string; points: Point[]; pr?: Pr }) {
-  const values = points.map((p) => p.value);
-  const max = Math.max(...values);
-  const min = Math.min(...values);
+const trend = (points: Point[]) => {
+  const diff = points.length > 1 ? change(points[0].value, points[points.length - 1].value) : null;
+  return diff ? `${diff} over ${count(points.length, 'workout')}` : null;
+};
+
+function Detail({ points, pr }: { points: Point[]; pr?: Pr }) {
   const first = points[0];
   const last = points[points.length - 1];
+  const many = points.length > 7;
   return (
-    <Card>
-      <Text style={type.strong}>{name}</Text>
-      <View style={[ui.row, { alignItems: 'flex-end', gap: space.m, marginBottom: space.m }]}>
-        <Text style={type.display}>
-          {`${fmtKg(last.value)} `}
-          <Text style={type.dim}>kg</Text>
-        </Text>
-        {points.length > 1 ? (
-          <View style={{ paddingBottom: space.m }}>
-            <Delta from={first.value} to={last.value} />
-          </View>
-        ) : null}
-      </View>
+    <View style={{ paddingBottom: space.l }}>
+      <Metric size="display" value={fmtKg(last.value)} unit="kg" compare={trend(points) ?? dayWords(last.date)} style={{ marginBottom: space.l }} />
       <Bars
-        label={`${points.length} sessions, from ${fmtKg(first.value)} to ${fmtKg(last.value)} kg`}
-        data={points.map((p, i) => ({ key: `${p.date}${i}`, value: p.value, text: points.length <= 7 ? fmtKg(p.value) : undefined }))}
-        highlight={values.lastIndexOf(max)}
-        from={max === min ? 0 : min - (max - min) * 0.25}
+        label={`${count(points.length, 'workout')}, from ${fmtKg(first.value)} to ${fmtKg(last.value)} kg`}
+        data={points.map((p, i) => ({ key: `${p.date}${i}`, value: p.value, text: !many || i === 0 || i === points.length - 1 ? fmtKg(p.value) : undefined }))}
+        highlight={points.length - 1}
         height={104}
       />
       <View style={[ui.between, { marginTop: space.s }]}>
-        <Text style={type.label}>{dayWords(first.date)}</Text>
-        {points.length > 1 ? <Text style={type.label}>{dayWords(last.date)}</Text> : null}
+        <Text style={type.small}>{dayWords(first.date)}</Text>
+        {points.length > 1 ? <Text style={type.small}>{dayWords(last.date)}</Text> : null}
       </View>
       {pr ? (
-        <>
-          <View style={[ui.wrap, { marginTop: space.m }]}>
-            <Fact text={`Heaviest ${fmtKg(pr.weight)} kg x ${pr.reps}`} />
-            <Fact text={`Best estimate ${fmtKg(pr.e1rm)} kg`} />
-          </View>
-          <Text style={[type.dim, { marginTop: space.s }]}>
-            From {pr.e1rmSet} on {dayWords(pr.date)}.
-          </Text>
-        </>
+        <View style={[ui.wrap, { gap: space.xl, marginTop: space.l }]}>
+          <Metric size="inline" label="Heaviest set" value={`${fmtKg(pr.weight)} kg × ${pr.reps}`} />
+          <Metric size="inline" label="Best estimated max" value={`${fmtKg(pr.e1rm)} kg`} compare={`${pr.e1rmSet}, ${dayWords(pr.date)}`} />
+        </View>
       ) : null}
-    </Card>
+    </View>
   );
 }
 
@@ -65,40 +52,31 @@ export function Progress() {
     .filter((n) => brain.series[n].length > 0)
     .sort((a, b) => (brain.last[b]?.date ?? '').localeCompare(brain.last[a]?.date ?? ''));
   const [open, setOpen] = useState<string | null>(names[0] ?? null);
-  const rows = Array.from({ length: Math.ceil(names.length / 2) }, (_, i) => names.slice(i * 2, i * 2 + 2));
 
   return (
-    <Screen title="Progress" subtitle="Best estimated one-rep max per session, last 24 sessions">
+    <Screen title="Progress" subtitle="Estimated one-rep max, last 24 workouts">
       {names.length === 0 ? (
-        <Card>
-          <Text style={[type.dim, { marginBottom: space.m }]}>{account ? 'Finish a workout with weight and reps to see your progress here.' : 'Sign in with Google to load your history, or finish a workout to start one.'}</Text>
-          <Button title={account ? 'Go to Gym' : 'Sign in'} kind="ghost" onPress={account ? () => router.navigate('/gym') : signIn} />
-        </Card>
+        <EmptyState
+          text={account ? 'Finish a workout with weight and reps to see progress here.' : 'Sign in with Google to load your history, or finish a workout to start one.'}
+          action={{ title: account ? 'Go to Gym' : 'Sign in', onPress: account ? () => router.navigate('/gym') : signIn }}
+        />
       ) : null}
-      {rows.map((row) => {
-        const shown = row.find((n) => n === open);
+      {names.map((n, i) => {
+        const points = brain.series[n];
+        const shown = n === open;
+        const Icon = shown ? ChevronUp : ChevronDown;
         return (
-          <Fragment key={row[0]}>
-            <View style={[ui.row, { gap: space.m, alignItems: 'stretch' }]}>
-              {row.map((n) => {
-                const points = brain.series[n];
-                return (
-                  <MetricTile
-                    key={n}
-                    title={n}
-                    value={fmtKg(points[points.length - 1].value)}
-                    unit="kg"
-                    icon={Dumbbell}
-                    hue={hues.gym}
-                    points={points.slice(-5).map((p) => p.value)}
-                    selected={n === open}
-                    onPress={() => setOpen(n === open ? null : n)}
-                  />
-                );
-              })}
-              {row.length === 1 ? <View style={{ flex: 1 }} /> : null}
-            </View>
-            {shown ? <Detail name={shown} points={brain.series[shown]} pr={brain.prs[shown]} /> : null}
+          <Fragment key={n}>
+            {i > 0 ? <Divider /> : null}
+            <ListRow
+              label={n}
+              detail={shown ? undefined : [`${fmtKg(points[points.length - 1].value)} kg`, trend(points)].filter(Boolean).join(', ')}
+              accessory={<Icon size={20} color={colors.dim} />}
+              chevron={false}
+              accessibilityHint={shown ? 'Hides the chart' : 'Shows the chart'}
+              onPress={() => setOpen(shown ? null : n)}
+            />
+            {shown ? <Detail points={points} pr={brain.prs[n]} /> : null}
           </Fragment>
         );
       })}

@@ -1,21 +1,22 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Check, Layers, Timer, Trophy, Weight } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 import { Button } from '../components/Button';
-import { Card } from '../components/Card';
+import { Waiting } from '../components/Card';
+import { EmptyState } from '../components/EmptyState';
+import { List, ListRow, Section } from '../components/List';
+import { Metric } from '../components/Metric';
 import { Screen } from '../components/Screen';
-import { StatTile } from '../components/Tiles';
 import { dayLabel, fromYmd } from '../dates';
 import { compact, fmtKg } from '../logic';
 import { useApp } from '../state';
-import { colors, radius, space, type, ui } from '../theme';
+import { colors, space, type, ui } from '../theme';
 import { DoneSet } from '../types';
-import { sendState } from './Gym';
+import { count } from '../words';
 
 const show = (s: DoneSet) => {
   if (s.seconds != null) return `${s.seconds}s`;
-  if (s.meters != null) return `${fmtKg(s.weight)} kg x ${s.meters} m`;
-  if (s.weight) return `${fmtKg(s.weight)} kg x ${s.reps ?? ''}`;
+  if (s.meters != null) return `${fmtKg(s.weight)} kg × ${s.meters} m`;
+  if (s.weight) return `${fmtKg(s.weight)} kg × ${s.reps ?? ''}`;
   return `${s.reps ?? ''} reps`;
 };
 
@@ -27,47 +28,47 @@ export function Summary() {
   if (!f) {
     return (
       <Screen title="Workout">
-        <Text style={type.dim}>This workout is no longer on your phone. Your sheet still has it if it was sent.</Text>
+        <EmptyState text="This workout is no longer on this phone. If it was sent, your Gym log still has it." />
       </Screen>
     );
   }
   const groups = new Map<string, DoneSet[]>();
   for (const s of f.sets) groups.set(s.exercise, [...(groups.get(s.exercise) ?? []), s]);
+  const facts = [f.mins ? `${f.mins} min` : null, count(f.workSets, 'set'), count(f.exercises, 'exercise')].filter(Boolean).join(', ');
   return (
-    <Screen title={f.title} aside={dayLabel(fromYmd(f.date))} subtitle={`${f.start}${f.end ? ` to ${f.end}` : ''}, ${sendState(f)}`}>
-      <View style={[ui.row, { gap: space.m, alignItems: 'stretch' }]}>
-        <StatTile icon={Timer} value={String(f.mins)} caption="minutes" />
-        <StatTile icon={Layers} value={String(f.workSets)} caption="sets" />
-        <StatTile icon={Weight} value={compact(f.volume)} caption="kg volume" />
-      </View>
+    <Screen title={f.title} aside={dayLabel(fromYmd(f.date))} subtitle={`${f.start}${f.end ? ` to ${f.end}` : ''}`}>
+      {f.volume > 0 ? <Metric size="display" value={compact(f.volume)} unit="kg" label="Volume" compare={facts} /> : <Metric size="display" value={String(f.workSets)} unit={f.workSets === 1 ? 'set' : 'sets'} compare={f.mins ? `${f.mins} min` : undefined} />}
+      {f.trial ? <Text style={[type.caption, { marginTop: space.s }]}>Kept on this phone only.</Text> : f.synced ? <Text style={[type.caption, { marginTop: space.s }]}>Sent to your Gym log.</Text> : <Waiting count={1} />}
       {f.newPrs.length > 0 ? (
-        <Card title="New records" icon={Trophy} hue={colors.warn}>
-          {f.newPrs.map((p) => (
-            <Text key={p} style={type.body}>
-              {p}
-            </Text>
-          ))}
-        </Card>
-      ) : null}
-      {[...groups].map(([name, sets]) => (
-        <Card key={name}>
-          <Text style={[type.strong, { marginBottom: space.m }]}>{name}</Text>
-          <View style={ui.wrap}>
-            {sets.map((s) => (
-              <View key={`${name}${s.setNo}`} style={[ui.row, { gap: space.s, minHeight: 36, paddingHorizontal: space.m, borderRadius: radius.pill, backgroundColor: colors.raised }]}>
-                <Text style={[type.label, s.type === 'warmup' ? { color: colors.warn } : null]}>{s.type === 'warmup' ? 'W' : s.setNo}</Text>
-                <Text style={[type.strong, { fontSize: 14, fontVariant: ['tabular-nums'] }]}>{show(s)}</Text>
-              </View>
+        <Section title={f.newPrs.length === 1 ? 'New record' : `${f.newPrs.length} new records`}>
+          <List>
+            {f.newPrs.map((p) => (
+              <ListRow key={p} label={p} />
             ))}
-          </View>
-        </Card>
-      ))}
-      {f.notes ? (
-        <Card title="Notes">
-          <Text style={type.body}>{f.notes}</Text>
-        </Card>
+          </List>
+        </Section>
       ) : null}
-      <Button title="Done" icon={Check} onPress={() => router.navigate('/gym')} style={{ marginTop: space.s }} />
+      <Section title="Sets">
+        <List>
+          {[...groups].map(([name, sets]) => (
+            <View key={name} style={{ paddingVertical: space.s }}>
+              <Text style={[type.strong, { marginBottom: space.xs }]}>{name}</Text>
+              {sets.map((s) => (
+                <View key={`${name}${s.setNo}`} style={[ui.row, { gap: space.m }]}>
+                  <Text style={[type.label, { width: space.l, color: s.type === 'warmup' ? colors.dim : colors.text }]}>{s.type === 'warmup' ? 'W' : s.setNo}</Text>
+                  <Text style={[type.body, { fontVariant: ['tabular-nums'] }]}>{show(s)}</Text>
+                </View>
+              ))}
+            </View>
+          ))}
+        </List>
+      </Section>
+      {f.notes ? (
+        <Section title="Notes">
+          <Text style={type.body}>{f.notes}</Text>
+        </Section>
+      ) : null}
+      <Button title="Done" onPress={() => router.navigate('/gym')} style={{ marginTop: space.xl }} />
     </Screen>
   );
 }
