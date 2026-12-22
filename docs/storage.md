@@ -133,7 +133,7 @@ Growth, assuming 4 workouts a week, 1 brief and 1 debrief a day, 10 day log rows
 | Store each brief line once | `features/debrief/briefs.ts` | About 40% of the briefs cache | Optional; check every consumer |
 | `Cache-Control: no-store` on Google requests (not `cache: 'no-store'`, which adds a cache-busting query) | `lib/net.ts`, native only | Up to 10 MB of HTTP cache | Needs the phone |
 | `fields` mask on `getDoc` | `lib/docs.ts` | Smaller Docs responses and faster refresh | Needs a real doc |
-| Settings storage line and a safe Clear cache | New `lib/usage.ts`, `forgetRemote()` in `lib/remote.ts` | Shows data and cache size; clears only allow-listed cache keys | Round 4b, after the restyle |
+| Settings storage line and a safe Clear cache | `lib/usage.ts` (done in 4a), `features/storage` | Shows data and cache size; clears only `pb.remote.` keys | Round 4b, in progress |
 
 Leave `enableBundleCompression` off: it would save about 1.6 MB after the icon fix, but it can slow startup. Every native change above needs a new APK because of the fingerprint runtime policy.
 
@@ -150,3 +150,16 @@ Leave `enableBundleCompression` off: it would save about 1.6 MB after the icon f
 
 | Measure | Baseline (20 Dec) | After | Change | How measured |
 | --- | --- | --- | --- | --- |
+| Hermes bytecode in an Android export (`.hbc`) | 4,745,684 B | 2,736,988 B | −2,008,696 B (−42.3%) | `expo export -p android --source-maps`, byte count |
+| Same, gzip −9 (what an update downloads) | 1,549,080 B | 1,159,696 B | −25.1% | gzip −9 of the `.hbc` |
+| JS bundle embedded in the APK | 4,432,702 B | 2,075,994 B | −2,356,708 B (−53.2%) | `expo export:embed`, stored uncompressed in the APK |
+| Assets shipped with each update | 29 files, 316,946 B | 26 files, 22,750 B | −92.8% | `metadata.json` of the export; fonts now embedded at build time |
+| Modules left in the bundle | 3,681 | 1,443 | −60.8% | source map; lucide icons 2,214 to 84 |
+| Web demo JS | 3,910,219 B | 1,593,360 B | −59.3% | `expo export -p web` |
+| Native code in the APK | 4 ABIs | arm64-v8a only | about 30 to 40 MB off (estimate) | needs a build |
+| Dex and resources | no R8 | R8 and resource shrinking on | a few MB (estimate) | needs a build |
+| On-phone data at 12 months | about 3.3 MB | about 1.2 MB | about −64% (estimate) | model in this file with the round 4a caps: one copy per cache, values over 512 KB skipped, briefs 60, journal 120 entries and 60 moods, newest 30 synced workouts |
+| Growth after 12 months | about 2.9 MB a year, nears the 6 MB cap in about two years | flat apart from unsynced and phone-only workouts | stops the cap risk | same model |
+| HTTP cache of Google responses | not measured | `Cache-Control: no-store` on native requests | up to 10 MB (estimate) | needs the phone |
+
+The APK size itself and Android's app storage figures need a build and the phone; see "Needs a real build or the phone" above.
