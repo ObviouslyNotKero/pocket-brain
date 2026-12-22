@@ -1,20 +1,23 @@
-import { Check, Minus, Plus, Search, Utensils, X } from 'lucide-react-native';
+import { Minus, Plus, Search, X } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Button, Chip, IconButton } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { Input } from '../../components/Input';
+import { List, ListRow } from '../../components/List';
 import { tz } from '../../dates';
 import { haptic } from '../../lib/haptics';
 import { outbox } from '../../lib/queue';
 import { useApp } from '../../state';
-import { colors, hues, space, type, ui } from '../../theme';
+import { colors, space, touch, type, ui } from '../../theme';
 import { Amount } from './Amount';
 import { afterMeal, Amounts, blankDraft, Draft, fmt, Food, LogEntry, Macro, macroInfo, mealAt, meals, pickFood, readDraft, recentFoods, searchFoods, sentence, setField, setName, stepQty, tidy } from './logic';
 
 type Props = { now: Date; foods: Food[]; log: LogEntry[]; eaten: Record<Macro, number> | null; targets: Amounts };
 
 const about = (f: Food) => [f.kcal == null ? '' : `${fmt(tidy('kcal', f.kcal))} kcal`, f.serving].filter(Boolean).join(', ');
+
+const fieldLabel = (m: Macro) => `${macroInfo[m].label} (${macroInfo[m].unit})${m === 'kcal' ? ', required' : ''}`;
 
 export function MealForm({ now, foods, log, eaten, targets }: Props) {
   const { setMessage } = useApp();
@@ -36,6 +39,7 @@ export function MealForm({ now, foods, log, eaten, targets }: Props) {
     const read = readDraft(draft, new Date(), tz());
     if (!read.ok) {
       setProblem(read.problem);
+      haptic('reject');
       return;
     }
     busy.current = true;
@@ -45,7 +49,7 @@ export function MealForm({ now, foods, log, eaten, targets }: Props) {
       change(blankDraft);
       haptic('success');
     } catch {
-      setMessage("Couldn't save that meal on your phone. Check today's meals before you try again.");
+      setMessage("Couldn't save that meal on this phone. Check today's meals before you try again.");
     }
     busy.current = false;
     setSaving(false);
@@ -53,91 +57,67 @@ export function MealForm({ now, foods, log, eaten, targets }: Props) {
 
   const field = (m: Macro) => (
     <View key={m} style={{ flex: 1 }}>
-      <Input
-        label={`${macroInfo[m].label} (${macroInfo[m].unit})`}
-        placeholder={m === 'kcal' ? 'Needed' : 'Optional'}
-        value={draft.fields[m]}
-        onChangeText={(s) => change(setField(draft, m, s))}
-        keyboardType="decimal-pad"
-      />
+      <Input label={fieldLabel(m)} value={draft.fields[m]} onChangeText={(s) => change(setField(draft, m, s))} keyboardType="decimal-pad" />
     </View>
   );
 
   const open = draft.name !== '' || Object.values(draft.fields).some(Boolean);
 
   return (
-    <View>
+    <Card>
+      <Text style={[type.label, { marginBottom: space.s }]}>What you ate</Text>
       <View style={{ marginBottom: space.m, justifyContent: 'center' }}>
         <Input
-          accessibilityLabel="Food"
-          placeholder="Search or log a food"
+          accessibilityLabel="What you ate"
+          placeholder="Search foods or type a new one"
           value={draft.name}
           onChangeText={(s) => change(setName(draft, s))}
           autoCorrect={false}
-          style={{ minHeight: 52, paddingLeft: 48, paddingRight: open ? 52 : space.m }}
+          style={{ paddingLeft: space.xxl, paddingRight: open ? space.xxl : space.m }}
         />
         <View style={{ position: 'absolute', left: space.m, pointerEvents: 'none' }}>
           <Search size={20} color={colors.dim} strokeWidth={2.25} />
         </View>
         {open ? <IconButton icon={X} label="Clear this meal" color={colors.dim} disabled={saving} onPress={() => change(blankDraft)} style={{ position: 'absolute', right: space.xs }} /> : null}
       </View>
-        <Card title="Log a meal" icon={Utensils} hue={hues.food}>
-          {hits.length > 0 ? (
-            <View style={{ marginTop: -space.s, marginBottom: space.m }}>
-              {hits.map((f, i) => (
-                <Pressable
-                  key={`${i}:${f.name}`}
-                  accessibilityRole="button"
-                  onPress={() => change(pickFood(draft, f))}
-                  style={({ pressed }) => [ui.row, { gap: space.m, minHeight: 52, paddingVertical: space.s, borderBottomWidth: 1, borderColor: colors.line, opacity: pressed ? 0.7 : 1 }]}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text style={type.strong} numberOfLines={3}>
-                      {f.name}
-                    </Text>
-                    {about(f) ? (
-                      <Text style={type.dim} numberOfLines={2}>
-                        {about(f)}
-                      </Text>
-                    ) : null}
-                  </View>
-                  <Plus size={20} color={colors.dim} />
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
-          {draft.base ? (
-            <View style={[ui.tile, ui.between, { marginBottom: space.m, gap: space.m }]}>
-              <Text style={[type.dim, { flex: 1 }]}>{draft.base.serving || '1 serving'}</Text>
-              <View style={[ui.row, { gap: space.xs }]}>
-                <IconButton icon={Minus} label="Less" disabled={draft.qty <= 0.5} onPress={() => change(stepQty(draft, -0.5))} style={{ backgroundColor: colors.capsule }} />
-                <Text accessibilityLabel={`Quantity ${draft.qty}`} accessibilityLiveRegion="polite" style={[type.num, { minWidth: 48, textAlign: 'center' }]}>
-                  {draft.qty}
-                </Text>
-                <IconButton icon={Plus} label="More" onPress={() => change(stepQty(draft, 0.5))} style={{ backgroundColor: colors.capsule }} />
-              </View>
-            </View>
-          ) : null}
-          <View style={ui.row}>{field('kcal')}</View>
-          <View style={[ui.row, { alignItems: 'flex-end', gap: space.s }]}>{(['protein_g', 'carbs_g', 'fat_g'] as const).map(field)}</View>
-          <View style={[ui.wrap, { marginBottom: space.m }]}>
-            {meals.map((m) => (
-              <Chip key={m} label={sentence(m)} selected={(draft.meal ?? mealAt(now)) === m} onPress={() => change({ ...draft, meal: m })} />
-            ))}
-          </View>
-          {after ? (
-            <View style={{ marginBottom: space.m }}>
-              <Text style={type.dim}>After this meal</Text>
-              <Amount value={after} />
-            </View>
-          ) : null}
-          {problem ? (
-            <Text accessibilityLiveRegion="polite" style={[type.dim, { color: colors.danger, marginBottom: space.m }]}>
-              {problem}
+      {hits.length > 0 ? (
+        <List style={{ marginTop: -space.s, marginBottom: space.m }}>
+          {hits.map((f, i) => (
+            <ListRow key={`${i}:${f.name}`} label={f.name} detail={about(f) || undefined} accessory={<Plus size={20} color={colors.dim} />} chevron={false} onPress={() => change(pickFood(draft, f))} />
+          ))}
+        </List>
+      ) : null}
+      {draft.base ? (
+        <View style={[ui.between, { marginBottom: space.m, gap: space.m }]}>
+          <Text style={[type.caption, { flex: 1 }]}>{draft.base.serving || '1 serving'}</Text>
+          <View style={[ui.row, { gap: space.xs }]}>
+            <IconButton icon={Minus} label="Half a serving less" filled disabled={draft.qty <= 0.5} onPress={() => change(stepQty(draft, -0.5))} />
+            <Text accessibilityLabel={`Quantity ${draft.qty}`} accessibilityLiveRegion="polite" style={[type.metric, { minWidth: touch, textAlign: 'center' }]}>
+              {draft.qty}
             </Text>
-          ) : null}
-          <Button title="Log meal" icon={Check} onPress={save} disabled={saving} />
-        </Card>
-    </View>
+            <IconButton icon={Plus} label="Half a serving more" filled onPress={() => change(stepQty(draft, 0.5))} />
+          </View>
+        </View>
+      ) : null}
+      <View style={ui.row}>{field('kcal')}</View>
+      <View style={[ui.row, { alignItems: 'flex-end', gap: space.s }]}>{(['protein_g', 'carbs_g', 'fat_g'] as const).map(field)}</View>
+      <View style={[ui.wrap, { marginBottom: space.m }]}>
+        {meals.map((m) => (
+          <Chip key={m} label={sentence(m)} selected={(draft.meal ?? mealAt(now)) === m} onPress={() => change({ ...draft, meal: m })} />
+        ))}
+      </View>
+      {after ? (
+        <View style={{ marginBottom: space.m, gap: space.xs }}>
+          <Text style={type.caption}>After this meal</Text>
+          <Amount value={after} />
+        </View>
+      ) : null}
+      {problem ? (
+        <Text accessibilityLiveRegion="polite" style={[type.caption, { color: colors.danger, marginBottom: space.m }]}>
+          {problem}
+        </Text>
+      ) : null}
+      <Button title="Log meal" onPress={save} disabled={saving} />
+    </Card>
   );
 }
