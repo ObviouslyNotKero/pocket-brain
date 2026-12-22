@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Button } from '../../components/Button';
@@ -18,7 +19,7 @@ import { BriefEntry } from './BriefCards';
 import { withBriefs } from './briefs';
 import { EntryBody, EntryCard, UndoButton } from './EntryCard';
 import { DebriefForm } from './Form';
-import { canSave, dayName, debriefDay, Entry, eveningsOn, hasDebrief, isTouched, Kind, toDebrief, undoFor } from './logic';
+import { canSave, dayName, debriefDay, Entry, eveningsOn, hasDebrief, isTouched, Kind, toDebrief, topBrief, undoFor } from './logic';
 import { MoodStrip } from './MoodStrip';
 import { useBriefs } from './useBriefs';
 import { useDraft } from './useDraft';
@@ -26,6 +27,7 @@ import { useJournal } from './useJournal';
 
 const page = 10;
 const settle = 1000;
+const clock = () => Date.now();
 
 const emptyText = {
   morning: 'No briefs yet. Add your Briefs doc in Settings, or a heading like “Thu 17 Dec brief” to your Journal doc.',
@@ -53,6 +55,7 @@ export function DebriefScreen() {
   const { setMessage } = useApp();
   const { draft, change, clear } = useDraft();
   const now = new Date(useNow());
+  const { brief: asked } = useLocalSearchParams<{ brief?: string }>();
   const [picked, setPicked] = useState<{ day: string; on: string } | null>(null);
   const [another, setAnother] = useState<string | null>(null);
   const [filter, setFilter] = useState<Kind | null>(null);
@@ -93,7 +96,7 @@ export function DebriefScreen() {
     setSaving(true);
     try {
       await outbox.add('debrief', toDebrief(draft, day));
-      savedAt.current = Date.now();
+      savedAt.current = clock();
       setPicked({ day, on: due });
       setAnother(null);
       clear();
@@ -119,7 +122,7 @@ export function DebriefScreen() {
   };
 
   const addAnother = () => {
-    if (Date.now() - savedAt.current < settle) return;
+    if (clock() - savedAt.current < settle) return;
     setPicked({ day, on: due });
     setAnother(day);
     clear();
@@ -127,7 +130,8 @@ export function DebriefScreen() {
 
   const shownOnTop = ready && !showForm ? existing : [];
   const entries = withBriefs(journal.entries, briefs.list);
-  const listed = entries.filter((e) => !shownOnTop.includes(e));
+  const top = topBrief(entries, now, { drafting: unsaved, asked: asked === today });
+  const listed = entries.filter((e) => !shownOnTop.includes(e) && e !== top);
   const list = keyed(listed.filter((e) => !filter || e.kind === filter));
   const known = !!remote.data || entries.length > 0;
   const empty = filter === 'morning' && briefs.list ? emptyText.linkedMorning : emptyText[filter ?? 'all'];
@@ -143,6 +147,11 @@ export function DebriefScreen() {
           <ConnectPrompt source={source} link="journal" what="save and read your debriefs" />
         </Card>
       )}
+      {top ? (
+        <List style={{ marginBottom: space.l }}>
+          <BriefEntry entry={top} now={now} newest />
+        </List>
+      ) : null}
       {ready && draft && showForm ? <DebriefForm draft={draft} day={day} days={days} now={now} saving={saving} onDay={pickDay} onChange={change} onSave={save} /> : null}
       {shownOnTop.length > 0 ? (
         <Card title="Evening debrief">

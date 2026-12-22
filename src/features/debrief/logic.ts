@@ -270,6 +270,13 @@ export function cardState(journal: Journal | null, now: Date, briefs: Entry[] | 
   return brief ? { show: 'morning', brief } : null;
 }
 
+export function topBrief(entries: Entry[], now: Date, { drafting, asked }: { drafting: boolean; asked: boolean }): Entry | null {
+  const hour = now.getHours();
+  const daytime = hour >= 4 && hour < 18;
+  if (!asked && (!daytime || drafting)) return null;
+  return entries.find((e) => e.kind === 'morning' && e.date === ymd(now)) ?? null;
+}
+
 export type StripDay = { date: string; mood: number | null };
 
 export function moodStrip(moods: Mood[], now: Date): { days: StripDay[]; summary: string } {

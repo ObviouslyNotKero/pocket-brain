@@ -8,7 +8,7 @@ import { createOutbox, OutboxItem } from '../../../lib/outbox';
 import { peek, refreshRemote } from '../../../lib/remote';
 import { Settings } from '../../../types';
 import { debriefRequests } from '../insert';
-import { absorb, canSave, cardState, dayIn, debriefDay, Debrief, emptyDraft, emptyJournal, Journal, moodStrip, parseJournal, toDebrief, undoFor, withPending } from '../logic';
+import { absorb, canSave, cardState, dayIn, debriefDay, Debrief, emptyDraft, emptyJournal, Entry, Journal, moodStrip, parseJournal, toDebrief, topBrief, undoFor, withPending } from '../logic';
 import { journalKey, sendDebrief } from '../send';
 
 const id = demoIds.journal;
@@ -268,6 +268,21 @@ test('the Today card asks in the evening, shows the brief in the morning and is 
   expect(cardState(briefed, at(18))).toEqual({ show: 'evening' });
   expect(cardState(filled, at(18))).toBeNull();
   expect(cardState(filled, new Date(2026, 11, 19, 1))).toBeNull();
+});
+
+test('before evening the journal opens on today\'s brief unless a debrief is being written', () => {
+  const at = (hour: number) => new Date(2026, 11, 20, hour, 30);
+  const entry = (date: string, kind: Entry['kind']): Entry => ({ date, kind, title: kind, fields: [], lines: ['Dry and mild'] });
+  const brief = entry('2026-12-20', 'morning');
+  const entries = [entry('2026-12-20', 'evening'), brief, entry('2026-12-19', 'morning')];
+  const idle = { drafting: false, asked: false };
+  expect(topBrief(entries, at(9), idle)).toBe(brief);
+  expect(topBrief(entries, at(17), idle)).toBe(brief);
+  expect(topBrief(entries, at(18), idle)).toBeNull();
+  expect(topBrief(entries, at(2), idle)).toBeNull();
+  expect(topBrief(entries, at(9), { drafting: true, asked: false })).toBeNull();
+  expect(topBrief(entries, at(20), { drafting: true, asked: true })).toBe(brief);
+  expect(topBrief(entries.filter((e) => e !== brief), at(9), idle)).toBeNull();
 });
 
 test('the mood strip covers 14 days ending today', () => {

@@ -3,6 +3,7 @@ import { Pressable, Text } from 'react-native';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { space, touch, type } from '../../theme';
+import { ymd } from '../../dates';
 import { useNow } from '../../useNow';
 import { weatherOf } from './briefs';
 import { cardState } from './logic';
@@ -20,6 +21,7 @@ export function DebriefCard() {
   const state = cardState(journalReady ? journal : null, new Date(now), briefsReady ? briefs.list : null);
   if (!state) return null;
   const open = () => router.push('/journal');
+  const openBrief = () => router.push({ pathname: '/journal', params: { brief: ymd(new Date(now)) } });
   if (state.show === 'evening') {
     return (
       <Card title="Evening debrief">
@@ -42,14 +44,14 @@ export function DebriefCard() {
             {line.text}
           </Text>
         ))}
-        <Pressable accessibilityRole="link" onPress={open} style={({ pressed }) => ({ minHeight: touch, justifyContent: 'center', marginTop: space.xs, opacity: pressed ? 0.7 : 1 })}>
+        <Pressable accessibilityRole="link" onPress={openBrief} style={({ pressed }) => ({ minHeight: touch, justifyContent: 'center', marginTop: space.xs, opacity: pressed ? 0.7 : 1 })}>
           <Text style={type.link}>Full brief in Journal</Text>
         </Pressable>
       </Card>
     );
   }
   return (
-    <Card title="Morning brief" onOpen={open}>
+    <Card title="Morning brief" onOpen={openBrief}>
       <Text style={type.body} numberOfLines={8}>
         {state.brief.lines.join('\n')}
       </Text>
