@@ -178,8 +178,8 @@ export function DebriefScreen() {
           </Section>
         </>
       ) : null}
-      <Problem text={remote.error} />
-      <Problem text={briefs.remote.error && `Briefs doc, ${briefs.remote.error}`} />
+      <Problem subject="your Journal doc" text={remote.error} />
+      <Problem subject="your Briefs doc" text={briefs.remote.error} />
       {!known && remote.loading ? <Text style={[type.caption, { marginTop: space.m }]}>Loading your journal</Text> : null}
       {known && list.length === 0 ? <EmptyState text={shownOnTop.length > 0 && filter !== 'morning' ? 'Earlier entries show up here.' : empty} style={{ marginTop: space.s }} /> : null}
       <List style={{ marginTop: space.s }}>

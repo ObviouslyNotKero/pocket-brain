@@ -38,7 +38,7 @@ export function DayLogCard({ half, full }: { half?: StyleProp<ViewStyle>; full?:
         <Text style={type.caption}>{loading && !loaded ? 'Loading your day log' : 'Nothing logged today.'}</Text>
       ) : null}
       <Waiting count={waiting} />
-      <Problem text={error} />
+      <Problem subject="your Day log sheet" text={error} />
     </Card>
   );
 }
