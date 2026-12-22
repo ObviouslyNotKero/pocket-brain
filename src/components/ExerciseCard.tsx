@@ -2,7 +2,7 @@ import { Check, Ellipsis } from 'lucide-react-native';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { fmtSet, nudge, previousFor, setLabel } from '../logic';
 import { useApp } from '../state';
-import { colors, radius, space, touch, type, ui } from '../theme';
+import { colors, radius, space, stroke, touch, type, ui } from '../theme';
 import { LiveExercise, LiveSet, SetType } from '../types';
 import { Button, IconButton } from './Button';
 
@@ -108,9 +108,11 @@ export function ExerciseCard({ ex, onSet, onTick, onCycle, onRemoveSet, onAddSet
               accessibilityLabel={`Set ${label} done`}
               accessibilityState={{ checked: s.done }}
               onPress={() => onTick(i)}
-              style={({ pressed }) => ({ width: touch, height: touch, borderRadius: radius.field, alignItems: 'center', justifyContent: 'center', backgroundColor: s.done ? colors.good : colors.raised, opacity: pressed ? 0.7 : 1 })}
+              style={({ pressed }) => ({ width: touch, height: touch, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
             >
-              <Check size={24} color={s.done ? colors.accentInk : colors.dim} strokeWidth={2.25} />
+              <View style={{ width: space.xl, height: space.xl, borderRadius: radius.pill, borderWidth: s.done ? 0 : stroke.hair, borderColor: colors.faint, backgroundColor: s.done ? colors.good : colors.bg, alignItems: 'center', justifyContent: 'center' }}>
+                <Check size={20} color={s.done ? colors.accentInk : colors.faint} strokeWidth={2.25} />
+              </View>
             </Pressable>
           </View>
         );

@@ -4,10 +4,12 @@ import { Button } from '../../components/Button';
 import { ListRow } from '../../components/List';
 import { haptic } from '../../lib/haptics';
 import { clearCache, storageUsed, Usage } from '../../lib/usage';
+import { useApp } from '../../state';
 import { space } from '../../theme';
 import { describeUsage } from './logic';
 
 export function StorageRow() {
+  const { setMessage } = useApp();
   const [usage, setUsage] = useState<Usage | null>(null);
   const [clearing, setClearing] = useState(false);
 
@@ -24,6 +26,7 @@ export function StorageRow() {
     setUsage(await storageUsed());
     setClearing(false);
     void haptic(cleared ? 'success' : 'reject');
+    if (cleared) setMessage('Cache cleared. It loads again from Google.');
   };
 
   const ask = () =>

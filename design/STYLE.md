@@ -77,7 +77,7 @@ Shadows vanish on black and blur is slow on Android, so depth comes from three t
 
 1. **Level 0, `bg`.** Everything sits here by default.
 2. **A hairline.** One 1 dp `hairline` edge marks a card or splits rows. Never a coloured or brighter top edge.
-3. **Level 1, `raised`.** Controls you type into or tap and things that float above the page. Never a container for content. Nothing is raised twice.
+3. **Level 1, `raised`.** Controls you type into or tap and things that float above the page (sheet, toast, the rest panel). Never a container for content. Nothing is raised twice: a button on a floating panel sits on `bg`.
 
 Light: `Shine` is in every `Screen`. Nothing else glows. No shadows, no blur, no glass, no gradients except the tab bar fade.
 
@@ -114,9 +114,10 @@ Import these from `src/components`. Change a part here before working around it 
 - **Metric**: a number with its `unit`, a `label` above and an optional `compare` below. Sizes `display`, `metric` and `inline`. `tone` is `danger`, `warn` or `good` when the number carries state. `Amount` wraps it on Food; use `Metric` directly when you touch a screen.
 - **Button**: `primary` (the one accent fill on a screen), `ghost` (`raised`) and `danger` (`raised` with `danger` text). 48 high, pill. An icon is optional and sits inline; most buttons need none.
 - **IconButton**: 44 visual, 48 touch. Always has a label for TalkBack.
-- **Chip** and **Segmented**: 48 touch. Selected is a `selected` fill with `text`. Segmented holds two or three choices.
-- **EmptyState**: one sentence and at most one action.
-- **Charts**: `Spark` with the latest point in `accent` and the rest in `chart`, always with its values in words beside it. `Bars` with the current bar in `accent`, the rest in `chart` and values on top. `HeatGrid` with filled cells in `accent`, empty ones in `hairline` and today ringed in `text`. Mark one cell `current` and only it stays `accent`, with the other filled cells in `chart`. `ProgressBar` filling in `accent` or `danger` on a `hairline` track.
+- **Chip** and **Segmented**: 48 touch. Selected is a `selected` fill with `text`. Segmented holds two or three choices. A row of four chips, like the meal types, grows to fill one row instead of wrapping one chip alone.
+- **Set tick** (`ExerciseCard`): a round check, never a field. A `faint` hairline ring until done, a `good` fill with `accentInk` when done. 32 visual, 48 touch.
+- **EmptyState**: one sentence and at most one action. Mark the action `primary` when it is the only thing the screen asks for, as Weather's "Use my location".
+- **Charts**: `Bars` with the current bar in `accent`, the rest in `chart` and values on top. `HeatGrid` with filled cells in `accent`, empty ones in `hairline` and today ringed in `text`. Mark one cell `current` and only it stays `accent`, with the other filled cells in `chart`. `ProgressBar` filling in `accent` or `danger` on a `hairline` track. A trend line (Ring) is `dim` with the latest point in `accent` and its period in words: "Lines show the last 7 days".
 - **Input**: label above in `label`, `raised` fill, 48 high. **Sheet**: `raised`, rows 48 high. **Toast**: `raised`, one line, tap to dismiss.
 - **Waiting** and **Problem**: one status line with an icon, in `warn` and `danger`. Give `Problem` a `subject` from the glossary so it reads "Couldn't load your Briefs doc: Google is busy right now."
 
@@ -129,7 +130,7 @@ Each screen has one display number or one primary button, never both competing.
 - Today: the day at a glance first; the top section alone gets display size. Reordering by time of day changes behaviour, so it waits for the owner.
 - Gym: "Start" on the next routine is the one primary button. The stats become one line.
 - Food: kcal left is the one number. The always-open meal form keeps its place.
-- Day log: the log form. Journal: the latest entry, with the debrief form below it.
+- Day log: the log form. The day pager and date sit in the header, as on Food, and the time logged is `metric` size. Journal: the latest entry, with the debrief form below it.
 - Settings: a grouped list of connections, each a row with its state.
 
 ### Cards, sections and lists

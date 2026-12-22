@@ -1,16 +1,17 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
+import Svg, { Circle, Polyline } from 'react-native-svg';
 import { Problem } from '../../components/Card';
-import { Spark } from '../../components/Charts';
 import { EmptyState } from '../../components/EmptyState';
 import { List } from '../../components/List';
 import { Metric } from '../../components/Metric';
 import { Screen } from '../../components/Screen';
+import { plot } from '../../components/shapes';
 import { dayLabel, fromYmd, hm } from '../../dates';
-import { colors, space, touch, type, ui } from '../../theme';
+import { colors, space, stroke, touch, type, ui } from '../../theme';
 import { emptyWords } from './Card';
-import { latestDay, recoveryWords, signed, sleepWords, summary, trend } from './logic';
+import { daysShown, latestDay, recoveryWords, signed, sleepWords, summary, trend } from './logic';
 import { source, useRing } from './store';
 import { Metric as Measure, RingDay } from './types';
 
@@ -38,25 +39,43 @@ function Recovery({ days, day }: { days: RingDay[]; day: RingDay }) {
   );
 }
 
+function Trend({ values }: { values: number[] }) {
+  const height = space.xl + space.s;
+  const points = plot(values, touch, height, 5);
+  const last = points[points.length - 1];
+  return (
+    <Svg width={touch} height={height}>
+      <Polyline points={points.map((p) => `${p.x},${p.y}`).join(' ')} stroke={colors.dim} strokeWidth={stroke.focus} strokeLinejoin="round" fill="none" />
+      {points.slice(0, -1).map((p) => (
+        <Circle key={p.x} cx={p.x} cy={p.y} r={3} fill={colors.bg} stroke={colors.dim} strokeWidth={stroke.focus} />
+      ))}
+      <Circle cx={last.x} cy={last.y} r={4.5} fill={colors.accent} />
+    </Svg>
+  );
+}
+
 function Details({ days, day }: { days: RingDay[]; day: RingDay }) {
   return (
-    <List style={{ marginTop: space.xl }}>
-      {linesFor(day).map(({ metric, title, show }) => {
-        const n = day[metric];
-        const [value, unit] = n == null ? ['–'] : show(n);
-        const points = trend(days, day, metric);
-        return (
-          <View key={metric} accessible accessibilityLabel={`${title}, ${unit ? `${value} ${unit}` : value}`} style={[ui.row, { gap: space.m, minHeight: touch, paddingVertical: space.s }]}>
-            <Text style={[type.body, { flex: 1, color: colors.dim }]}>{title}</Text>
-            {points.length > 1 ? <Spark values={points} /> : null}
-            <Text style={[type.strong, { minWidth: touch * 2, textAlign: 'right', fontVariant: ['tabular-nums'] }]}>
-              {unit ? `${value} ` : value}
-              {unit ? <Text style={type.caption}>{unit}</Text> : null}
-            </Text>
-          </View>
-        );
-      })}
-    </List>
+    <View style={{ marginTop: space.xl, gap: space.s }}>
+      <Text style={type.caption}>Lines show the last {daysShown} days</Text>
+      <List>
+        {linesFor(day).map(({ metric, title, show }) => {
+          const n = day[metric];
+          const [value, unit] = n == null ? ['–'] : show(n);
+          const points = trend(days, day, metric);
+          return (
+            <View key={metric} accessible accessibilityLabel={`${title}, ${unit ? `${value} ${unit}` : value}`} style={[ui.row, { gap: space.m, minHeight: touch, paddingVertical: space.s }]}>
+              <Text style={[type.body, { flex: 1, color: colors.dim }]}>{title}</Text>
+              {points.length > 1 ? <Trend values={points} /> : null}
+              <Text style={[type.strong, { minWidth: touch * 2, textAlign: 'right', fontVariant: ['tabular-nums'] }]}>
+                {unit ? `${value} ` : value}
+                {unit ? <Text style={type.caption}>{unit}</Text> : null}
+              </Text>
+            </View>
+          );
+        })}
+      </List>
+    </View>
   );
 }
 

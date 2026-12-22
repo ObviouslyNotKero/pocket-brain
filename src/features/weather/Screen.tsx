@@ -108,10 +108,10 @@ function Detail({ name, f, now, since }: { name: string; f: Forecast; now: Date;
 function Locate({ access, locating, failed }: { access: Access; locating: boolean; failed: boolean }) {
   if (access === 'blocked' || access === 'denied') {
     const blocked = access === 'blocked';
-    return <EmptyState text="Location is off. Turn it on in phone settings to see the weather here. Saved places still work." action={{ title: blocked ? 'Open settings' : 'Use my location', onPress: blocked ? openSettings : locateMe }} />;
+    return <EmptyState text="Location is off. Turn it on in phone settings to see the weather here. Saved places still work." action={{ title: blocked ? 'Open settings' : 'Use my location', onPress: blocked ? openSettings : locateMe, primary: !blocked }} />;
   }
   if (locating) return <EmptyState text="Finding where you are" />;
-  return <EmptyState text={failed ? "Couldn't find where you are. Try again." : 'The forecast for where you are shows here.'} action={{ title: 'Use my location', onPress: locateMe }} />;
+  return <EmptyState text={failed ? "Couldn't find where you are. Try again." : 'The forecast for where you are shows here.'} action={{ title: 'Use my location', onPress: locateMe, primary: true }} />;
 }
 
 function AddPlace({ count }: { count: number }) {
