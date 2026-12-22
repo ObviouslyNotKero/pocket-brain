@@ -148,6 +148,9 @@ Each screen has one display number or one primary button, never both competing.
 - A change says what it compares: "+16% over 24 workouts", never "+16%" alone.
 - A missing number is "–", not "No data".
 - Units: `12 kg`, `45 min`, `2,000 kcal`, `30 g`, `90s`.
+- A set is "55 kg × 8", from `setWords` in `src/logic.ts`.
+- A duration is "45 min" under an hour and "2h 45m" or "2h" from an hour, from `duration` in `src/words.ts`.
+- A time of day is 24-hour: "18:30".
 
 ### Charts
 

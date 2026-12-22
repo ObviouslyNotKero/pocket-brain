@@ -127,16 +127,11 @@ export function forToday(tasks: Task[], now: Date, fill = 4): Task[] {
   return [...must, ...rest.slice(0, Math.max(0, fill - must.length))];
 }
 
-const clock = (t: string) => {
-  const [h, m] = t.split(':').map(Number);
-  return `${h % 12 || 12}${m ? `:${pad(m)}` : ''} ${h < 12 ? 'AM' : 'PM'}`;
-};
-
 export function whenLabel(t: Task, now: Date): string | null {
   if (!t.due) return t.label;
   const days = Math.round((fromYmd(t.due.date).getTime() - fromYmd(ymd(now)).getTime()) / 86400000);
   if (days < 0) return days === -1 ? '1 day late' : `${-days} days late`;
-  const time = t.due.time ? `, ${clock(t.due.time)}` : '';
+  const time = t.due.time ? `, ${t.due.time}` : '';
   const day = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : dayLabel(fromYmd(t.due.date));
   return t.due.by ? `By ${days < 2 ? day.toLowerCase() : day}${time}` : `${day}${time}`;
 }
