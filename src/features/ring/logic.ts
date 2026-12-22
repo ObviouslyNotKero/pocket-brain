@@ -141,7 +141,7 @@ export function compare(days: RingDay[], day: RingDay, metric: Metric, notable: 
 export function recoveryWords(days: RingDay[], day: RingDay): string {
   if (day.recoveryScore == null) return 'No recovery score yet';
   const step = compare(days, day, 'recoveryScore', () => 5);
-  return step ? `Recovery ${{ higher: 'above', lower: 'below', same: 'close to' }[step]} your week` : 'Recovery';
+  return step ? `Recovery ${{ higher: 'higher than usual', lower: 'lower than usual', same: 'about usual' }[step]}` : 'Recovery';
 }
 
 const joined = (list: string[]) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`);
