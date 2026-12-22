@@ -61,6 +61,12 @@ test.each(Object.keys(looks) as (keyof typeof looks)[])('the %s look keeps every
   expect(below(3, [[p.selected, p.bg], [p.selected, p.raised]])).toEqual([]);
 });
 
+test.each(Object.keys(looks) as (keyof typeof looks)[])('the %s look shows a switch that is off on black', (name) => {
+  const p = palette(name);
+  expect(contrast(p.track, p.bg)).toBeGreaterThanOrEqual(3);
+  expect(contrast(p.text, p.track)).toBeGreaterThanOrEqual(3);
+});
+
 test.each(Object.keys(looks) as (keyof typeof looks)[])('the %s look has no surface in the band that smears on OLED', (name) => {
   const p = palette(name);
   expect(p.bg).toBe('#000000');

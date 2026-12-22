@@ -26,6 +26,7 @@ Two looks share one switch: `look` in `src/theme.ts`. `oled` is the default. `gl
 | `hairline` | `#25282F` | `#1E2647` | Dividers, card edges, empty cells, progress tracks |
 | `raised` | `#16181E` | `#141A31` | Things you type into or tap (inputs, chips, ghost buttons) and things that float (sheet, toast) |
 | `chart` | `#3A3F4B` | `#343E6E` | Bars and points that are not the current one |
+| `track` | `#646A7A` | `#5D6690` | The track of a switch that is off, with a `text` thumb |
 | `accent` | `#AFC1FF` | `#9DAFEB` | Act: the primary button, links, the current bar or point |
 | `accentInk` | `#0A0F24` | same | Text and icons on `accent` |
 | `selected` | `#5163B2` | same | The selected tab, segment or chip, with `text` on top |
@@ -35,7 +36,7 @@ Two looks share one switch: `look` in `src/theme.ts`. `oled` is the default. `gl
 | `good` | `#45C486` | same | Done, saved, growth |
 | `scrim` | `#000000B3` | same | Behind a sheet |
 
-- Contrast (WCAG 2.2, checked in `src/__tests__/theme-test.ts` for both looks): every text colour is at least 4.5 to 1 on `bg` and `raised`. `text` on `selected` is 4.8 to 1. `selected` is at least 3 to 1 against `bg` and `raised`, so a selected state shows without its label. `dim` (8.8 to 1 on black) and `faint` (5.8 to 1) stay clearly apart.
+- Contrast (WCAG 2.2, checked in `src/__tests__/theme-test.ts` for both looks): every text colour is at least 4.5 to 1 on `bg` and `raised`. `text` on `selected` is 4.8 to 1. `selected` is at least 3 to 1 against `bg` and `raised`, so a selected state shows without its label. `track` is at least 3 to 1 on `bg` and the `text` thumb at least 3 to 1 on `track`, so a switch that is off still shows. `dim` (8.8 to 1 on black) and `faint` (5.8 to 1) stay clearly apart.
 - No surface between `#010101` and `#0A0A0A`: near-black greys smear next to off pixels when the page scrolls.
 
 ## Type

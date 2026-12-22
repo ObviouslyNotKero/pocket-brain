@@ -13,8 +13,8 @@ const base = {
 };
 
 export const looks = {
-  oled: { raised: '#16181E', hairline: '#25282F', chart: '#3A3F4B', selected: '#5163B2', accent: '#AFC1FF', light: '#4766FF', shine: 0.42 },
-  glow: { raised: '#141A31', hairline: '#1E2647', chart: '#343E6E', selected: '#5163B2', accent: '#9DAFEB', light: '#3F5BE0', shine: 0.3 },
+  oled: { raised: '#16181E', hairline: '#25282F', chart: '#3A3F4B', track: '#646A7A', selected: '#5163B2', accent: '#AFC1FF', light: '#4766FF', shine: 0.42 },
+  glow: { raised: '#141A31', hairline: '#1E2647', chart: '#343E6E', track: '#5D6690', selected: '#5163B2', accent: '#9DAFEB', light: '#3F5BE0', shine: 0.3 },
 };
 
 export const palette = (name: keyof typeof looks) => {
