@@ -5,7 +5,8 @@ import { Linking, Text, View } from 'react-native';
 import { Button } from '../../components/Button';
 import { Problem } from '../../components/Card';
 import { Input } from '../../components/Input';
-import { colors, space, touch, type, ui } from '../../theme';
+import { ListRow } from '../../components/List';
+import { colors, space, type, ui } from '../../theme';
 import { removeToken, saveToken, useRing } from './store';
 
 const portal = 'https://vision.ultrahuman.com/developer-docs';
@@ -38,16 +39,13 @@ export function RingSettings() {
 
   return (
     <View>
-      <View style={[ui.row, { gap: space.s, minHeight: touch }]}>
-        <Text style={[type.strong, { flex: 1 }]}>Ultrahuman ring</Text>
-        {on ? <Check size={16} color={colors.good} /> : null}
-        <Text style={[type.caption, on ? { color: colors.good } : null]}>{on ? 'Token saved' : 'No token'}</Text>
-      </View>
-      <Text style={type.caption}>Shows your sleep and recovery. The token is encrypted on this phone and is only sent to Ultrahuman.</Text>
-      <Text accessibilityRole="link" onPress={() => Linking.openURL(portal).catch(() => {})} style={[type.link, { paddingVertical: space.m }]}>
-        Make a personal API token
-      </Text>
-      <Text style={[type.label, { marginBottom: space.s }]}>API token</Text>
+      <ListRow label="Ultrahuman ring" detail={on ? undefined : 'Shows your sleep and recovery. The token is encrypted on this phone and is only sent to Ultrahuman.'} value={on ? 'Token saved' : 'No token'} accessory={on ? <Check size={20} color={colors.good} /> : null} />
+      {on ? null : (
+        <Text accessibilityRole="link" onPress={() => Linking.openURL(portal).catch(() => {})} style={[type.link, { paddingVertical: space.m }]}>
+          Make a personal API token
+        </Text>
+      )}
+      <Text style={[type.label, { marginTop: on ? space.s : 0, marginBottom: space.s }]}>API token</Text>
       <Input
         value={text}
         onChangeText={setText}
