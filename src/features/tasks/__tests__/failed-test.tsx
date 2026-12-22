@@ -48,3 +48,11 @@ test('the undo bar names the task without its date', () => {
   const words = (node: ReactNode): string[] => Children.toArray(node).flatMap((x) => (typeof x === 'string' ? [x] : isValidElement<Props>(x) ? words(x.props.children) : []));
   expect(words(UndoBar({ undo: { title: 'Fri 18 Dec: Buy milk', run: () => {} } })).join('')).toBe('Ticked: Buy milk');
 });
+
+test('a failed tick names the task without its date', () => {
+  const words = (node: ReactNode): string[] => Children.toArray(node).flatMap((x) => (typeof x === 'string' ? [x] : isValidElement<Props>(x) ? words(x.props.children) : []));
+  const item = { id: 'f1', kind: 'task', payload: tick('Fri 18 Dec: Buy milk'), attempts: 1, error: 'Refused' } as unknown as OutboxItem<Tick>;
+  const shown = all(FailedTicks({ pending: [item], onRemove: () => {} }));
+  expect(words(shown[0].props.children).join('')).toContain('Ticked: Buy milk');
+  expect(shown.filter((x) => x.props.label).map((x) => x.props.label)).toEqual(['Remove the change to Buy milk']);
+});

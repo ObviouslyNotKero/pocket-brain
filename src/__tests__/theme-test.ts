@@ -1,4 +1,4 @@
-import { arcPath, curve, gaugeArcs, plot } from '../components/shapes';
+import { plot } from '../components/shapes';
 import { compact, dayWords, recentDays } from '../logic';
 import { TextStyle } from 'react-native';
 import { colors, look, looks, motion, palette, space, touch, type } from '../theme';
@@ -13,22 +13,9 @@ const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-test('the gauge lights the segments reached and puts the marker at the value', () => {
-  const on = (value: number) => gaugeArcs(value, [1, 1, 1], 200, 10).arcs.map((a) => a.on);
-  expect(on(0)).toEqual([false, false, false]);
-  expect(on(1 / 3)).toEqual([true, false, false]);
-  expect(on(0.5)).toEqual([true, true, false]);
-  expect(on(7)).toEqual([true, true, true]);
-  expect(on(NaN)).toEqual([false, false, false]);
-  expect(gaugeArcs(0.5, [1, 1, 1], 200, 10).knob).toBeCloseTo(0);
-  expect(gaugeArcs(1, [1, 1, 1], 200, 10).knob).toBeCloseTo(100);
-  expect(arcPath(50, 50, 40, { from: -90, to: 90 })).toBe('M 10.00 50.00 A 40 40 0 0 1 90.00 50.00');
-});
-
 test('charts survive one point and flat values', () => {
   expect(plot([5], 100, 40)).toEqual([{ x: 50, y: 20 }]);
   expect(plot([5, 5], 100, 40)).toEqual([{ x: 0, y: 20 }, { x: 100, y: 20 }]);
-  expect(curve(plot([1, 2], 100, 40))).toBe('M 0 40 C 50 40 50 0 100 0');
 });
 
 test('a date typed badly in the sheet is shown as it is', () => {

@@ -58,14 +58,17 @@ export function FailedTicks({ pending, onRemove }: { pending: OutboxItem<Tick>[]
   const failed = pending.filter((p) => p.error);
   return (
     <>
-      {failed.map((p) => (
-        <View key={p.id} style={[ui.row, { gap: space.s, marginTop: space.s }]}>
-          <Text style={[type.caption, { flex: 1 }]} numberOfLines={2}>
-            {p.payload.done ? 'Ticked' : 'Unticked'}: {p.payload.text}
-          </Text>
-          <IconButton icon={X} label={`Remove the change to ${p.payload.text}`} color={colors.dim} onPress={() => onRemove(p.id)} />
-        </View>
-      ))}
+      {failed.map((p) => {
+        const title = parseLine(p.payload.text, p.payload.kind, false, new Date()).title;
+        return (
+          <View key={p.id} style={[ui.row, { gap: space.s, marginTop: space.s }]}>
+            <Text style={[type.caption, { flex: 1 }]} numberOfLines={2}>
+              {p.payload.done ? 'Ticked' : 'Unticked'}: {title}
+            </Text>
+            <IconButton icon={X} label={`Remove the change to ${title}`} color={colors.dim} onPress={() => onRemove(p.id)} />
+          </View>
+        );
+      })}
       <Waiting count={failed.length} error={failed[0]?.error} />
     </>
   );

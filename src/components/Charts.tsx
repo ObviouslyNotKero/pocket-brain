@@ -1,22 +1,5 @@
 import { Text, View } from 'react-native';
-import Svg, { Circle, Polyline } from 'react-native-svg';
 import { colors, radius, space, stroke, type, ui } from '../theme';
-import { plot } from './shapes';
-
-export function Spark({ values, hue = colors.accent, width = 48, height = 40 }: { values: number[]; hue?: string; width?: number; height?: number }) {
-  if (values.length === 0) return null;
-  const points = plot(values, width, height, 5);
-  const last = points[points.length - 1];
-  return (
-    <Svg width={width} height={height}>
-      <Polyline points={points.map((p) => `${p.x},${p.y}`).join(' ')} stroke={colors.chart} strokeWidth={3} strokeLinejoin="round" fill="none" />
-      {points.slice(0, -1).map((p) => (
-        <Circle key={p.x} cx={p.x} cy={p.y} r={3} fill={colors.bg} stroke={colors.chart} strokeWidth={2} />
-      ))}
-      <Circle cx={last.x} cy={last.y} r={4.5} fill={hue} />
-    </Svg>
-  );
-}
 
 export type Bar = { key: string; value: number; label?: string; text?: string };
 

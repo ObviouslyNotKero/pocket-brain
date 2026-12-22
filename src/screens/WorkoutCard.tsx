@@ -11,7 +11,7 @@ import { useApp } from '../state';
 import { colors, radius, space, touch, type, ui } from '../theme';
 import { Routine } from '../types';
 import { useNow } from '../useNow';
-import { count } from '../words';
+import { count, duration } from '../words';
 
 export function useBegin() {
   const app = useApp();
@@ -64,7 +64,7 @@ export function WorkoutCard({ pick }: { pick?: boolean }) {
     return (
       <Card title="Workout done" onOpen={() => router.push('/gym')}>
         <Text style={type.heading}>{done?.title ?? 'Trained today'}</Text>
-        {done ? <Text style={[type.caption, { marginTop: space.xs }]}>{`${done.mins} min, ${count(done.workSets, 'set')}, ${compact(done.volume)} kg`}</Text> : null}
+        {done ? <Text style={[type.caption, { marginTop: space.xs }]}>{`${duration(done.mins)}, ${count(done.workSets, 'set')}, ${compact(done.volume)} kg`}</Text> : null}
       </Card>
     );
   }
