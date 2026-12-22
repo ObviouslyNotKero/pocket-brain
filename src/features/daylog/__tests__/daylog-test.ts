@@ -292,7 +292,7 @@ test.each([
   [{ start: '00:00', end: '00:15' }],
   [{ start: '23:00', end: '03:59' }],
 ])('just after midnight an end a little later than now is refused: %o', (times) => {
-  expect(build(form(times), [], new Date(2026, 11, 6, 0, 10), 'UTC')).toEqual({ ok: false, problem: 'The end is later than now' });
+  expect(build(form(times), [], new Date(2026, 11, 6, 0, 10), 'UTC')).toEqual({ ok: false, problem: "End time can't be in the future" });
 });
 
 test('a crash after the count is stored and before the row is sent still sends it once', async () => {

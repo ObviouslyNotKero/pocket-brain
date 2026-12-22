@@ -210,9 +210,9 @@ export function build(form: Form, known: string[], now: Date, tz: string): Built
   const activity = form.activity.trim();
   const start = parseTime(form.start);
   const end = parseTime(form.end);
-  if (!activity) return { ok: false, problem: 'Say what you did first' };
+  if (!activity) return { ok: false, problem: 'Add what you did' };
   if (!start || !end) return { ok: false, problem: 'Use times like 09:30' };
-  if (end > hm(now) && !endedLastNight(end, now)) return { ok: false, problem: 'The end is later than now' };
+  if (end > hm(now) && !endedLastNight(end, now)) return { ok: false, problem: "End time can't be in the future" };
   const typed = form.category.trim();
   const category = known.find((c) => c.toLowerCase() === typed.toLowerCase()) ?? typed;
   const date = ymd(startDay({ start, end }, now));
