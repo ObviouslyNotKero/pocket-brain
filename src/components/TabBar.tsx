@@ -43,7 +43,7 @@ export function TabBar({ state, emitter, navigateToTab }: Props) {
   return (
     <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: insets.bottom + tabBarSpace, paddingBottom: insets.bottom + space.m, paddingHorizontal: space.m, justifyContent: 'flex-end', pointerEvents: 'box-none' }}>
       <Fade height={insets.bottom + tabBarSpace} />
-      <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: colors.bg, borderRadius: radius.pill, borderWidth: stroke.hair, borderColor: colors.hairline, paddingHorizontal: space.s, paddingVertical: space.xs }}>
+      <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: colors.bg, borderRadius: radius.pill, borderWidth: stroke.hair, borderColor: colors.hairline, paddingHorizontal: space.s, paddingVertical: space.s }}>
         {state.routes.map((route, i) => {
           const tab = tabs.find((t) => t.name === route.name);
           if (!tab) return null;
