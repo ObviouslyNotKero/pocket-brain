@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { demo, seed } from '../demo/data';
 import { demoIds } from '../demo/ids';
-import { absorbWorkout, e1rm, emptyBrain, fillFromHints, findPrs, finishWorkout, newExercise, nextRoutine, routineOf, startWorkout } from '../logic';
+import { absorbWorkout, e1rm, emptyBrain, fillFromHints, findPrs, finishWorkout, fmtSet, newExercise, nextRoutine, recordWords, routineOf, setWords, startWorkout, weekWords } from '../logic';
 import { docIdFrom, sheetIdFrom } from '../links';
 import { rowsToRoutines, routinesToRows } from '../routineSheet';
 import { seedRoutines } from '../data/routines';
@@ -198,7 +198,7 @@ test('e1RM has no rounding drift on quarter kilos', () => {
 
 test('a heavier set that is not a better estimate says what changed', () => {
   const first = findPrs(squats([['60', '8']]).sets, {}, '2026-01-01', 'a').updated;
-  expect(findPrs(squats([['70', '1']]).sets, first, '2026-01-02', 'b').lines).toEqual(['Squat (Barbell): 60x8 to 70x1']);
+  expect(findPrs(squats([['70', '1']]).sets, first, '2026-01-02', 'b').lines).toEqual(['Squat (Barbell): 60 kg × 8 to 70 kg × 1']);
 });
 
 test('decimal commas, quarter kilos and half-filled sets are kept as typed', () => {
@@ -386,4 +386,16 @@ test('a routine saved from a workout keeps a decimal comma', () => {
   const sets = w.exercises[0].sets.map((s, i) => (i === 0 ? { ...s, weight: '52,5', reps: '8' } : s));
   const r = routineOf({ ...w, exercises: [{ ...w.exercises[0], sets }, ...w.exercises.slice(1)] });
   expect([r.exercises[0].sets[0].weight, r.exercises[0].sets[0].reps]).toEqual([52.5, 8]);
+});
+
+test('every set reads the same way', () => {
+  expect(setWords(55, 8)).toBe('55 kg × 8');
+  expect(fmtSet({ type: 'normal', weight: 62.5, reps: 8, meters: null, seconds: null }, 'weight')).toBe('62.5 kg × 8');
+  expect(fmtSet({ type: 'normal', weight: 40, reps: null, meters: 20, seconds: null }, 'carry')).toBe('40 kg × 20 m');
+  expect([recordWords('61.25x5'), recordWords('')]).toEqual(['61.25 kg × 5', '']);
+  expect(findPrs(squats([['60', '8']]).sets, {}, '2026-01-01', 'a').lines).toEqual(['Squat (Barbell): first record 60 kg × 8']);
+});
+
+test('the week goal reads as workouts left of the goal', () => {
+  expect([weekWords(0), weekWords(2), weekWords(3), weekWords(4)]).toEqual(['3 left of 3 workouts', '1 left of 3 workouts', 'Week goal done, 3 workouts', 'Week goal done, 4 workouts']);
 });

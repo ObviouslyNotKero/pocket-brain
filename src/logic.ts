@@ -37,10 +37,17 @@ export const fmtClock = (secs: number) => {
   return h > 0 ? `${h}:${pad(m)}:${pad(r)}` : `${m}:${pad(r)}`;
 };
 
+export const setWords = (weight: number | null, reps: number | null | undefined) => `${fmtKg(weight)} kg × ${reps ?? ''}`;
+
+export const recordWords = (set: string) => {
+  const m = set.match(/^(\d+(?:\.\d+)?)x(\d+)$/);
+  return m ? setWords(Number(m[1]), Number(m[2])) : set;
+};
+
 export const fmtSet = (s: HistSet, kind: LiveExercise['kind']) => {
   if (kind === 'time') return s.seconds != null ? `${s.seconds}s` : '';
-  if (kind === 'carry') return `${fmtKg(s.weight)}kg × ${s.meters ?? ''}m`;
-  if (s.weight) return `${fmtKg(s.weight)}kg × ${s.reps ?? ''}`;
+  if (kind === 'carry') return `${fmtKg(s.weight)} kg × ${s.meters ?? ''} m`;
+  if (s.weight) return setWords(s.weight, s.reps);
   return s.reps != null ? `${s.reps} reps` : '';
 };
 
@@ -226,8 +233,8 @@ export const findPrs = (sets: DoneSet[], prs: Record<string, Pr>, date: string, 
   for (const name of Object.keys(updated)) {
     const old = prs[name];
     const p = updated[name];
-    const shown = (x: Pr) => (old && p.e1rm === old.e1rm ? `${fmtKg(x.weight)}x${x.reps}` : x.e1rmSet);
-    lines.push(old ? `${name}: ${shown(old)} to ${shown(p)}` : `${name}: first record ${p.e1rmSet}`);
+    const shown = (x: Pr) => (old && p.e1rm === old.e1rm ? setWords(x.weight, x.reps) : recordWords(x.e1rmSet));
+    lines.push(old ? `${name}: ${shown(old)} to ${shown(p)}` : `${name}: first record ${recordWords(p.e1rmSet)}`);
   }
   return { updated, lines };
 };
@@ -303,6 +310,11 @@ export const weekDays = (dates: string[], now = new Date()) => {
 };
 
 export const weekGoal = 3;
+
+export const weekWords = (done: number) => {
+  const left = weekGoal - done;
+  return left > 0 ? `${left} left of ${weekGoal} workouts` : `Week goal done, ${done} workouts`;
+};
 
 export const dayWords = (date: string) => {
   const d = /^\d{4}-\d{2}-\d{2}$/.test(date) ? fromYmd(date) : null;

@@ -236,6 +236,8 @@ export function amountText(serving: string, qty: number): string {
   return qty === 1 ? '' : `${qty} x 1 serving`;
 }
 
+export const amountWords = (amount: string) => amount.replace(/^1 x (?=\d)/, '');
+
 export type ReadDraft = { ok: true; meal: MealPayload } | { ok: false; problem: string };
 
 export function readDraft(d: Draft, now: Date, tz: string): ReadDraft {

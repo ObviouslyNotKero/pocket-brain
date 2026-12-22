@@ -28,7 +28,7 @@ const page = 10;
 const settle = 1000;
 
 const emptyText = {
-  morning: 'No briefs yet. Add your Briefs doc in Settings.',
+  morning: 'No briefs yet. Add your Briefs doc in Settings, or a heading like “Thu 17 Dec brief” to your Journal doc.',
   evening: 'No debriefs yet. Save one above, or add a dated heading like “Thu 17 Dec” under Entries.',
   linkedMorning: 'No briefs yet. Each day in your Briefs doc starts with a line like “=== 2026-12-20 ===”.',
   all: 'Nothing here yet. Save a debrief above, or add a dated heading like “Thu 17 Dec” to your Journal doc.',

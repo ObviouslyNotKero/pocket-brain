@@ -67,7 +67,7 @@ test('tasks are grouped by when they are due', () => {
 
 test('labels say when in plain words', () => {
   const labels = ['Wed 16 Dec: a', 'Fri 18 Dec, 6:30 PM: a', 'By Sat 19 Dec: a', 'By Sun 3 Jan: a'].map((t) => whenLabel(line(t), now));
-  expect(labels).toEqual(['2 days late', 'Today, 6:30 PM', 'By tomorrow', 'By Sun 3 Jan']);
+  expect(labels).toEqual(['2 days late', 'Today, 18:30', 'By tomorrow', 'By Sun 3 Jan']);
 });
 
 test('ticking strikes the line and unticking clears it', async () => {

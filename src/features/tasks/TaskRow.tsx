@@ -4,7 +4,7 @@ import { Button, IconButton } from '../../components/Button';
 import { Waiting } from '../../components/Card';
 import { OutboxItem } from '../../lib/outbox';
 import { colors, radius, space, stroke, touch, type, ui } from '../../theme';
-import { Task, Tick, whenLabel } from './logic';
+import { parseLine, Task, Tick, whenLabel } from './logic';
 
 type RowProps = { task: Task; now: Date; late?: boolean; onTick: () => void };
 
@@ -47,7 +47,7 @@ export function UndoBar({ undo }: { undo: { title: string; run: () => void } | n
   return (
     <View style={[ui.row, { gap: space.m, marginVertical: space.s }]}>
       <Text style={[type.caption, { flex: 1 }]} numberOfLines={1}>
-        Ticked: {undo.title}
+        Ticked: {parseLine(undo.title, 'todo', false, new Date()).title}
       </Text>
       <Button title="Undo" kind="ghost" onPress={undo.run} />
     </View>

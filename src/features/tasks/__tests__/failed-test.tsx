@@ -6,7 +6,7 @@ import { createOutbox, OutboxItem } from '../../../lib/outbox';
 import { Settings } from '../../../types';
 import { Tick } from '../logic';
 import { sendTask } from '../send';
-import { FailedTicks } from '../TaskRow';
+import { FailedTicks, UndoBar } from '../TaskRow';
 
 jest.mock('lucide-react-native', () => ({}));
 
@@ -42,4 +42,9 @@ test('a tick Google refuses can be removed where the failure is shown', async ()
   await buttons()[0].props.onPress?.();
   expect(box.items().map((x) => (x.payload as Tick).text)).toEqual(['Waiting']);
   expect(buttons()).toEqual([]);
+});
+
+test('the undo bar names the task without its date', () => {
+  const words = (node: ReactNode): string[] => Children.toArray(node).flatMap((x) => (typeof x === 'string' ? [x] : isValidElement<Props>(x) ? words(x.props.children) : []));
+  expect(words(UndoBar({ undo: { title: 'Fri 18 Dec: Buy milk', run: () => {} } })).join('')).toBe('Ticked: Buy milk');
 });

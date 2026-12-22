@@ -1,4 +1,5 @@
 import { addDays, dayLabel, fromYmd, hm, pad, stamp, ymd } from '../../dates';
+import { duration } from '../../words';
 import { OutboxItem } from '../../lib/outbox';
 import { cellOf, col, Table } from '../../lib/table';
 import { asDate, asTime, Cell } from '../../lib/values';
@@ -174,12 +175,7 @@ export const timeByCategory = (entries: Entry[]) =>
 
 export const totalMins = (entries: Entry[]) => entries.reduce((n, e) => n + e.mins, 0);
 
-export const fmtMins = (mins: number): string => {
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  if (h === 0) return `${m}m`;
-  return m === 0 ? `${h}h` : `${h}h ${m}m`;
-};
+export const fmtMins = duration;
 
 export const fmtRange = (e: Times) => (e.start === e.end ? e.start : `${e.start} to ${e.end}`);
 
