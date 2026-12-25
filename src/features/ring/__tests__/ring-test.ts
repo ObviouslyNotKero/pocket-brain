@@ -4,7 +4,7 @@ import { demo, seed } from '../../../demo/data';
 import { describe as words } from '../../../lib/api';
 import { outbox } from '../../../lib/queue';
 import { mount, mutateRemote, refreshRemote } from '../../../lib/remote';
-import { cleanToken, compare, latestDay, metricsUrl, parseDays, problemFor, recoveryWords, RingError, summary, trend } from '../logic';
+import { cleanToken, compare, hasNight, latestDay, metricsUrl, parseDays, problemFor, recoveryWords, RingError, summary, trend } from '../logic';
 import { fetchRing, removeToken, ringKey, ringLink, saveToken, start } from '../store';
 import { RingDay } from '../types';
 
@@ -280,6 +280,8 @@ describe('what the screen says', () => {
     expect(latestDay(days)?.date).toBe('2026-03-02');
     expect(latestDay([day(3, { steps: 12 })])?.date).toBe('2026-03-03');
     expect(latestDay([])).toBeNull();
+    expect(hasNight(day(2, { recoveryScore: 75 }))).toBe(true);
+    expect(hasNight(day(3, { steps: 12 }))).toBe(false);
     expect(trend(days, days[1], 'recoveryScore')).toEqual([70, 75]);
     expect(trend(days, days[1], 'hrvMs')).toEqual([]);
   });

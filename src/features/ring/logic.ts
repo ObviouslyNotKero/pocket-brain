@@ -123,7 +123,9 @@ export function parseDays(json: unknown): RingDay[] {
 
 const nightly: Metric[] = ['recoveryScore', 'sleepMinutes', 'sleepScore', 'hrvMs', 'restingHeartRateBpm'];
 
-export const latestDay = (days: RingDay[]): RingDay | null => [...days].reverse().find((d) => nightly.some((m) => d[m] != null)) ?? days.at(-1) ?? null;
+export const hasNight = (day: RingDay) => nightly.some((m) => day[m] != null);
+
+export const latestDay = (days: RingDay[]): RingDay | null => [...days].reverse().find(hasNight) ?? days.at(-1) ?? null;
 
 export const trend = (days: RingDay[], day: RingDay, metric: Metric): number[] =>
   day[metric] == null ? [] : days.filter((d) => d.date <= day.date).flatMap((d) => d[metric] ?? []);

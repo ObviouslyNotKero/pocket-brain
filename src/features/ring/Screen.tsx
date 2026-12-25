@@ -10,8 +10,8 @@ import { Screen } from '../../components/Screen';
 import { plot } from '../../components/shapes';
 import { dayLabel, fromYmd, hm } from '../../dates';
 import { colors, space, stroke, touch, type, ui } from '../../theme';
-import { emptyWords } from './Card';
-import { daysShown, latestDay, recoveryWords, signed, sleepWords, summary, trend } from './logic';
+import { emptyWords, noNightWords } from './Card';
+import { daysShown, hasNight, latestDay, recoveryWords, signed, sleepWords, summary, trend } from './logic';
 import { source, useRing } from './store';
 import { Metric as Measure, RingDay } from './types';
 
@@ -31,6 +31,7 @@ const linesFor = (day: RingDay): Line[] => [
 function Recovery({ days, day }: { days: RingDay[]; day: RingDay }) {
   const score = day.recoveryScore;
   const line = summary(days, day);
+  if (!hasNight(day)) return <Text style={type.body}>{noNightWords}</Text>;
   return (
     <View>
       <Metric size="display" value={score == null ? '–' : String(score)} unit={score == null ? undefined : 'of 100'} compare={recoveryWords(days, day)} />

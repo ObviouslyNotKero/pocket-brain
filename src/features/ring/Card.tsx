@@ -6,10 +6,12 @@ import { Metric } from '../../components/Metric';
 import { dayLabel, fromYmd, ymd } from '../../dates';
 import { space, type, ui } from '../../theme';
 import { useNow } from '../../useNow';
-import { latestDay, sleepWords } from './logic';
+import { hasNight, latestDay, sleepWords } from './logic';
 import { useRing } from './store';
 
 export const emptyWords = (loading: boolean) => (loading ? 'Loading your ring data' : 'No ring data for the last 7 days. Open the Ultrahuman app to load it from your ring.');
+
+export const noNightWords = 'No sleep recorded in the last 7 days. Wear your ring overnight to see recovery, sleep and HRV.';
 
 export function RingCard() {
   const router = useRouter();
@@ -28,14 +30,15 @@ export function RingCard() {
   }
 
   return (
-    <Card title="Ring" meta={day ? (day.date === today ? 'Today' : dayLabel(fromYmd(day.date))) : undefined} onOpen={() => router.push('/ring')}>
-      {day ? (
+    <Card title="Ring" meta={day && hasNight(day) ? (day.date === today ? 'Today' : dayLabel(fromYmd(day.date))) : undefined} onOpen={() => router.push('/ring')}>
+      {day && hasNight(day) ? (
         <View style={[stack ? null : ui.row, { alignItems: 'flex-start', gap: space.m }]}>
           <Metric value={day.recoveryScore == null ? '–' : String(day.recoveryScore)} compare="Recovery" style={stack ? null : { flex: 1 }} />
           <Metric value={day.sleepMinutes == null ? '–' : sleepWords(day.sleepMinutes)} compare="Sleep" style={stack ? null : { flex: 1.4 }} />
           <Metric value={day.hrvMs == null ? '–' : String(day.hrvMs)} unit={day.hrvMs == null ? undefined : 'ms'} compare="HRV" style={stack ? null : { flex: 1 }} />
         </View>
       ) : null}
+      {day && !hasNight(day) ? <Text style={type.caption}>{noNightWords}</Text> : null}
       {!day && !error ? <Text style={type.caption}>{emptyWords(loading)}</Text> : null}
       <Problem subject="your ring data" text={error} />
     </Card>

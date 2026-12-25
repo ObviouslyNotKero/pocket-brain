@@ -27,7 +27,7 @@ const styles = StyleSheet.create({
   pair: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.m },
   half: { flexGrow: 1, flexBasis: '40%' },
   full: { flexGrow: 1, flexBasis: '100%' },
-  section: { marginBottom: space.l },
+  section: { marginTop: -space.m, marginBottom: space.l },
 });
 
 export function Today() {

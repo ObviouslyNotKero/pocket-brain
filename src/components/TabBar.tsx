@@ -61,7 +61,7 @@ export function TabBar({ state, emitter, navigateToTab }: Props) {
               onPress={press}
               style={({ pressed }) => ({ flex: 1, minHeight: touch, alignItems: 'center', justifyContent: 'center', gap: space.xs, opacity: pressed ? 0.7 : 1 })}
             >
-              <View style={{ paddingHorizontal: space.m, paddingVertical: space.xs, borderRadius: radius.pill, backgroundColor: focused ? colors.selected : 'transparent' }}>
+              <View style={{ paddingHorizontal: space.m, paddingVertical: space.xs, borderRadius: space.m, overflow: 'hidden', backgroundColor: focused ? colors.selected : 'transparent' }}>
                 <tab.icon size={24} color={focused ? colors.text : colors.dim} strokeWidth={2} />
               </View>
               <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[type.small, focused ? { color: colors.text } : null]}>
