@@ -43,7 +43,7 @@ describe('parseForecasts', () => {
   it('tolerates missing daily and hourly parts and bad values', () => {
     const [f] = parseForecasts(raw({ daily: undefined, hourly: { time: ['2026-03-10T00:00', 5], temperature_2m: [1, 2], precipitation_probability: [null] } }));
     expect(f).toMatchObject({ high: null, low: null, rain: null });
-    expect(f?.hours).toEqual([{ time: '2026-03-10T00:00', temp: 1, rain: null }]);
+    expect(f?.hours).toEqual([{ time: '2026-03-10T00:00', temp: 1, rain: null, wet: null, snow: false, wind: null, cloud: null, isDay: true }]);
   });
 
   it('clamps rain chance', () => {

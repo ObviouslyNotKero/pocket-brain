@@ -26,6 +26,22 @@ export const look: keyof typeof looks = 'oled';
 export const shineStrength = looks[look].shine;
 export const colors = palette(look);
 
+export const weather = {
+  temps: [
+    [-15, '#9D85E8'],
+    [0, '#64D2FF'],
+    [10, '#D8E4EC'],
+    [20, '#F4C97A'],
+    [28, '#FF944D'],
+    [35, '#FF5E36'],
+  ] as [number, string][],
+  day: { clear: '#7FB8E6', cloudy: '#B4BDC8' },
+  night: { clear: '#24406B', cloudy: '#3A404A' },
+  rain: { day: '#0B4FC4', night: '#5B9DFF' },
+  snow: '#FFFFFF',
+  ink: '#000000',
+};
+
 export const fonts = {
   regular: 'Manrope_400Regular',
   semibold: 'Manrope_600SemiBold',

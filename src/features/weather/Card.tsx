@@ -2,33 +2,31 @@ import { useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
 import { Card, Problem } from '../../components/Card';
 import { List, ListRow } from '../../components/List';
-import { Metric } from '../../components/Metric';
 import { colors, space, touch, type, ui } from '../../theme';
 import { useNow } from '../../useNow';
 import { useWeather } from './data';
 import { SkyIcon } from './Icon';
-import { ageWords, Forecast, degrees, differsFromDevice, localClock, rainWords, skyFor } from './logic';
+import { ageWords, Forecast, degrees, differsFromDevice, localClock, mainPlace, rainWords } from './logic';
 import { Access, locateMe, openSettings, useWeatherState } from './store';
+import { WeatherStrip } from './WeatherStrip';
 
 export function WeatherCard() {
   const router = useRouter();
   const now = new Date(useNow());
   const { state, here, saved, since, remote } = useWeather();
-  const open = () => router.push('/weather');
-  const hasAny = !!here || saved.length > 0;
-  const f = here?.forecast ?? null;
+  const all = [...(here ? [here] : []), ...saved].map((r) => ({ ...r, id: r.place.id }));
+  const main = mainPlace(all.find((r) => r.id === 'here') ?? null, all.filter((r) => r.id !== 'here'), state.chosen);
+  const rest = all.filter((r) => r !== main);
 
-  if (!hasAny) return null;
+  if (!main) return null;
 
   return (
-    <Card title="Weather" meta={since == null ? undefined : ageWords(since, now)} onOpen={open}>
-      {here && f ? <Glance name={here.here.name} f={f} /> : null}
-      {here && !f ? <Text style={type.caption}>{remote.loading ? `Loading ${here.here.name}` : `No forecast yet for ${here.here.name}`}</Text> : null}
-      {!here && state.loaded ? <LocateRow access={state.access} locating={state.locating} failed={state.failed} /> : null}
-      {saved.length ? (
-        <List style={{ marginTop: here ? space.s : 0 }}>
-          {saved.map(({ place, forecast }) => (
-            <PlaceRow key={place.id} name={place.name} f={forecast} now={now} />
+    <Card title={main.place.name} meta={since == null ? undefined : ageWords(since, now)} onOpen={() => router.push('/weather')}>
+      {main.forecast ? <WeatherStrip f={main.forecast} now={now} range={state.range} /> : <Text style={type.caption}>{remote.loading ? 'Loading the forecast' : 'No forecast yet'}</Text>}
+      {rest.length ? (
+        <List style={{ marginTop: space.s }}>
+          {rest.map((r) => (
+            <PlaceRow key={r.id} name={r.place.name} f={r.forecast} now={now} />
           ))}
         </List>
       ) : null}
@@ -51,21 +49,6 @@ function LocateRow({ access, locating, failed }: { access: Access; locating: boo
   const off = access === 'blocked' || access === 'denied';
   const detail = locating ? 'Finding you' : off ? 'Location is off. Saved places still work.' : failed ? "Couldn't find where you are. Try again." : 'Use your location to see the forecast';
   return <ListRow label="Weather" detail={detail} onPress={locating ? undefined : access === 'blocked' ? openSettings : locateMe} />;
-}
-
-function Glance({ name, f }: { name: string; f: Forecast }) {
-  const sky = skyFor(f.code, f.isDay).label;
-  const rain = rainWords(f.rain);
-  return (
-    <View style={[ui.row, { gap: space.m }]}>
-      <Metric value={degrees(f.temp)} compare={`${name}, ${sky}`} style={{ flex: 1 }} />
-      <View style={{ alignItems: 'flex-end', gap: space.xs }}>
-        <SkyIcon code={f.code} isDay={f.isDay} size={24} color={colors.dim} />
-        <Text style={[type.caption, { fontVariant: ['tabular-nums'] }]}>{`High ${degrees(f.high)}, low ${degrees(f.low)}`}</Text>
-        {rain ? <Text style={type.caption}>{rain}</Text> : null}
-      </View>
-    </View>
-  );
 }
 
 export function Age({ since, now }: { since: number | null; now: Date }) {

@@ -1,6 +1,6 @@
 export type Place = { id: string; name: string; lat: number; lon: number };
 
-export type Hour = { time: string; temp: number; rain: number | null };
+export type Hour = { time: string; temp: number; rain: number | null; wet?: number | null; snow?: boolean; wind?: number | null; cloud?: number | null; isDay?: boolean };
 
 export type Forecast = {
   tz: string;
@@ -11,6 +11,8 @@ export type Forecast = {
   high: number | null;
   low: number | null;
   rain: number | null;
+  wind?: number | null;
+  cloud?: number | null;
   today: string;
   hours: Hour[];
 };
@@ -60,6 +62,10 @@ export function addPlace(list: Place[], place: Place): Added {
   return { list: [...list, place], result: 'added' };
 }
 
+export function mainPlace<T extends { id: string }>(here: T | null, saved: T[], chosen: string | null): T | null {
+  return saved.find((p) => p.id === chosen) ?? here ?? saved[0] ?? null;
+}
+
 export const removePlace = (list: Place[], id: string) => list.filter((p) => p.id !== id);
 
 export function parseSearch(json: unknown): Place[] {
@@ -95,6 +101,9 @@ export function parseSearchDetails(json: unknown): { place: Place; where: string
   return out;
 }
 
+const number = (v: unknown) => (finite(v) ? v : null);
+const snowy = (code: unknown) => finite(code) && skies[code]?.[1] === 'snow';
+
 const percent = (v: unknown) => (finite(v) ? Math.min(100, Math.max(0, Math.round(v))) : null);
 
 function parseOne(raw: any): Forecast | null {
@@ -104,10 +113,22 @@ function parseOne(raw: any): Forecast | null {
   const times: unknown[] = Array.isArray(raw.hourly?.time) ? raw.hourly.time : [];
   const temps: unknown[] = Array.isArray(raw.hourly?.temperature_2m) ? raw.hourly.temperature_2m : [];
   const rains: unknown[] = Array.isArray(raw.hourly?.precipitation_probability) ? raw.hourly.precipitation_probability : [];
+  const hourly = (key: string, i: number): unknown => (Array.isArray(raw.hourly?.[key]) ? raw.hourly[key][i] : null);
   const hours: Hour[] = [];
   times.forEach((t, i) => {
     const temp = temps[i];
-    if (text(t) && finite(temp)) hours.push({ time: t, temp, rain: percent(rains[i]) });
+    if (text(t) && finite(temp)) {
+      hours.push({
+        time: t,
+        temp,
+        rain: percent(rains[i]),
+        wet: number(hourly('precipitation', i)),
+        snow: snowy(hourly('weather_code', i)),
+        wind: number(hourly('wind_speed_10m', i)),
+        cloud: percent(hourly('cloud_cover', i)),
+        isDay: hourly('is_day', i) !== 0,
+      });
+    }
   });
   const days: unknown[] = Array.isArray(raw.daily?.time) ? raw.daily.time : [];
   const localNow = text(cur.time) ? cur.time.slice(0, 10) : '';
@@ -125,6 +146,8 @@ function parseOne(raw: any): Forecast | null {
     high: pick('temperature_2m_max'),
     low: pick('temperature_2m_min'),
     rain: percent(pick('precipitation_probability_max')),
+    wind: number(cur.wind_speed_10m),
+    cloud: percent(cur.cloud_cover),
     today: text(days[at]) ? days[at] : localNow,
     hours,
   };
@@ -146,9 +169,9 @@ export const forecastUrl = (places: Place[]) => {
   const lon = places.map((p) => round2(p.lon)).join(',');
   return (
     `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-    '&current=temperature_2m,weather_code,is_day' +
+    '&current=temperature_2m,weather_code,is_day,wind_speed_10m,cloud_cover' +
     '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
-    '&hourly=temperature_2m,precipitation_probability&forecast_days=2&timezone=auto'
+    '&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,cloud_cover,is_day&forecast_days=3&timezone=auto'
   );
 };
 

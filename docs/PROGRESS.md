@@ -55,6 +55,8 @@ The single source of truth for who is doing what. Update it after every feature.
 | 29 | Independent review (design, code, qa) and fixes | `design/unslop` | done |
 | 30 | Vibration switch in Settings; Journal opens on today's brief before 18:00 and from the brief link on Today | `design/unslop` | done, not pushed |
 | 31 | Phone-only workouts capped at the newest 60; Today ordered by time of day with setup prompts at the bottom; Day log: one time control, top four categories with More, category from the last matching entry, Back to today | `design/unslop` | done, not pushed |
+| 32 | Ring says when no sleep is recorded; selected tab rounded on Android; smaller gaps on Today | `design/unslop` | done, needs a phone check |
+| 33 | Weather graph: temperature, rain or snow, sky, wind and time in one strip, tap for 7, 15 or 46 hours, pick which place shows, city search as you type | `design/unslop` | done, needs a phone check |
 
 "Done" means built, reviewed, tested against the fake Google and merged. Nothing here has run on a phone or against a real Google account yet.
 

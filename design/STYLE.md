@@ -36,6 +36,7 @@ Two looks share one switch: `look` in `src/theme.ts`. `oled` is the default. `gl
 | `good` | `#45C486` | same | Done, saved, growth |
 | `scrim` | `#000000B3` | same | Behind a sheet |
 
+- **Weather data colours** (`weather` in `src/theme.ts`) are the one exception to the single accent. The accent rule is for things people act on; these colours are a reading, like a chart axis. They live only inside the weather graph and its current reading, never on a button, link or other card. Temperature runs violet (-15), ice blue (0), pale (10), amber (20), orange (28), coral (35) and stops short of `danger`. There is no green, so blue to orange stays readable with red-green colour blindness. Every reading also has a number, a word or a position.
 - Contrast (WCAG 2.2, checked in `src/__tests__/theme-test.ts` for both looks): every text colour is at least 4.5 to 1 on `bg` and `raised`. `text` on `selected` is 4.8 to 1. `selected` is at least 3 to 1 against `bg` and `raised`, so a selected state shows without its label. `track` is at least 3 to 1 on `bg` and the `text` thumb at least 3 to 1 on `track`, so a switch that is off still shows. `dim` (8.8 to 1 on black) and `faint` (5.8 to 1) stay clearly apart.
 - No surface between `#010101` and `#0A0A0A`: near-black greys smear next to off pixels when the page scrolls.
 

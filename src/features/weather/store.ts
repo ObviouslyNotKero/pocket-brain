@@ -3,16 +3,17 @@ import * as Location from 'expo-location';
 import { useEffect, useSyncExternalStore } from 'react';
 import { AppState, Linking } from 'react-native';
 import { addPlace, cleanPlaces, Forecast, makePlace, Place, placeId, removePlace, round2, Seen } from './logic';
+import { isRange, nextRange, Range } from './strip';
 
-const keys = { places: 'pb.weather.places', here: 'pb.weather.here', seen: 'pb.weather.seen' };
+const keys = { places: 'pb.weather.places', here: 'pb.weather.here', seen: 'pb.weather.seen', chosen: 'pb.weather.chosen', range: 'pb.weather.range' };
 
 export type Access = 'checking' | 'undetermined' | 'granted' | 'denied' | 'blocked';
 
 export type Here = { lat: number; lon: number; name: string };
 
-export type WeatherState = { loaded: boolean; places: Place[]; here: Here | null; seen: Record<string, Seen>; access: Access; locating: boolean; failed: boolean };
+export type WeatherState = { loaded: boolean; places: Place[]; here: Here | null; seen: Record<string, Seen>; chosen: string | null; range: Range; access: Access; locating: boolean; failed: boolean };
 
-let state: WeatherState = { loaded: false, places: [], here: null, seen: {}, access: 'checking', locating: false, failed: false };
+let state: WeatherState = { loaded: false, places: [], here: null, seen: {}, chosen: null, range: 'long', access: 'checking', locating: false, failed: false };
 const listeners = new Set<() => void>();
 const change = (next: Partial<WeatherState>) => {
   state = { ...state, ...next };
@@ -141,8 +142,8 @@ let started: Promise<void> | null = null;
 
 export function start(): Promise<void> {
   started ??= (async () => {
-    const [places, here, seen] = await Promise.all([readJson(keys.places), readJson(keys.here), readJson(keys.seen)]);
-    change({ loaded: true, places: cleanPlaces(places), here: cleanHere(here), seen: (seen ?? {}) as Record<string, Seen> });
+    const [places, here, seen, chosen, range] = await Promise.all([readJson(keys.places), readJson(keys.here), readJson(keys.seen), readJson(keys.chosen), readJson(keys.range)]);
+    change({ loaded: true, places: cleanPlaces(places), here: cleanHere(here), seen: (seen ?? {}) as Record<string, Seen>, chosen: typeof chosen === 'string' ? chosen : null, range: isRange(range) ? range : 'long' });
     try {
       const access = accessOf(await Location.getForegroundPermissionsAsync());
       change({ access });
@@ -178,6 +179,17 @@ export async function savePlace(name: string, lat: number, lon: number) {
     await AsyncStorage.setItem(keys.places, JSON.stringify(list)).catch(() => {});
   }
   return result;
+}
+
+export function choosePlace(id: string) {
+  change({ chosen: id });
+  AsyncStorage.setItem(keys.chosen, JSON.stringify(id)).catch(() => {});
+}
+
+export function turnRange() {
+  const range = nextRange(state.range);
+  change({ range });
+  AsyncStorage.setItem(keys.range, JSON.stringify(range)).catch(() => {});
 }
 
 export async function dropPlace(id: string) {
