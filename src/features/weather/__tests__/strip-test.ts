@@ -1,5 +1,5 @@
 import { forecastUrl, Hour, makePlace, parseForecasts } from '../logic';
-import { labels, marks, nextRange, rainMarks, skyColor, skyWords, summary, tempColor, wetWords, windLevel, windWords } from '../strip';
+import { labels, marks, nextRange, rainMarks, skyColor, skyWords, small, summary, tempColor, wetWords, windLevel, windWords } from '../strip';
 
 const hour = (i: number, temp: number, over: Partial<Hour> = {}): Hour => ({
   time: new Date(Date.UTC(2026, 2, 10, 14) + i * 3600000).toISOString().slice(0, 16),
@@ -44,6 +44,15 @@ test('the words say wet or dry and what the sky looks like', () => {
   expect(skyWords({ code: 0, isDay: true, cloud: 5 })).toBe('Clear');
   expect(skyWords({ code: 45, isDay: true, cloud: 100 })).toBe('Fog');
   expect(skyWords({ code: 2, isDay: true, cloud: null })).toBe('Partly cloudy');
+});
+
+test('every word fits beside the graph', () => {
+  expect(small('Light rain')).toEqual({ text: 'light rain', size: 9.5 });
+  expect(small('Moderate breeze').size).toBeCloseTo(8.55);
+  expect(small('Heavy snow showers').text).toBe('heavy snow');
+  expect(small('Thunderstorm, hail').text).toBe('hailstorm');
+  const codes = Array.from({ length: 100 }, (_, i) => i);
+  for (const words of codes.map(wetWords)) expect(small(words).text.length).toBeLessThanOrEqual(16);
 });
 
 test('temperature runs from violet through pale to orange and stays put past the ends', () => {

@@ -37,6 +37,11 @@ export function skyWords(f: Pick<Forecast, 'code' | 'isDay' | 'cloud'>): string 
   return f.cloud < 90 ? 'Cloudy' : 'Overcast';
 }
 
+export function small(words: string): { text: string; size: number } {
+  const text = words.toLowerCase().replace('snow showers', 'snow').replace('thunderstorm, hail', 'hailstorm');
+  return { text, size: Math.min(9.5, (9.5 * 13.5) / text.length) };
+}
+
 const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
 function mix(a: string, b: string, t: number): string {

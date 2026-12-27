@@ -97,7 +97,7 @@ function Detail({ name, f, now, range }: { name: string; f: Forecast; now: Date;
     <View style={{ gap: space.s }}>
       <Text style={type.heading}>{name}</Text>
       <Text style={[type.caption, { fontVariant: ['tabular-nums'] }]}>{differsFromDevice(f, now) ? `${words}. ${localClock(f, now)} there.` : words}</Text>
-      <WeatherStrip f={f} now={now} range={range} height={200} />
+      <WeatherStrip f={f} now={now} range={range} />
       <Text style={type.caption}>{`${rangeWords[range]}. Tap the graph to change.`}</Text>
       <Text style={type.caption}>Marks at the top are rain or snow. More rows at the bottom mean more wind.</Text>
     </View>

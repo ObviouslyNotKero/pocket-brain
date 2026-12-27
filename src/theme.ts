@@ -40,6 +40,7 @@ export const weather = {
   rain: { day: '#0B4FC4', night: '#5B9DFF' },
   snow: '#FFFFFF',
   ink: '#000000',
+  fonts: { regular: 'WeatherWords', heavy: 'WeatherNumbers' },
 };
 
 export const fonts = {
