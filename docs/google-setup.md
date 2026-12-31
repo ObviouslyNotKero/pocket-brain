@@ -7,7 +7,7 @@ Use **Personal mode** if you are the only person who will use the app. Google sa
 ## Checklist
 
 1. Choose your Android package name, such as `com.yourname.pocketbrain`, and set it as `ANDROID_PACKAGE` (see the README).
-2. Get the SHA-1 of your signing key. For EAS, run `npx eas-cli@latest credentials -p android` and make a keystore if there isn't one. For a laptop build, use the `keytool` command in the README.
+2. Get the SHA-1 of your signing key. For EAS, run `npx eas-cli@latest credentials -p android` and make a keystore if there isn't one. If the project has an Android client with a SHA-1 that starts with `5E:8F:16:06`, that is the public debug key. Delete it once no phone uses a laptop build.
 3. On your computer, sign in to Google with the same account you use on your phone. Open the [Personal mode page](https://console.cloud.google.com/auth/overview/personal) and create a new project.
 4. Choose **Web application** as the application type and continue. The app needs no redirect address. Copy the client ID. You don't need the client secret, so never put it in the app.
 5. In the same project, open **Google Auth Platform > Clients > Create client**, choose **Android** and enter the package name and SHA-1 from steps 1 and 2. You don't need to copy this client ID.

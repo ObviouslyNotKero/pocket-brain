@@ -70,7 +70,7 @@ Format the tab as plain text so Sheets doesn't turn `50` into a number or `x10` 
 
 ## Settings that are yours
 
-None of these live in the code. Set them as EAS environment variables for the `preview` environment, or in `.env.local` for builds on your laptop.
+None of these live in the code. Set them as EAS environment variables for the `preview` environment, or in `.env.local` to run the app on your laptop.
 
 - `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`: the web client ID from your Google Cloud project (required for sign-in)
 - `EXPO_PUBLIC_SHEET_ID`: your sheet's ID, so a fresh install starts with it (optional, you can paste the link in the app instead)
@@ -87,6 +87,8 @@ Follow the checklist in [docs/google-setup.md](docs/google-setup.md). It covers 
 
 ## Build the APK with EAS (no Android SDK needed)
 
+In your own copy of this repo, first delete `projectId` from `app.json` and run `npx eas-cli@latest init`, so the project belongs to your Expo account.
+
 ```sh
 npm install
 npx eas-cli@latest login
@@ -101,21 +103,19 @@ npx eas-cli@latest credentials -p android
 
 When the build finishes, open its link on your phone, download the APK and allow installs from your browser when Android asks.
 
-## Build on your laptop instead
+## Check the APK before you install it
 
-Needs JDK 17 and the Android SDK. Put your settings in `.env.local` first.
+Only install an APK that EAS signed with your own key. A build made with `./gradlew assembleRelease` is signed with the debug key that ships with every React Native app, so anyone could make an update your phone accepts.
 
-```sh
-npm install
-npx expo prebuild -p android
-cd android && ./gradlew assembleRelease
-```
-
-The APK lands in `android/app/build/outputs/apk/release/`. This build is signed with the debug key, so use its SHA-1 for the Android client:
+With the Android SDK on your computer you can check it. `VERSION` is the folder name you see in `build-tools`:
 
 ```sh
-keytool -list -v -keystore android/app/debug.keystore -alias androiddebugkey -storepass android -keypass android
+"$ANDROID_HOME"/build-tools/VERSION/apksigner verify --print-certs app.apk
 ```
+
+The SHA-256 line must not start with `fac61745`. That is the debug key.
+
+If the app on your phone came from a laptop build, Android refuses the EAS one. Send all waiting entries first, because uninstalling deletes them. Then uninstall the old app and install the new one.
 
 ## Code
 

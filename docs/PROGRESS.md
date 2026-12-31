@@ -49,6 +49,8 @@ The single source of truth for who is doing what. Update it after every feature.
 - **Style source.** `design/STYLE.md` comes from five reference images that stay on the owner's machine, out of git.
 - **Android backup covers only app preferences.** The secure-storage plugin leaves the ring token out of backups, and the app's main local data, with unsent entries and the cache, stays out too. A restore can therefore never resend entries that were already sent. The Sheet and Docs remain the full record.
 - **Ring data stays on the phone.** The API token goes in secure storage and nothing from the ring is written to Google.
+- **EAS is the only way to build the APK.** The generated Android project signs release builds with the public React Native debug key, so the laptop build is out of the README.
+- **GitHub checks** run on every push to `main`, every pull request and every Tuesday. They fail on a secret in the commits, a package with a serious hole that has a fix and a risky workflow file. They don't build the app or run its tests. A pull request can change its own checks, so read any change to `.github` before merging.
 
 ## Open questions
 
