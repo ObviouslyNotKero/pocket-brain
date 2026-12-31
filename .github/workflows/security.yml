@@ -1,0 +1,168 @@
+name: security
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  schedule:
+    - cron: "43 5 * * 2"
+
+permissions: {}
+
+concurrency:
+  group: security-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  secrets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install betterleaks
+        env:
+          URL: https://github.com/betterleaks/betterleaks/releases/download/v2.0.3/betterleaks_2.0.3_linux_x64.tar.gz
+          SHA256: 08300905d9c526a19712779ba05084a734ed9fdcc633da72a8ec4a708a6ba2ac
+        run: |
+          mkdir "$RUNNER_TEMP/bin"
+          curl -sSfL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/tool.tar.gz" "$URL"
+          echo "$SHA256  $RUNNER_TEMP/tool.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/tool.tar.gz" -C "$RUNNER_TEMP/bin" betterleaks
+      - name: Scan every commit and the current files
+        env:
+          FROM_FORK: ${{ github.event.pull_request.head.repo.fork }}
+        run: |
+          args=(--no-banner --no-color --redact --no-allow-signatures)
+          if [ "$FROM_FORK" != true ] && [ -f .betterleaksignore ]; then
+            args+=(--ignore-file .betterleaksignore)
+          fi
+          code=0
+          "$RUNNER_TEMP/bin/betterleaks" git "${args[@]}" . || code=$?
+          git checkout-index --all --prefix="$RUNNER_TEMP/files/"
+          "$RUNNER_TEMP/bin/betterleaks" fs "${args[@]}" "$RUNNER_TEMP/files" || code=$?
+          exit "$code"
+
+  packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install osv-scanner
+        env:
+          URL: https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64
+          SHA256: 57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f
+        run: |
+          mkdir "$RUNNER_TEMP/bin"
+          curl -sSfL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/bin/osv-scanner" "$URL"
+          echo "$SHA256  $RUNNER_TEMP/bin/osv-scanner" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/bin/osv-scanner"
+      - name: Accept packages from npm only
+        run: |
+          jq -r '.packages[].resolved // empty' package-lock.json > "$RUNNER_TEMP/addresses"
+          if grep -v '^https://registry\.npmjs\.org/' "$RUNNER_TEMP/addresses"; then
+            echo "::error::a package comes from somewhere else than npm"
+            exit 1
+          fi
+      - name: Scan lockfiles
+        env:
+          FROM_FORK: ${{ github.event.pull_request.head.repo.fork }}
+          HIGH: "7"
+          CRITICAL: "9"
+          WAIT_DAYS: "7"
+        run: |
+          report="$RUNNER_TEMP/osv.json"
+          accepted="$RUNNER_TEMP/accepted.toml"
+          touch "$accepted"
+          if [ "$FROM_FORK" != true ] && [ -f osv-scanner.toml ]; then
+            cp osv-scanner.toml "$accepted"
+          fi
+          args=(-r --no-resolve --no-ignore --config "$accepted" --verbosity error --format json --output-file "$report")
+          for try in 1 2 3; do
+            code=0
+            "$RUNNER_TEMP/bin/osv-scanner" scan source "${args[@]}" . || code=$?
+            if [ "$code" -le 1 ]; then break; fi
+            sleep "$((try * 20))"
+          done
+          if [ "$code" -gt 1 ]; then
+            echo "::error::osv-scanner could not finish, exit code $code"
+            exit 1
+          fi
+          jq -r \
+            --arg root "$GITHUB_WORKSPACE/" \
+            --argjson high "$HIGH" \
+            --argjson critical "$CRITICAL" \
+            --argjson wait "$WAIT_DAYS" '
+            .results[]?
+            | (.source.path | ltrimstr($root)) as $file
+            | .packages[]
+            | . as $p
+            | .groups[]
+            | .ids as $ids
+            | [$p.vulnerabilities[] | select(.id | IN($ids[]))] as $v
+            | ([$v[].database_specific?.severity? | strings | ascii_upcase] | if any(. == "CRITICAL") then $critical elif any(. == "HIGH") then $high else 0 end) as $named
+            | ((.max_severity // "") | tonumber? // $named) as $score
+            | ([$v[].affected[]? | select(.package.name == $p.package.name) | .ranges[]? | select(.type != "GIT") | .events[]? | .fixed // empty] | unique) as $fixed
+            | (($p.dependency_groups // []) | length > 0 and all(. == "dev")) as $dev
+            | ([$v[].severity[]?.score] | length > 0 and all(test("/C:N/I:N/|/VC:N/VI:N/.*/SC:N/SI:N"))) as $crash_only
+            | ((now - ([$v[].published | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601] | min // 0)) / 86400) as $age
+            | (if ($ids | any(startswith("MAL-"))) then "FAIL"
+               elif ($fixed | length) == 0 then "note"
+               elif $score >= $critical then "FAIL"
+               elif $score >= $high and ($dev | not) and ($crash_only | not) and $age >= $wait then "FAIL"
+               else "note" end) as $verdict
+            | [$verdict, $p.package.ecosystem, $p.package.name, $p.package.version, $ids[0], "score \($score)", "fixed in \($fixed | join(" or "))", (if $dev then "dev only" else "" end), (if $crash_only then "crash or slowdown only" else "" end), "\($age | floor) days old", $file]
+            | @tsv' "$report" | sort -u > "$RUNNER_TEMP/verdict.tsv"
+          if [ -s "$RUNNER_TEMP/verdict.tsv" ]; then
+            {
+              echo '```'
+              cat "$RUNNER_TEMP/verdict.tsv"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if grep '^FAIL' "$RUNNER_TEMP/verdict.tsv"; then
+            exit 1
+          fi
+
+  workflows:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install zizmor
+        env:
+          URL: https://github.com/zizmorcore/zizmor/releases/download/v1.33.0/zizmor-x86_64-unknown-linux-gnu.tar.gz
+          SHA256: d38ea7058985610f989e1798dba346962dbec479858d14306e1f2202116563ad
+        run: |
+          mkdir "$RUNNER_TEMP/bin"
+          curl -sSfL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/tool.tar.gz" "$URL"
+          echo "$SHA256  $RUNNER_TEMP/tool.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/tool.tar.gz" -C "$RUNNER_TEMP/bin" zizmor
+      - name: Check workflow files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          args=(--no-progress --min-severity high --collect all --strict-collection --no-config --no-ignores)
+          code=0
+          "$RUNNER_TEMP/bin/zizmor" "${args[@]}" . || code=$?
+          if [ "$code" -eq 1 ]; then
+            code=0
+            "$RUNNER_TEMP/bin/zizmor" --offline "${args[@]}" . || code=$?
+          fi
+          exit "$code"
